@@ -14,7 +14,7 @@ sidebarLayout = true,
 })
 
 local Tab = Window:CreateTab({
-name = "Players",
+name = "Игроки",
 icon = 93364949241311,
 })
 
@@ -101,7 +101,7 @@ label.TextColor3 = Color3.fromRGB(255, 255, 255)
 label.TextStrokeTransparency = 0
 label.TextScaled = true
 label.Font = Enum.Font.GothamBold
-label.Text = player.Name .. "\nSpeed: 0 | Age: " .. player.AccountAge .. "d"
+label.Text = player.Name .. "\nСкорость: 0 | Возраст: " .. player.AccountAge .. " дн."
 label.Parent = billboard
 
 
@@ -191,11 +191,11 @@ spectate(getSelectedPlayer())
 end
 
 Tab:CreateSection({
-name = "Player ESP"
+name = "Подсветка игроков"
 })
 
 Tab:CreateToggle({
-name = "Player ESP",
+name = "Подсветка игроков",
 flag = "PlayerESP",
 
 
@@ -208,21 +208,21 @@ end,
 })
 
 Tab:CreateSection({
-name = "Player Navigation"
+name = "Переключение игроков"
 })
 
 Tab:CreateButton({
-name = "Next Player",
+name = "Следующий игрок",
 callback = nextPlayer,
 })
 
 Tab:CreateButton({
-name = "Previous Player",
+name = "Предыдущий игрок",
 callback = previousPlayer,
 })
 
 Tab:CreateButton({
-name = "Spectate Selected",
+name = "Наблюдать за выбранным",
 
 
 callback = function()
@@ -233,7 +233,7 @@ end,
 })
 
 Tab:CreateButton({
-name = "Stop Spectating",
+name = "Прекратить наблюдение",
 callback = stopSpectating,
 })
 
@@ -263,9 +263,9 @@ for _, player in ipairs(Players:GetPlayers()) do
 
             label.Text =
                 player.Name ..
-                "\nSpeed: " ..
+                "\nСкорость: " ..
                 math.floor(speed + 0.5) ..
-                " | Age: " ..
+                " | Возраст: " ..
                 player.AccountAge ..
                 "d"
         elseif character then
@@ -323,17 +323,17 @@ end
 refreshPlayers()
 
 local MovementTab = Window:CreateTab({
-name = "Movement",
+name = "Передвижение",
 icon = 6031075938,
 })
 
 local currentWalkSpeed = 16
 
 MovementTab:CreateSlider({
-name = "WalkSpeed",
+name = "Скорость ходьбы",
 range = {16, 200},
 increment = 1,
-suffix = " Speed",
+suffix = " ед.",
 currentValue = 16,
 
 
@@ -534,10 +534,10 @@ local function startFly()
 end
 
 MovementTab:CreateSlider({
-    name = "Fly Speed",
+    name = "Скорость полёта",
     range = {10, 150},
     increment = 5,
-    suffix = " Speed",
+    suffix = " ед.",
     currentValue = 60,
     callback = function(value)
         flySpeed = value
@@ -545,7 +545,7 @@ MovementTab:CreateSlider({
 })
 
 MovementTab:CreateToggle({
-    name = "Fly",
+    name = "Полёт",
     currentValue = false,
     callback = function(value)
         if value then
@@ -627,7 +627,7 @@ local function startCoordinates()
 end
 
 MovementTab:CreateToggle({
-    name = "Show Coordinates",
+    name = "Показывать координаты",
     currentValue = false,
     callback = function(value)
         coordinatesEnabled = value
@@ -640,7 +640,7 @@ MovementTab:CreateToggle({
 })
 
 MovementTab:CreateButton({
-    name = "Copy Coordinates",
+    name = "Скопировать координаты",
     callback = function()
         local character = LocalPlayer.Character
         local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -666,7 +666,7 @@ end)
 local noclipEnabled = false
 
 MovementTab:CreateToggle({
-name = "Noclip",
+name = "Проходить сквозь стены",
 currentValue = false,
 
 
@@ -710,7 +710,7 @@ return names
 end
 
 MovementTab:CreateDropdown({
-name = "Teleport to Player",
+name = "Телепорт к игроку",
 options = getPlayerNames(),
 
 
@@ -734,12 +734,12 @@ end,
 })
 
 local DeleteTab = Window:CreateTab({
-    name = "Delete",
+    name = "Удаление",
     icon = 6031075938
 })
 
 DeleteTab:CreateButton({
-    name = "Delete Beach Guard",
+    name = "Удалить охрану пляжа",
     callback = function()
         local npc = workspace.Map.NPC
         local spawnpoints = workspace.Map.ScriptObjects.NPC.Beach_Spawnpoints
@@ -759,7 +759,7 @@ DeleteTab:CreateButton({
 })
 
 DeleteTab:CreateButton({
-    name = "Delete Cars",
+    name = "Удалить машины",
     callback = function()
         local cars = workspace.Map.ScriptObjects:FindFirstChild("Cars")
 
@@ -770,7 +770,7 @@ DeleteTab:CreateButton({
 })
 
 DeleteTab:CreateButton({
-    name = "Delete Sharks",
+    name = "Удалить акул",
     callback = function()
         local npc = workspace.Map.NPC
 
@@ -796,7 +796,7 @@ DeleteTab:CreateButton({
 local GodmodeConnection
 
 DeleteTab:CreateButton({
-    name = "Godmode",
+    name = "Режим бога",
     callback = function()
         local function removeHealthScript()
             local playerScript = workspace:FindFirstChild("playerusingscript")
@@ -823,4 +823,64 @@ DeleteTab:CreateButton({
             removeHealthScript()
         end)
     end
+})
+
+
+-- Вкладка "Работа": быстрые переходы к точкам BeanCo.
+-- Координаты сняты со скриншотов пользователя; это позиции персонажа
+-- рядом с интерактивными объектами, а не гарантированные центры объектов.
+local WorkTab = Window:CreateTab({
+    name = "Работа",
+    icon = 6031075938,
+})
+
+local BeanCoPoints = {
+    {name = "Завод BeanCo", position = Vector3.new(-272.5, 4.0, 159.3)},
+    {name = "Начать / завершить работу", position = Vector3.new(-254.4, 4.0, 191.6)},
+    {name = "Склад: получить мешки", position = Vector3.new(-256.1, 4.0, 210.5)},
+    {name = "Фабрика: добавить мешок", position = Vector3.new(-281.8, 4.0, 235.5)},
+    {name = "Панель конвейера №1", position = Vector3.new(-291.9, 4.0, 236.4)},
+    {name = "Панель конвейера №2", position = Vector3.new(-304.3, 4.0, 233.1)},
+}
+
+local function teleportToWorkPoint(position)
+    local character = LocalPlayer.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not root then
+        Rayfield:Notify({
+            Title = "Работа BeanCo",
+            Content = "Персонаж не найден. Попробуй возродиться.",
+            Duration = 4,
+        })
+        return
+    end
+
+    root.CFrame = CFrame.new(position + Vector3.new(0, 2.5, 0))
+end
+
+WorkTab:CreateSection({
+    name = "Маршрут BeanCo",
+})
+
+WorkTab:CreateParagraph({
+    Title = "Подсказка",
+    Content = "Кнопки перемещают персонажа к известным точкам BeanCo. После перехода нажимай игровую кнопку взаимодействия вручную. Автоматическое получение, сдача и ремонт пока не включены: сначала нужно подтвердить точную механику взаимодействий.",
+})
+
+for _, point in ipairs(BeanCoPoints) do
+    WorkTab:CreateButton({
+        name = "Перейти: " .. point.name,
+        callback = function()
+            teleportToWorkPoint(point.position)
+        end,
+    })
+end
+
+WorkTab:CreateSection({
+    name = "Порядок работы",
+})
+
+WorkTab:CreateParagraph({
+    Title = "Цикл",
+    Content = "1. Начни работу.  2. Получи доступную партию мешков (до 3).  3. Добавляй мешки по одному в одной точке фабрики.  4. Если сломался конвейер №1 или №2, перейди к его панели и нажми «Починить».  5. Если мешки вернулись на склад, получи их заново.",
 })

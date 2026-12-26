@@ -8,14 +8,14 @@ local Camera = workspace.CurrentCamera
 local Rayfield = loadstring(game:HttpGet("https://sirius.menu/gen2"))()
 
 local Window = Rayfield:CreateWindow({
-name = "Immie Hub",
-subtitle = "Backstreet Survival",
-sidebarLayout = true,
+    name = "Immie Hub",
+    subtitle = "Backstreet Survival",
+    sidebarLayout = true,
 })
 
 local Tab = Window:CreateTab({
-name = "Игроки",
-icon = 93364949241311,
+    name = "Игроки",
+    icon = 93364949241311,
 })
 
 local ESPFolder = Instance.new("Folder")
@@ -27,334 +27,195 @@ local selectedIndex = 1
 local players = {}
 
 local function refreshPlayers()
-players = Players:GetPlayers()
-
-
-if #players == 0 then
-    selectedIndex = 1
-else
-    selectedIndex = math.clamp(selectedIndex, 1, #players)
-end
-
-
+    players = Players:GetPlayers()
+    if #players == 0 then
+        selectedIndex = 1
+    else
+        selectedIndex = math.clamp(selectedIndex, 1, #players)
+    end
 end
 
 local function getSelectedPlayer()
-refreshPlayers()
-return players[selectedIndex]
+    refreshPlayers()
+    return players[selectedIndex]
 end
 
 local function clearESP()
-ESPFolder:ClearAllChildren()
+    ESPFolder:ClearAllChildren()
 end
 
 local function createESP(player)
-if not ESPEnabled then
-return
-end
+    if not ESPEnabled then return end
 
+    local character = player.Character
+    if not character then return end
 
-local character = player.Character
-if not character then
-    return
-end
+    local root = character:FindFirstChild("HumanoidRootPart")
+    if not root then return end
 
-local root = character:FindFirstChild("HumanoidRootPart")
-if not root then
-    return
-end
+    local old = ESPFolder:FindFirstChild(tostring(player.UserId))
+    if old then old:Destroy() end
 
-local old = ESPFolder:FindFirstChild(tostring(player.UserId))
-if old then
-    old:Destroy()
-end
+    local container = Instance.new("Folder")
+    container.Name = tostring(player.UserId)
+    container.Parent = ESPFolder
 
-local container = Instance.new("Folder")
-container.Name = tostring(player.UserId)
-container.Parent = ESPFolder
+    local highlight = Instance.new("Highlight")
+    highlight.Adornee = character
+    highlight.FillColor = player.AccountAge < 14
+        and Color3.fromRGB(255, 0, 0)
+        or Color3.fromRGB(0, 170, 255)
+    highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+    highlight.FillTransparency = 0.65
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Parent = container
 
-local highlight = Instance.new("Highlight")
-highlight.Adornee = character
-highlight.FillColor = player.AccountAge < 14
-    and Color3.fromRGB(255, 0, 0)
-    or Color3.fromRGB(0, 170, 255)
-highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
-highlight.FillTransparency = 0.65
-highlight.OutlineTransparency = 0
-highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-highlight.Parent = container
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "Info"
+    billboard.Adornee = root
+    billboard.Size = UDim2.fromOffset(190, 55)
+    billboard.StudsOffset = Vector3.new(0, 3.5, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Parent = container
 
-local billboard = Instance.new("BillboardGui")
-billboard.Name = "Info"
-billboard.Adornee = root
-billboard.Size = UDim2.fromOffset(190, 55)
-billboard.StudsOffset = Vector3.new(0, 3.5, 0)
-billboard.AlwaysOnTop = true
-billboard.Parent = container
-
-local label = Instance.new("TextLabel")
-label.Name = "Label"
-label.Size = UDim2.fromScale(1, 1)
-label.BackgroundTransparency = 0.35
-label.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-label.TextColor3 = Color3.fromRGB(255, 255, 255)
-label.TextStrokeTransparency = 0
-label.TextScaled = true
-label.Font = Enum.Font.GothamBold
-label.Text = player.Name .. "\nСкорость: 0 | Возраст: " .. player.AccountAge .. " дн."
-label.Parent = billboard
-
-
+    local label = Instance.new("TextLabel")
+    label.Name = "Label"
+    label.Size = UDim2.fromScale(1, 1)
+    label.BackgroundTransparency = 0.35
+    label.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    label.TextColor3 = Color3.fromRGB(255, 255, 255)
+    label.TextStrokeTransparency = 0
+    label.TextScaled = true
+    label.Font = Enum.Font.GothamBold
+    label.Text = player.Name .. "\nСкорость: 0 | Возраст: " .. player.AccountAge .. " дн."
+    label.Parent = billboard
 end
 
 local function refreshESP()
-clearESP()
-
-
-if not ESPEnabled then
-    return
-end
-
-for _, player in ipairs(Players:GetPlayers()) do
-    createESP(player)
-end
-
-
+    clearESP()
+    if not ESPEnabled then return end
+    for _, player in ipairs(Players:GetPlayers()) do
+        createESP(player)
+    end
 end
 
 local function spectate(player)
-if not player or not player.Character then
-return
-end
-
-
-local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
-
-if humanoid then
-    Camera.CameraSubject = humanoid
-end
-
-
+    if not player or not player.Character then return end
+    local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+    if humanoid then Camera.CameraSubject = humanoid end
 end
 
 local function stopSpectating()
-if not LocalPlayer.Character then
-return
-end
-
-
-local humanoid = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
-
-if humanoid then
-    Camera.CameraSubject = humanoid
-end
-
-
+    if not LocalPlayer.Character then return end
+    local humanoid = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+    if humanoid then Camera.CameraSubject = humanoid end
 end
 
 local function nextPlayer()
-refreshPlayers()
-
-
-if #players == 0 then
-    return
-end
-
-selectedIndex += 1
-
-if selectedIndex > #players then
-    selectedIndex = 1
-end
-
-spectate(getSelectedPlayer())
-
-
+    refreshPlayers()
+    if #players == 0 then return end
+    selectedIndex += 1
+    if selectedIndex > #players then selectedIndex = 1 end
+    spectate(getSelectedPlayer())
 end
 
 local function previousPlayer()
-refreshPlayers()
-
-
-if #players == 0 then
-    return
-end
-
-selectedIndex -= 1
-
-if selectedIndex < 1 then
-    selectedIndex = #players
-end
-
-spectate(getSelectedPlayer())
-
-
-end
-
-Tab:CreateSection({
-name = "Подсветка игроков"
-})
-
-Tab:CreateToggle({
-name = "Подсветка игроков",
-flag = "PlayerESP",
-
-
-callback = function(value)
-    ESPEnabled = value
-    refreshESP()
-end,
-
-
-})
-
-Tab:CreateSection({
-name = "Переключение игроков"
-})
-
-Tab:CreateButton({
-name = "Следующий игрок",
-callback = nextPlayer,
-})
-
-Tab:CreateButton({
-name = "Предыдущий игрок",
-callback = previousPlayer,
-})
-
-Tab:CreateButton({
-name = "Наблюдать за выбранным",
-
-
-callback = function()
+    refreshPlayers()
+    if #players == 0 then return end
+    selectedIndex -= 1
+    if selectedIndex < 1 then selectedIndex = #players end
     spectate(getSelectedPlayer())
-end,
+end
 
-
+Tab:CreateSection({name = "Подсветка игроков"})
+Tab:CreateToggle({
+    name = "Подсветка игроков",
+    flag = "PlayerESP",
+    callback = function(value)
+        ESPEnabled = value
+        refreshESP()
+    end,
 })
 
+Tab:CreateSection({name = "Переключение игроков"})
+Tab:CreateButton({name = "Следующий игрок", callback = nextPlayer})
+Tab:CreateButton({name = "Предыдущий игрок", callback = previousPlayer})
 Tab:CreateButton({
-name = "Прекратить наблюдение",
-callback = stopSpectating,
+    name = "Наблюдать за выбранным",
+    callback = function() spectate(getSelectedPlayer()) end,
 })
+Tab:CreateButton({name = "Прекратить наблюдение", callback = stopSpectating})
 
 RunService.RenderStepped:Connect(function()
-if not ESPEnabled then
-return
-end
-
-
-for _, player in ipairs(Players:GetPlayers()) do
-    local container = ESPFolder:FindFirstChild(tostring(player.UserId))
-
-    if container then
-        local billboard = container:FindFirstChild("Info")
-        local label = billboard and billboard:FindFirstChild("Label")
-        local character = player.Character
-        local root = character and character:FindFirstChild("HumanoidRootPart")
-
-        if label and root then
-            local velocity = root.AssemblyLinearVelocity
-
-            local speed = Vector3.new(
-                velocity.X,
-                0,
-                velocity.Z
-            ).Magnitude
-
-            label.Text =
-                player.Name ..
-                "\nСкорость: " ..
-                math.floor(speed + 0.5) ..
-                " | Возраст: " ..
-                player.AccountAge ..
-                "d"
-        elseif character then
+    if not ESPEnabled then return end
+    for _, player in ipairs(Players:GetPlayers()) do
+        local container = ESPFolder:FindFirstChild(tostring(player.UserId))
+        if container then
+            local billboard = container:FindFirstChild("Info")
+            local label = billboard and billboard:FindFirstChild("Label")
+            local character = player.Character
+            local root = character and character:FindFirstChild("HumanoidRootPart")
+            if label and root then
+                local velocity = root.AssemblyLinearVelocity
+                local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
+                label.Text = player.Name .. "\nСкорость: " .. math.floor(speed + 0.5)
+                    .. " | Возраст: " .. player.AccountAge .. "d"
+            elseif character then
+                createESP(player)
+            end
+        elseif player.Character then
             createESP(player)
         end
-    elseif player.Character then
-        createESP(player)
     end
-end
-
-
 end)
 
 Players.PlayerAdded:Connect(function(player)
-player.CharacterAdded:Connect(function()
-task.wait(0.5)
-
-
-    if ESPEnabled then
-        createESP(player)
-    end
-end)
-
-refreshPlayers()
-
-
+    player.CharacterAdded:Connect(function()
+        task.wait(0.5)
+        if ESPEnabled then createESP(player) end
+    end)
+    refreshPlayers()
 end)
 
 Players.PlayerRemoving:Connect(function(player)
-local esp = ESPFolder:FindFirstChild(tostring(player.UserId))
-
-
-if esp then
-    esp:Destroy()
-end
-
-refreshPlayers()
-
-
+    local esp = ESPFolder:FindFirstChild(tostring(player.UserId))
+    if esp then esp:Destroy() end
+    refreshPlayers()
 end)
 
 for _, player in ipairs(Players:GetPlayers()) do
-player.CharacterAdded:Connect(function()
-task.wait(0.5)
-
-
-    if ESPEnabled then
-        createESP(player)
-    end
-end)
-
-
+    player.CharacterAdded:Connect(function()
+        task.wait(0.5)
+        if ESPEnabled then createESP(player) end
+    end)
 end
-
 refreshPlayers()
 
 local MovementTab = Window:CreateTab({
-name = "Передвижение",
-icon = 6031075938,
+    name = "Передвижение",
+    icon = 6031075938,
 })
 
 local currentWalkSpeed = 16
-
 MovementTab:CreateSlider({
-name = "Скорость ходьбы",
-range = {16, 200},
-increment = 1,
-suffix = " ед.",
-currentValue = 16,
-
-
-callback = function(value)
-    currentWalkSpeed = value
-
-    local character = LocalPlayer.Character
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-
-    if humanoid then
-        humanoid.WalkSpeed = value
-    end
-end,
-
-
+    name = "Скорость ходьбы",
+    range = {16, 200},
+    increment = 1,
+    suffix = " ед.",
+    currentValue = 16,
+    callback = function(value)
+        currentWalkSpeed = value
+        local character = LocalPlayer.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if humanoid then humanoid.WalkSpeed = value end
+    end,
 })
 
 LocalPlayer.CharacterAdded:Connect(function(character)
-local humanoid = character:WaitForChild("Humanoid")
-task.wait(0.1)
-humanoid.WalkSpeed = currentWalkSpeed
+    local humanoid = character:WaitForChild("Humanoid")
+    task.wait(0.1)
+    humanoid.WalkSpeed = currentWalkSpeed
 end)
 
 -- Mobile-friendly Fly
@@ -410,7 +271,6 @@ end
 
 local function createFlyGui()
     removeFlyGui()
-
     local playerGui = LocalPlayer:WaitForChild("PlayerGui")
     flyGui = Instance.new("ScreenGui")
     flyGui.Name = "ImmieHubFlyControls"
@@ -428,7 +288,6 @@ local function createFlyGui()
     makeFlyButton(frame, "FlyUp", "▲", UDim2.fromOffset(88, 0),
         function() flyUpHeld = true end,
         function() flyUpHeld = false end)
-
     makeFlyButton(frame, "FlyDown", "▼", UDim2.fromOffset(88, 68),
         function() flyDownHeld = true end,
         function() flyDownHeld = false end)
@@ -450,20 +309,9 @@ end
 
 local function stopFly()
     flyEnabled = false
-
-    if flyConnection then
-        flyConnection:Disconnect()
-        flyConnection = nil
-    end
-    if flyVelocity then
-        flyVelocity:Destroy()
-        flyVelocity = nil
-    end
-    if flyGyro then
-        flyGyro:Destroy()
-        flyGyro = nil
-    end
-
+    if flyConnection then flyConnection:Disconnect(); flyConnection = nil end
+    if flyVelocity then flyVelocity:Destroy(); flyVelocity = nil end
+    if flyGyro then flyGyro:Destroy(); flyGyro = nil end
     removeFlyGui()
 
     local character = LocalPlayer.Character
@@ -479,9 +327,7 @@ local function startFly()
     local character = LocalPlayer.Character
     local root = character and character:FindFirstChild("HumanoidRootPart")
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    if not root or not humanoid then
-        return
-    end
+    if not root or not humanoid then return end
 
     stopFly()
     flyEnabled = true
@@ -505,23 +351,16 @@ local function startFly()
     flyGyro.Parent = root
 
     createFlyGui()
-
     flyConnection = RunService.RenderStepped:Connect(function()
         if not flyEnabled or not root.Parent or not humanoid.Parent then
             stopFly()
             return
         end
-
         local camera = workspace.CurrentCamera
         local move = humanoid.MoveDirection
         local vertical = (flyUpHeld and 1 or 0) - (flyDownHeld and 1 or 0)
-
-        -- Mobile thumbstick supplies MoveDirection; vertical buttons supply altitude.
         local direction = Vector3.new(move.X, vertical, move.Z)
-        if direction.Magnitude > 1 then
-            direction = direction.Unit
-        end
-
+        if direction.Magnitude > 1 then direction = direction.Unit end
         flyVelocity.Velocity = direction * flySpeed
         if camera then
             local look = camera.CFrame.LookVector
@@ -539,26 +378,18 @@ MovementTab:CreateSlider({
     increment = 5,
     suffix = " ед.",
     currentValue = 60,
-    callback = function(value)
-        flySpeed = value
-    end,
+    callback = function(value) flySpeed = value end,
 })
 
 MovementTab:CreateToggle({
     name = "Полёт",
     currentValue = false,
     callback = function(value)
-        if value then
-            startFly()
-        else
-            stopFly()
-        end
+        if value then startFly() else stopFly() end
     end,
 })
 
-LocalPlayer.CharacterAdded:Connect(function()
-    stopFly()
-end)
+LocalPlayer.CharacterAdded:Connect(function() stopFly() end)
 
 -- Live player coordinates overlay
 local coordinatesEnabled = false
@@ -580,7 +411,6 @@ end
 
 local function startCoordinates()
     removeCoordinates()
-
     local playerGui = LocalPlayer:WaitForChild("PlayerGui")
     coordinatesGui = Instance.new("ScreenGui")
     coordinatesGui.Name = "ImmieHubCoordinates"
@@ -608,18 +438,12 @@ local function startCoordinates()
     corner.Parent = coordinatesLabel
 
     coordinatesConnection = RunService.RenderStepped:Connect(function()
-        if not coordinatesEnabled then
-            return
-        end
-
+        if not coordinatesEnabled then return end
         local character = LocalPlayer.Character
         local root = character and character:FindFirstChild("HumanoidRootPart")
         if root and coordinatesLabel then
             local p = root.Position
-            coordinatesLabel.Text = string.format(
-                "X: %.1f   Y: %.1f   Z: %.1f",
-                p.X, p.Y, p.Z
-            )
+            coordinatesLabel.Text = string.format("X: %.1f   Y: %.1f   Z: %.1f", p.X, p.Y, p.Z)
         elseif coordinatesLabel then
             coordinatesLabel.Text = "Координаты: персонаж не найден"
         end
@@ -631,11 +455,7 @@ MovementTab:CreateToggle({
     currentValue = false,
     callback = function(value)
         coordinatesEnabled = value
-        if value then
-            startCoordinates()
-        else
-            removeCoordinates()
-        end
+        if value then startCoordinates() else removeCoordinates() end
     end,
 })
 
@@ -647,10 +467,7 @@ MovementTab:CreateButton({
         if root and setclipboard then
             local p = root.Position
             pcall(function()
-                setclipboard(string.format(
-                    "X: %.3f, Y: %.3f, Z: %.3f",
-                    p.X, p.Y, p.Z
-                ))
+                setclipboard(string.format("X: %.3f, Y: %.3f, Z: %.3f", p.X, p.Y, p.Z))
             end)
         end
     end,
@@ -664,78 +481,46 @@ LocalPlayer.CharacterAdded:Connect(function()
 end)
 
 local noclipEnabled = false
-
 MovementTab:CreateToggle({
-name = "Проходить сквозь стены",
-currentValue = false,
-
-
-callback = function(value)
-    noclipEnabled = value
-end,
-
-
+    name = "Проходить сквозь стены",
+    currentValue = false,
+    callback = function(value) noclipEnabled = value end,
 })
 
 RunService.Stepped:Connect(function()
-local character = LocalPlayer.Character
-
-
-if not character then
-    return
-end
-
-for _, part in ipairs(character:GetDescendants()) do
-    if part:IsA("BasePart") then
-        part.CanCollide = not noclipEnabled
+    local character = LocalPlayer.Character
+    if not character then return end
+    for _, part in ipairs(character:GetDescendants()) do
+        if part:IsA("BasePart") then
+            part.CanCollide = not noclipEnabled
+        end
     end
-end
-
-
 end)
 
 local function getPlayerNames()
-local names = {}
-
-
-for _, player in ipairs(Players:GetPlayers()) do
-    if player ~= LocalPlayer then
-        table.insert(names, player.Name)
+    local names = {}
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer then table.insert(names, player.Name) end
     end
-end
-
-return names
-
-
+    return names
 end
 
 MovementTab:CreateDropdown({
-name = "Телепорт к игроку",
-options = getPlayerNames(),
-
-
-callback = function(playerName)
-    local target = Players:FindFirstChild(playerName)
-
-    if not target or not target.Character then
-        return
-    end
-
-    local targetRoot = target.Character:FindFirstChild("HumanoidRootPart")
-    local character = LocalPlayer.Character
-    local root = character and character:FindFirstChild("HumanoidRootPart")
-
-    if targetRoot and root then
-        root.CFrame = targetRoot.CFrame + Vector3.new(0, 3, 0)
-    end
-end,
-
-
+    name = "Телепорт к игроку",
+    options = getPlayerNames(),
+    callback = function(playerName)
+        local target = Players:FindFirstChild(playerName)
+        if not target or not target.Character then return end
+        local targetRoot = target.Character:FindFirstChild("HumanoidRootPart")
+        local character = LocalPlayer.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        if targetRoot and root then root.CFrame = targetRoot.CFrame + Vector3.new(0, 3, 0) end
+    end,
 })
 
 local DeleteTab = Window:CreateTab({
     name = "Удаление",
-    icon = 6031075938
+    icon = 6031075938,
 })
 
 DeleteTab:CreateButton({
@@ -743,101 +528,60 @@ DeleteTab:CreateButton({
     callback = function()
         local npc = workspace.Map.NPC
         local spawnpoints = workspace.Map.ScriptObjects.NPC.Beach_Spawnpoints
-
         local guard = npc:FindFirstChild("Guard")
-        if guard then
-            guard:Destroy()
-        end
-
+        if guard then guard:Destroy() end
         for _, name in ipairs({"Guard1", "Guard2", "Shark1", "Shark2"}) do
             local object = spawnpoints:FindFirstChild(name)
-            if object then
-                object:Destroy()
-            end
+            if object then object:Destroy() end
         end
-    end
+    end,
 })
 
 DeleteTab:CreateButton({
     name = "Удалить машины",
     callback = function()
         local cars = workspace.Map.ScriptObjects:FindFirstChild("Cars")
-
-        if cars then
-            cars:Destroy()
-        end
-    end
+        if cars then cars:Destroy() end
+    end,
 })
 
 DeleteTab:CreateButton({
     name = "Удалить акул",
     callback = function()
         local npc = workspace.Map.NPC
-
         local shark = npc:FindFirstChild("Shark")
-        if shark then
-            shark:Destroy()
-        end
-
+        if shark then shark:Destroy() end
         local children = npc:GetChildren()
         local target = children[20]
-
-        if target then
-            target:Destroy()
-        end
-
+        if target then target:Destroy() end
         local water = workspace.Map.ScriptObjects:FindFirstChild("Water")
-        if water then
-            water:Destroy()
-        end
-    end
+        if water then water:Destroy() end
+    end,
 })
 
 local GodmodeConnection
-
 DeleteTab:CreateButton({
     name = "Режим бога",
     callback = function()
         local function removeHealthScript()
             local playerScript = workspace:FindFirstChild("playerusingscript")
-
             if playerScript then
                 local healthScript = playerScript:FindFirstChild("Health")
-
-                if healthScript then
-                    healthScript:Destroy()
-                end
+                if healthScript then healthScript:Destroy() end
             end
         end
-
-        -- Remove it immediately
         removeHealthScript()
-
-        -- Remove it again whenever you respawn
-        if GodmodeConnection then
-            GodmodeConnection:Disconnect()
-        end
-
+        if GodmodeConnection then GodmodeConnection:Disconnect() end
         GodmodeConnection = LocalPlayer.CharacterAdded:Connect(function()
             task.wait(0.5)
             removeHealthScript()
         end)
-    end
+    end,
 })
 
-
--- Точки BeanCo разделены по назначению:
--- вкладка "Работа" содержит точки рабочего цикла,
--- вкладка "Телепорт" — общий переход к заводу.
-local TeleportTab = Window:CreateTab({
-    name = "Телепорт",
-    icon = 6031075938,
-})
-
-local WorkTab = Window:CreateTab({
-    name = "Работа",
-    icon = 6031075938,
-})
+-- BeanCo tabs and points
+local TeleportTab = Window:CreateTab({name = "Телепорт", icon = 6031075938})
+local WorkTab = Window:CreateTab({name = "Работа", icon = 6031075938})
 
 local BeanCoPoints = {
     factory = Vector3.new(-272.5, 4.0, 159.3),
@@ -859,15 +603,11 @@ local function teleportToPoint(position)
         })
         return false
     end
-
     root.CFrame = CFrame.new(position + Vector3.new(0, 2.5, 0))
     return true
 end
 
-TeleportTab:CreateSection({
-    name = "Общие точки",
-})
-
+TeleportTab:CreateSection({name = "Общие точки"})
 TeleportTab:CreateButton({
     name = "Перейти к заводу BeanCo",
     callback = function()
@@ -881,9 +621,7 @@ TeleportTab:CreateButton({
     end,
 })
 
-WorkTab:CreateSection({
-    name = "Рабочий цикл BeanCo",
-})
+WorkTab:CreateSection({name = "Рабочий цикл BeanCo"})
 
 local function createWorkTeleportButton(buttonName, targetPosition)
     WorkTab:CreateButton({
@@ -900,26 +638,17 @@ local function createWorkTeleportButton(buttonName, targetPosition)
     })
 end
 
--- Тест: перейти к точке запуска и попробовать активировать
--- только ProximityPrompt, относящийся к началу работы BeanCo.
 WorkTab:CreateButton({
     name = "ТЕСТ: перейти и начать работу",
     callback = function()
-        if not teleportToPoint(BeanCoPoints.start) then
-            return
-        end
-
+        if not teleportToPoint(BeanCoPoints.start) then return end
         task.wait(0.7)
-
         local character = LocalPlayer.Character
         local root = character and character:FindFirstChild("HumanoidRootPart")
-        if not root then
-            return
-        end
+        if not root then return end
 
         local nearestPrompt = nil
         local nearestDistance = math.huge
-
         for _, object in ipairs(workspace:GetDescendants()) do
             if object:IsA("ProximityPrompt") and object.Enabled then
                 local parent = object.Parent
@@ -928,16 +657,13 @@ WorkTab:CreateButton({
                     tostring(object.ObjectText) .. " " ..
                     tostring(object.Name)
                 )
-
                 if string.find(promptText, "начать", 1, true)
                     or string.find(promptText, "фабрик", 1, true)
                     or string.find(promptText, "start", 1, true) then
-
                     local part = parent
                     if part and not part:IsA("BasePart") then
                         part = part:FindFirstAncestorWhichIsA("BasePart")
                     end
-
                     if part then
                         local distance = (root.Position - part.Position).Magnitude
                         if distance <= 18 and distance < nearestDistance then
@@ -950,23 +676,13 @@ WorkTab:CreateButton({
         end
 
         if nearestPrompt and typeof(fireproximityprompt) == "function" then
-            local ok = pcall(function()
-                fireproximityprompt(nearestPrompt)
-            end)
-
-            if ok then
-                Rayfield:Notify({
-                    Title = "Тест BeanCo",
-                    Content = "Команда взаимодействия отправлена. Проверь, началась ли работа.",
-                    Duration = 4,
-                })
-            else
-                Rayfield:Notify({
-                    Title = "Тест BeanCo",
-                    Content = "Не удалось активировать взаимодействие. Нажми игровую кнопку вручную.",
-                    Duration = 4,
-                })
-            end
+            local ok = pcall(function() fireproximityprompt(nearestPrompt) end)
+            Rayfield:Notify({
+                Title = "Тест BeanCo",
+                Content = ok and "Команда взаимодействия отправлена. Проверь, началась ли работа."
+                    or "Не удалось активировать взаимодействие. Нажми игровую кнопку вручную.",
+                Duration = 4,
+            })
         else
             Rayfield:Notify({
                 Title = "Тест BeanCo",
@@ -977,24 +693,18 @@ WorkTab:CreateButton({
     end,
 })
 
-
--- ТЕСТ 2: запуск смены, затем автоматическое получение партии мешков.
+-- TEST 2: start the shift, then collect the available bags.
 local function activateNearbyPrompt(position, keywords, maxDistance)
     if not teleportToPoint(position) then
         return false, "Персонаж не найден"
     end
-
     task.wait(0.8)
-
     local character = LocalPlayer.Character
     local root = character and character:FindFirstChild("HumanoidRootPart")
-    if not root then
-        return false, "Персонаж не найден"
-    end
+    if not root then return false, "Персонаж не найден" end
 
     local bestPrompt = nil
     local bestDistance = math.huge
-
     for _, object in ipairs(workspace:GetDescendants()) do
         if object:IsA("ProximityPrompt") and object.Enabled then
             local promptText = string.lower(
@@ -1002,7 +712,6 @@ local function activateNearbyPrompt(position, keywords, maxDistance)
                 tostring(object.ObjectText) .. " " ..
                 tostring(object.Name)
             )
-
             local matches = false
             for _, keyword in ipairs(keywords) do
                 if string.find(promptText, keyword, 1, true) then
@@ -1010,13 +719,11 @@ local function activateNearbyPrompt(position, keywords, maxDistance)
                     break
                 end
             end
-
             if matches then
                 local part = object.Parent
                 if part and not part:IsA("BasePart") then
                     part = part:FindFirstAncestorWhichIsA("BasePart")
                 end
-
                 if part then
                     local distance = (root.Position - part.Position).Magnitude
                     if distance <= maxDistance and distance < bestDistance then
@@ -1028,22 +735,12 @@ local function activateNearbyPrompt(position, keywords, maxDistance)
         end
     end
 
-    if not bestPrompt then
-        return false, "Рядом не найдено подходящее взаимодействие"
-    end
-
+    if not bestPrompt then return false, "Рядом не найдено подходящее взаимодействие" end
     if typeof(fireproximityprompt) ~= "function" then
         return false, "Delta не поддерживает автоматическое нажатие ProximityPrompt"
     end
-
-    local ok = pcall(function()
-        fireproximityprompt(bestPrompt)
-    end)
-
-    if not ok then
-        return false, "Не удалось нажать взаимодействие"
-    end
-
+    local ok = pcall(function() fireproximityprompt(bestPrompt) end)
+    if not ok then return false, "Не удалось нажать взаимодействие" end
     return true, "Взаимодействие отправлено"
 end
 
@@ -1055,24 +752,16 @@ WorkTab:CreateButton({
             {"начать", "фабрик", "start"},
             18
         )
-
         if not started then
-            Rayfield:Notify({
-                Title = "Тест 2 — запуск",
-                Content = startMessage,
-                Duration = 4,
-            })
+            Rayfield:Notify({Title = "Тест 2 — запуск", Content = startMessage, Duration = 4})
             return
         end
-
         task.wait(1.2)
-
         local pickedUp, pickupMessage = activateNearbyPrompt(
             BeanCoPoints.bags,
             {"ингредиент", "мешок", "получить", "ingredient", "bag"},
             18
         )
-
         Rayfield:Notify({
             Title = "Тест 2 — BeanCo",
             Content = pickedUp
@@ -1089,11 +778,84 @@ createWorkTeleportButton("Перейти к сдаче мешков", BeanCoPoin
 createWorkTeleportButton("Перейти к панели конвейера №1", BeanCoPoints.repair1)
 createWorkTeleportButton("Перейти к панели конвейера №2", BeanCoPoints.repair2)
 
-WorkTab:CreateSection({
-    name = "Порядок работы",
-})
-
+WorkTab:CreateSection({name = "Порядок работы"})
 WorkTab:CreateParagraph({
     Title = "BeanCo",
     Content = "1. Перейди к началу работы и нажми игровую кнопку «Начать».  2. Получи доступную партию мешков.  3. Сдавай мешки по одному в точке фабрики.  4. При поломке перейди к панели соответствующего конвейера и нажми «Починить».",
+})
+
+-- TEST 3: move to the deposit point and send up to three deposit interactions.
+WorkTab:CreateButton({
+    name = "ТЕСТ 3: сдать мешки",
+    callback = function()
+        if not teleportToPoint(BeanCoPoints.deposit) then return end
+        task.wait(0.8)
+
+        if typeof(fireproximityprompt) ~= "function" then
+            Rayfield:Notify({
+                Title = "Тест 3 — BeanCo",
+                Content = "Delta не поддерживает автоматическое нажатие ProximityPrompt.",
+                Duration = 5,
+            })
+            return
+        end
+
+        local sent = 0
+        local keywords = {
+            "добав", "полож", "сдать", "мешок",
+            "drop", "deposit", "deliver", "insert",
+        }
+
+        for attempt = 1, 3 do
+            local character = LocalPlayer.Character
+            local root = character and character:FindFirstChild("HumanoidRootPart")
+            if not root then break end
+
+            local nearestPrompt = nil
+            local nearestDistance = math.huge
+            for _, object in ipairs(workspace:GetDescendants()) do
+                if object:IsA("ProximityPrompt") and object.Enabled then
+                    local promptText = string.lower(
+                        tostring(object.ActionText) .. " " ..
+                        tostring(object.ObjectText) .. " " ..
+                        tostring(object.Name)
+                    )
+                    local matches = false
+                    for _, keyword in ipairs(keywords) do
+                        if string.find(promptText, keyword, 1, true) then
+                            matches = true
+                            break
+                        end
+                    end
+                    if matches then
+                        local part = object.Parent
+                        if part and not part:IsA("BasePart") then
+                            part = part:FindFirstAncestorWhichIsA("BasePart")
+                        end
+                        if part then
+                            local distance = (root.Position - part.Position).Magnitude
+                            if distance <= 18 and distance < nearestDistance then
+                                nearestDistance = distance
+                                nearestPrompt = object
+                            end
+                        end
+                    end
+                end
+            end
+
+            if not nearestPrompt then break end
+            local ok = pcall(function()
+                fireproximityprompt(nearestPrompt)
+            end)
+            if not ok then break end
+            sent += 1
+            task.wait(0.22)
+        end
+
+        Rayfield:Notify({
+            Title = "Тест 3 — BeanCo",
+            Content = "Отправлено попыток сдачи: " .. sent .. ". Проверь, сколько мешков принял конвейер.",
+            Duration = 5,
+        })
+    end,
 })

@@ -826,70 +826,168 @@ DeleteTab:CreateButton({
 })
 
 
--- Вкладка "Работа": быстрые переходы к точкам BeanCo.
--- Координаты сняты со скриншотов пользователя; это позиции персонажа
--- рядом с интерактивными объектами, а не гарантированные центры объектов.
+-- Точки BeanCo разделены по назначению:
+-- вкладка "Работа" содержит точки рабочего цикла,
+-- вкладка "Телепорт" — общий переход к заводу.
+local TeleportTab = Window:CreateTab({
+    name = "Телепорт",
+    icon = 6031075938,
+})
+
 local WorkTab = Window:CreateTab({
     name = "Работа",
     icon = 6031075938,
 })
 
 local BeanCoPoints = {
-    {name = "Завод BeanCo", position = Vector3.new(-272.5, 4.0, 159.3)},
-    {name = "Начать / завершить работу", position = Vector3.new(-254.4, 4.0, 191.6)},
-    {name = "Склад: получить мешки", position = Vector3.new(-256.1, 4.0, 210.5)},
-    {name = "Фабрика: добавить мешок", position = Vector3.new(-281.8, 4.0, 235.5)},
-    {name = "Панель конвейера №1", position = Vector3.new(-291.9, 4.0, 236.4)},
-    {name = "Панель конвейера №2", position = Vector3.new(-304.3, 4.0, 233.1)},
+    factory = Vector3.new(-272.5, 4.0, 159.3),
+    start = Vector3.new(-254.4, 4.0, 191.6),
+    bags = Vector3.new(-256.1, 4.0, 210.5),
+    deposit = Vector3.new(-281.8, 4.0, 235.5),
+    repair1 = Vector3.new(-291.9, 4.0, 236.4),
+    repair2 = Vector3.new(-304.3, 4.0, 233.1),
 }
 
-local function teleportToWorkPoint(position)
+local function teleportToPoint(position)
     local character = LocalPlayer.Character
     local root = character and character:FindFirstChild("HumanoidRootPart")
     if not root then
         Rayfield:Notify({
-            Title = "Работа BeanCo",
+            Title = "Телепорт",
             Content = "Персонаж не найден. Попробуй возродиться.",
             Duration = 4,
         })
-        return
+        return false
     end
 
     root.CFrame = CFrame.new(position + Vector3.new(0, 2.5, 0))
+    return true
 end
 
-
-WorkTab:CreateSection({
-    name = "Маршрут BeanCo",
+TeleportTab:CreateSection({
+    name = "Общие точки",
 })
 
-local function createWorkButton(buttonName, targetPosition)
+TeleportTab:CreateButton({
+    name = "Перейти к заводу BeanCo",
+    callback = function()
+        if teleportToPoint(BeanCoPoints.factory) then
+            Rayfield:Notify({
+                Title = "Телепорт",
+                Content = "Ты перемещён к заводу BeanCo.",
+                Duration = 2,
+            })
+        end
+    end,
+})
+
+WorkTab:CreateSection({
+    name = "Рабочий цикл BeanCo",
+})
+
+local function createWorkTeleportButton(buttonName, targetPosition)
     WorkTab:CreateButton({
         name = buttonName,
         callback = function()
-            teleportToWorkPoint(targetPosition)
-            Rayfield:Notify({
-                Title = "Работа BeanCo",
-                Content = "Переход: " .. buttonName,
-                Duration = 2,
-            })
+            if teleportToPoint(targetPosition) then
+                Rayfield:Notify({
+                    Title = "Работа BeanCo",
+                    Content = "Ты рядом с точкой взаимодействия. Нажми игровую кнопку вручную.",
+                    Duration = 3,
+                })
+            end
         end,
     })
 end
 
-createWorkButton("1. Завод BeanCo", BeanCoPoints[1].position)
-createWorkButton("2. Начать / завершить работу", BeanCoPoints[2].position)
-createWorkButton("3. Склад: получить мешки", BeanCoPoints[3].position)
-createWorkButton("4. Фабрика: добавить мешок", BeanCoPoints[4].position)
-createWorkButton("5. Панель конвейера №1", BeanCoPoints[5].position)
-createWorkButton("6. Панель конвейера №2", BeanCoPoints[6].position)
+-- Тест: перейти к точке запуска и попробовать активировать
+-- только ProximityPrompt, относящийся к началу работы BeanCo.
+WorkTab:CreateButton({
+    name = "ТЕСТ: перейти и начать работу",
+    callback = function()
+        if not teleportToPoint(BeanCoPoints.start) then
+            return
+        end
 
-WorkTab:CreateSection({
-    name = "Как работает BeanCo",
+        task.wait(0.7)
+
+        local character = LocalPlayer.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        if not root then
+            return
+        end
+
+        local nearestPrompt = nil
+        local nearestDistance = math.huge
+
+        for _, object in ipairs(workspace:GetDescendants()) do
+            if object:IsA("ProximityPrompt") and object.Enabled then
+                local parent = object.Parent
+                local promptText = string.lower(
+                    tostring(object.ActionText) .. " " ..
+                    tostring(object.ObjectText) .. " " ..
+                    tostring(object.Name)
+                )
+
+                if string.find(promptText, "начать", 1, true)
+                    or string.find(promptText, "фабрик", 1, true)
+                    or string.find(promptText, "start", 1, true) then
+
+                    local part = parent
+                    if part and not part:IsA("BasePart") then
+                        part = part:FindFirstAncestorWhichIsA("BasePart")
+                    end
+
+                    if part then
+                        local distance = (root.Position - part.Position).Magnitude
+                        if distance <= 18 and distance < nearestDistance then
+                            nearestDistance = distance
+                            nearestPrompt = object
+                        end
+                    end
+                end
+            end
+        end
+
+        if nearestPrompt and typeof(fireproximityprompt) == "function" then
+            local ok = pcall(function()
+                fireproximityprompt(nearestPrompt)
+            end)
+
+            if ok then
+                Rayfield:Notify({
+                    Title = "Тест BeanCo",
+                    Content = "Команда взаимодействия отправлена. Проверь, началась ли работа.",
+                    Duration = 4,
+                })
+            else
+                Rayfield:Notify({
+                    Title = "Тест BeanCo",
+                    Content = "Не удалось активировать взаимодействие. Нажми игровую кнопку вручную.",
+                    Duration = 4,
+                })
+            end
+        else
+            Rayfield:Notify({
+                Title = "Тест BeanCo",
+                Content = "Подходящий ProximityPrompt не найден. Возможно, игра использует собственную кнопку взаимодействия. Нажми её вручную.",
+                Duration = 5,
+            })
+        end
+    end,
 })
 
-createWorkButton("К началу работы", BeanCoPoints[2].position)
-createWorkButton("К получению мешков", BeanCoPoints[3].position)
-createWorkButton("К сдаче мешков", BeanCoPoints[4].position)
-createWorkButton("К ремонту конвейера №1", BeanCoPoints[5].position)
-createWorkButton("К ремонту конвейера №2", BeanCoPoints[6].position)
+createWorkTeleportButton("Перейти к началу / завершению работы", BeanCoPoints.start)
+createWorkTeleportButton("Перейти к получению мешков", BeanCoPoints.bags)
+createWorkTeleportButton("Перейти к сдаче мешков", BeanCoPoints.deposit)
+createWorkTeleportButton("Перейти к панели конвейера №1", BeanCoPoints.repair1)
+createWorkTeleportButton("Перейти к панели конвейера №2", BeanCoPoints.repair2)
+
+WorkTab:CreateSection({
+    name = "Порядок работы",
+})
+
+WorkTab:CreateParagraph({
+    Title = "BeanCo",
+    Content = "1. Перейди к началу работы и нажми игровую кнопку «Начать».  2. Получи доступную партию мешков.  3. Сдавай мешки по одному в точке фабрики.  4. При поломке перейди к панели соответствующего конвейера и нажми «Починить».",
+})

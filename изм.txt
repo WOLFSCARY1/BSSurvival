@@ -1,0 +1,1776 @@
+НАЙДЕНО ИЗМЕНЕНИЙ: 1398
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.4WOLF_SCARY7.PirateSkullHat.Handle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.4WOLF_SCARY7.PirateSkullHat.Handle.AccessoryWeld ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.4WOLF_SCARY7.PirateSkullHat.Handle.AvatarPartScaleType ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.4WOLF_SCARY7.PirateSkullHat.Handle.HatAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.4WOLF_SCARY7.PirateSkullHat.Handle.HatAttachment.OriginalPosition ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.4WOLF_SCARY7.PirateSkullHat.Handle.OriginalSize ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.4WOLF_SCARY7.PirateSkullHat.Handle.SpecialMesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.BeanPile ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.BeanPile.Decal ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Beans ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Beans.FactoryPrompt ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Beans.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Map.ScriptObjects.Factory.FactoryConveyor.Console.Console1.RepairPrompt ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Map.ScriptObjects.Factory.FactoryConveyor.Console.Light1.Part ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.FootDust ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.FootDust.FloorParticle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.FootDust.JumpAtt ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.FootDust.JumpAtt.SmokeParticle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.FootDust.WeldConstraint ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.FaceCenterAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.FaceFrontAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.HairAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.HatAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.Mesh.AvatarPartScaleType ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.Mesh.FaceCenterAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.Mesh.FaceFrontAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.Mesh.HairAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.Mesh.HatAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.Mesh.NeckRigAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.Oravanliha1R15HeadSpoof ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.Oravanliha1R15HeadSpoof.Head ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.Oravanliha1R15HeadSpoof.Head.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.Oravanliha1R15HeadSpoof.Head.Mesh.AvatarPartScaleType ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.Oravanliha1R15HeadSpoof.Head.Mesh.FaceCenterAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.Oravanliha1R15HeadSpoof.Head.Mesh.FaceFrontAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.Oravanliha1R15HeadSpoof.Head.Mesh.HairAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.Oravanliha1R15HeadSpoof.Head.Mesh.HatAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.Oravanliha1R15HeadSpoof.Head.Mesh.NeckRigAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.Oravanliha1R15HeadSpoof.Humanoid ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.Weld ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Head.face ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.Climbing ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.Died ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.Freefall ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.GettingUp ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.Jumping ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.Landing ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.HPFrame ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.HPFrame.HP ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.HPFrame.HP.UIGradient ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.HPFrame.HP.UIStroke ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrFrame ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrFrame.PlrName ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrFrame.PlrName.UIStroke ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrFrame.UIListLayout ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrFrame.plus ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrFrame.plus.UIAspectRatioConstraint ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrFrame.verified ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrFrame.verified.UIAspectRatioConstraint ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrTitle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrTitle.Developer ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrTitle.Millionaire ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrTitle.UIStroke ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.UIListLayout ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.RootAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.RootJoint ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.Running ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.Splash ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.Swimming ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.TypingBubble ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.HumanoidRootPart.TypingBubble.TypingBubble ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Left Arm ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Left Arm.LeftGripAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Left Arm.LeftShoulderAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Left Leg ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Left Leg.LeftFootAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.MessyHair.Handle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.MessyHair.Handle.AccessoryWeld ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.MessyHair.Handle.Decal ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.MessyHair.Handle.HairAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.MessyHair.Handle.HairAttachment.OriginalPosition ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.MessyHair.Handle.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.MessyHair.Handle.OriginalSize ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Right Arm ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Right Arm.RightGripAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Right Arm.RightShoulderAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Right Leg ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Right Leg.RightFootAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Scarf.Handle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Scarf.Handle.AccessoryWeld ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Scarf.Handle.Decal ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Scarf.Handle.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Scarf.Handle.NeckAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Scarf.Handle.NeckAttachment.OriginalPosition ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Scarf.Handle.OriginalSize ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Torso ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Torso.BodyBackAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Torso.BodyFrontAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Torso.Left Hip ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Torso.Left Shoulder ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Torso.LeftCollarAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Torso.Neck ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Torso.NeckAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Torso.Right Hip ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Torso.Right Shoulder ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Torso.RightCollarAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Torso.WaistBackAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Torso.WaistCenterAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Torso.WaistFrontAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.Oravanliha1.Torso.roblox ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.SnowPart ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.SnowPart.SnowFlakes ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.TrashPile ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.TrashPile.Decal ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle.AccessoryWeld ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle.AvatarPartScaleType ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle.BodyBackAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle.BodyBackAttachment.OriginalPosition ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle.Decal ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle.OriginalSize ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.CoolBoyHair.Handle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.CoolBoyHair.Handle.AccessoryWeld ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.CoolBoyHair.Handle.Decal ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.CoolBoyHair.Handle.HairAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.CoolBoyHair.Handle.HairAttachment.OriginalPosition ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.CoolBoyHair.Handle.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.CoolBoyHair.Handle.OriginalSize ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.FootDust ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.FootDust.FloorParticle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.FootDust.JumpAtt ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.FootDust.JumpAtt.SmokeParticle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.FootDust.WeldConstraint ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.FaceCenterAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.FaceFrontAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.HairAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.HatAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.Mesh.AvatarPartScaleType ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.Mesh.FaceCenterAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.Mesh.FaceFrontAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.Mesh.HairAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.Mesh.HatAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.Mesh.NeckRigAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.Weld ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Head ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Head.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Head.Mesh.AvatarPartScaleType ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Head.Mesh.FaceCenterAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Head.Mesh.FaceFrontAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Head.Mesh.HairAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Head.Mesh.HatAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Head.Mesh.NeckRigAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Humanoid ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Head.face ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.Climbing ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.Died ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.Freefall ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.GettingUp ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.Jumping ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.Landing ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.HPFrame ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.HPFrame.HP ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.HPFrame.HP.UIGradient ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.HPFrame.HP.UIStroke ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame.PlrName ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame.PlrName.UIStroke ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame.UIListLayout ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame.plus ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame.plus.UIAspectRatioConstraint ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame.verified ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame.verified.UIAspectRatioConstraint ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrTitle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrTitle.Developer ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrTitle.Millionaire ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrTitle.UIStroke ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.UIListLayout ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.RootAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.RootJoint ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.Running ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.Splash ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.Swimming ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.TypingBubble ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.HumanoidRootPart.TypingBubble.TypingBubble ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Left Arm ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Left Arm.LeftGripAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Left Arm.LeftShoulderAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Left Leg ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Left Leg.LeftFootAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Right Arm ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Right Arm.RightGripAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Right Arm.RightShoulderAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Right Leg ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Right Leg.RightFootAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.RobloxVisor2019.Handle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.RobloxVisor2019.Handle.AccessoryWeld ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.RobloxVisor2019.Handle.Decal ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.RobloxVisor2019.Handle.HatAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.RobloxVisor2019.Handle.HatAttachment.OriginalPosition ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.RobloxVisor2019.Handle.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.RobloxVisor2019.Handle.OriginalSize ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Torso ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Torso.BodyBackAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Torso.BodyFrontAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Torso.Left Hip ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Torso.Left Shoulder ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Torso.LeftCollarAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Torso.Neck ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Torso.NeckAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Torso.Right Hip ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Torso.Right Shoulder ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Torso.RightCollarAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Torso.WaistBackAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Torso.WaistCenterAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Torso.WaistFrontAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Torso.roblox ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Ushanka.Handle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Ushanka.Handle.AccessoryWeld ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Ushanka.Handle.AvatarPartScaleType ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Ushanka.Handle.HatAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Ushanka.Handle.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №1|Workspace.eldarlox1110.Ushanka.Handle.OriginalSize ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.4WOLF_SCARY7.PirateSkullHat.Handle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.4WOLF_SCARY7.PirateSkullHat.Handle.AccessoryWeld ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.4WOLF_SCARY7.PirateSkullHat.Handle.AvatarPartScaleType ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.4WOLF_SCARY7.PirateSkullHat.Handle.HatAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.4WOLF_SCARY7.PirateSkullHat.Handle.HatAttachment.OriginalPosition ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.4WOLF_SCARY7.PirateSkullHat.Handle.OriginalSize ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.4WOLF_SCARY7.PirateSkullHat.Handle.SpecialMesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.4WOLF_SCARY7.Right Leg ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.4WOLF_SCARY7.Right Leg.RightFootAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.BeanPile ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.BeanPile.Decal ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Beans ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Beans.FactoryPrompt ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Beans.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Map.ScriptObjects.Factory.FactoryConveyor.Console.Console1.RepairPrompt ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Map.ScriptObjects.Factory.FactoryConveyor.Console.Light1.Part ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.FootDust ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.FootDust.FloorParticle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.FootDust.JumpAtt ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.FootDust.JumpAtt.SmokeParticle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.FootDust.WeldConstraint ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.FaceCenterAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.FaceFrontAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.HairAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.HatAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.Mesh.AvatarPartScaleType ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.Mesh.FaceCenterAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.Mesh.FaceFrontAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.Mesh.HairAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.Mesh.HatAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.Mesh.NeckRigAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.Oravanliha1R15HeadSpoof ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.Oravanliha1R15HeadSpoof.Head ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.Oravanliha1R15HeadSpoof.Head.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.Oravanliha1R15HeadSpoof.Head.Mesh.AvatarPartScaleType ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.Oravanliha1R15HeadSpoof.Head.Mesh.FaceCenterAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.Oravanliha1R15HeadSpoof.Head.Mesh.FaceFrontAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.Oravanliha1R15HeadSpoof.Head.Mesh.HairAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.Oravanliha1R15HeadSpoof.Head.Mesh.HatAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.Oravanliha1R15HeadSpoof.Head.Mesh.NeckRigAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.Oravanliha1R15HeadSpoof.Humanoid ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.Weld ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Head.face ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.Climbing ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.Died ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.Freefall ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.GettingUp ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.Jumping ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.Landing ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.HPFrame ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.HPFrame.HP ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.HPFrame.HP.UIGradient ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.HPFrame.HP.UIStroke ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrFrame ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrFrame.PlrName ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrFrame.PlrName.UIStroke ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrFrame.UIListLayout ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrFrame.plus ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrFrame.plus.UIAspectRatioConstraint ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrFrame.verified ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrFrame.verified.UIAspectRatioConstraint ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrTitle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrTitle.Developer ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrTitle.Millionaire ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.PlrTitle.UIStroke ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.NameBillboard.UIListLayout ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.RootAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.RootJoint ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.Running ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.Splash ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.Swimming ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.TypingBubble ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.HumanoidRootPart.TypingBubble.TypingBubble ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Left Arm ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Left Arm.LeftGripAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Left Arm.LeftShoulderAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Left Leg ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Left Leg.LeftFootAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.MessyHair.Handle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.MessyHair.Handle.AccessoryWeld ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.MessyHair.Handle.Decal ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.MessyHair.Handle.HairAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.MessyHair.Handle.HairAttachment.OriginalPosition ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.MessyHair.Handle.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.MessyHair.Handle.OriginalSize ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Right Arm ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Right Arm.RightGripAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Right Arm.RightShoulderAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Right Leg ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Right Leg.RightFootAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Scarf.Handle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Scarf.Handle.AccessoryWeld ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Scarf.Handle.Decal ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Scarf.Handle.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Scarf.Handle.NeckAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Scarf.Handle.NeckAttachment.OriginalPosition ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Scarf.Handle.OriginalSize ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Torso ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Torso.BodyBackAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Torso.BodyFrontAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Torso.Left Hip ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Torso.Left Shoulder ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Torso.LeftCollarAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Torso.Neck ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Torso.NeckAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Torso.Right Hip ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Torso.Right Shoulder ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Torso.RightCollarAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Torso.WaistBackAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Torso.WaistCenterAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Torso.WaistFrontAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.Oravanliha1.Torso.roblox ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.SnowPart ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.SnowPart.SnowFlakes ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.TrashPile ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.TrashPile.Decal ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle.AccessoryWeld ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle.AvatarPartScaleType ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle.BodyBackAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle.BodyBackAttachment.OriginalPosition ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle.Decal ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle.OriginalSize ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.CoolBoyHair.Handle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.CoolBoyHair.Handle.AccessoryWeld ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.CoolBoyHair.Handle.Decal ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.CoolBoyHair.Handle.HairAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.CoolBoyHair.Handle.HairAttachment.OriginalPosition ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.CoolBoyHair.Handle.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.CoolBoyHair.Handle.OriginalSize ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.FootDust ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.FootDust.FloorParticle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.FootDust.JumpAtt ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.FootDust.JumpAtt.SmokeParticle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.FootDust.WeldConstraint ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.FaceCenterAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.FaceFrontAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.HairAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.HatAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.Mesh.AvatarPartScaleType ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.Mesh.FaceCenterAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.Mesh.FaceFrontAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.Mesh.HairAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.Mesh.HatAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.Mesh.NeckRigAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.Weld ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Head ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Head.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Head.Mesh.AvatarPartScaleType ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Head.Mesh.FaceCenterAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Head.Mesh.FaceFrontAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Head.Mesh.HairAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Head.Mesh.HatAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Head.Mesh.NeckRigAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Humanoid ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Head.face ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.Climbing ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.Died ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.Freefall ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.GettingUp ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.Jumping ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.Landing ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.HPFrame ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.HPFrame.HP ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.HPFrame.HP.UIGradient ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.HPFrame.HP.UIStroke ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame.PlrName ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame.PlrName.UIStroke ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame.UIListLayout ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame.plus ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame.plus.UIAspectRatioConstraint ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame.verified ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame.verified.UIAspectRatioConstraint ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrTitle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrTitle.Developer ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrTitle.Millionaire ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrTitle.UIStroke ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.UIListLayout ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.RootAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.RootJoint ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.Running ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.Splash ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.Swimming ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.TypingBubble ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.HumanoidRootPart.TypingBubble.TypingBubble ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Left Arm ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Left Arm.LeftGripAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Left Arm.LeftShoulderAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Left Leg ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Left Leg.LeftFootAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Right Arm ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Right Arm.RightGripAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Right Arm.RightShoulderAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Right Leg ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Right Leg.RightFootAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.RobloxVisor2019.Handle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.RobloxVisor2019.Handle.AccessoryWeld ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.RobloxVisor2019.Handle.Decal ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.RobloxVisor2019.Handle.HatAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.RobloxVisor2019.Handle.HatAttachment.OriginalPosition ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.RobloxVisor2019.Handle.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.RobloxVisor2019.Handle.OriginalSize ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Torso ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Torso.BodyBackAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Torso.BodyFrontAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Torso.Left Hip ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Torso.Left Shoulder ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Torso.LeftCollarAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Torso.Neck ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Torso.NeckAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Torso.Right Hip ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Torso.Right Shoulder ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Torso.RightCollarAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Torso.WaistBackAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Torso.WaistCenterAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Torso.WaistFrontAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Torso.roblox ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Ushanka.Handle ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Ushanka.Handle.AccessoryWeld ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Ushanka.Handle.AvatarPartScaleType ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Ushanka.Handle.HatAttachment ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Ushanka.Handle.Mesh ---
+
+--- ИЗМЕНЕНИЕ: Аппарат №2|Workspace.eldarlox1110.Ushanka.Handle.OriginalSize ---
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: <объект отсутствовал>
+
+ДО: Attachment | Workspace.4WOLF_SCARY7.PirateSkullHat.Handle.HatAttachment | dist=6.1
+
+ДО: Attachment | Workspace.4WOLF_SCARY7.PirateSkullHat.Handle.HatAttachment | dist=7.8
+
+ДО: Attachment | Workspace.4WOLF_SCARY7.Right Leg.RightFootAttachment | dist=8.8
+
+ДО: Attachment | Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle.BodyBackAttachment | dist=12.6
+
+ДО: Attachment | Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle.BodyBackAttachment | dist=25.0
+
+ДО: Attachment | Workspace.eldarlox1110.CoolBoyHair.Handle.HairAttachment | dist=11.9
+
+ДО: Attachment | Workspace.eldarlox1110.CoolBoyHair.Handle.HairAttachment | dist=24.3
+
+ДО: Attachment | Workspace.eldarlox1110.FootDust.JumpAtt | dist=12.5
+
+ДО: Attachment | Workspace.eldarlox1110.FootDust.JumpAtt | dist=24.6
+
+ДО: Attachment | Workspace.eldarlox1110.Head.FaceCenterAttachment | dist=11.9
+
+ДО: Attachment | Workspace.eldarlox1110.Head.FaceCenterAttachment | dist=24.3
+
+ДО: Attachment | Workspace.eldarlox1110.Head.FaceFrontAttachment | dist=11.9
+
+ДО: Attachment | Workspace.eldarlox1110.Head.FaceFrontAttachment | dist=24.3
+
+ДО: Attachment | Workspace.eldarlox1110.Head.HairAttachment | dist=11.9
+
+ДО: Attachment | Workspace.eldarlox1110.Head.HairAttachment | dist=24.3
+
+ДО: Attachment | Workspace.eldarlox1110.Head.HatAttachment | dist=11.9
+
+ДО: Attachment | Workspace.eldarlox1110.Head.HatAttachment | dist=24.3
+
+ДО: Attachment | Workspace.eldarlox1110.HumanoidRootPart.RootAttachment | dist=12.0
+
+ДО: Attachment | Workspace.eldarlox1110.HumanoidRootPart.RootAttachment | dist=24.4
+
+ДО: Attachment | Workspace.eldarlox1110.Left Arm.LeftGripAttachment | dist=13.1
+
+ДО: Attachment | Workspace.eldarlox1110.Left Arm.LeftGripAttachment | dist=25.7
+
+ДО: Attachment | Workspace.eldarlox1110.Left Arm.LeftShoulderAttachment | dist=13.1
+
+ДО: Attachment | Workspace.eldarlox1110.Left Arm.LeftShoulderAttachment | dist=25.7
+
+ДО: Attachment | Workspace.eldarlox1110.Left Leg.LeftFootAttachment | dist=12.6
+
+ДО: Attachment | Workspace.eldarlox1110.Left Leg.LeftFootAttachment | dist=24.9
+
+ДО: Attachment | Workspace.eldarlox1110.Right Arm.RightGripAttachment | dist=11.0
+
+ДО: Attachment | Workspace.eldarlox1110.Right Arm.RightGripAttachment | dist=23.2
+
+ДО: Attachment | Workspace.eldarlox1110.Right Arm.RightShoulderAttachment | dist=11.0
+
+ДО: Attachment | Workspace.eldarlox1110.Right Arm.RightShoulderAttachment | dist=23.2
+
+ДО: Attachment | Workspace.eldarlox1110.Right Leg.RightFootAttachment | dist=11.8
+
+ДО: Attachment | Workspace.eldarlox1110.Right Leg.RightFootAttachment | dist=24.1
+
+ДО: Attachment | Workspace.eldarlox1110.RobloxVisor2019.Handle.HatAttachment | dist=11.6
+  ATTR RBXOriginalAttachmentRotation=2.3745789405962836e-14, -1.8691202130724443e-22, -4.5099656631464313e-07
+
+ДО: Attachment | Workspace.eldarlox1110.RobloxVisor2019.Handle.HatAttachment | dist=24.1
+  ATTR RBXOriginalAttachmentRotation=2.3745789405962836e-14, -1.8691202130724443e-22, -4.5099656631464313e-07
+
+ДО: Attachment | Workspace.eldarlox1110.Torso.BodyBackAttachment | dist=12.0
+
+ДО: Attachment | Workspace.eldarlox1110.Torso.BodyBackAttachment | dist=24.4
+
+ДО: Attachment | Workspace.eldarlox1110.Torso.BodyFrontAttachment | dist=12.0
+
+ДО: Attachment | Workspace.eldarlox1110.Torso.BodyFrontAttachment | dist=24.4
+
+ДО: Attachment | Workspace.eldarlox1110.Torso.LeftCollarAttachment | dist=12.0
+
+ДО: Attachment | Workspace.eldarlox1110.Torso.LeftCollarAttachment | dist=24.4
+
+ДО: Attachment | Workspace.eldarlox1110.Torso.NeckAttachment | dist=12.0
+
+ДО: Attachment | Workspace.eldarlox1110.Torso.NeckAttachment | dist=24.4
+
+ДО: Attachment | Workspace.eldarlox1110.Torso.RightCollarAttachment | dist=12.0
+
+ДО: Attachment | Workspace.eldarlox1110.Torso.RightCollarAttachment | dist=24.4
+
+ДО: Attachment | Workspace.eldarlox1110.Torso.WaistBackAttachment | dist=12.0
+
+ДО: Attachment | Workspace.eldarlox1110.Torso.WaistBackAttachment | dist=24.4
+
+ДО: Attachment | Workspace.eldarlox1110.Torso.WaistCenterAttachment | dist=12.0
+
+ДО: Attachment | Workspace.eldarlox1110.Torso.WaistCenterAttachment | dist=24.4
+
+ДО: Attachment | Workspace.eldarlox1110.Torso.WaistFrontAttachment | dist=12.0
+
+ДО: Attachment | Workspace.eldarlox1110.Torso.WaistFrontAttachment | dist=24.4
+
+ДО: Attachment | Workspace.eldarlox1110.Ushanka.Handle.HatAttachment | dist=11.9
+
+ДО: Attachment | Workspace.eldarlox1110.Ushanka.Handle.HatAttachment | dist=24.3
+
+ДО: BillboardGui | Workspace.eldarlox1110.HumanoidRootPart.NameBillboard | dist=12.0
+
+ДО: BillboardGui | Workspace.eldarlox1110.HumanoidRootPart.NameBillboard | dist=24.4
+
+ДО: BillboardGui | Workspace.eldarlox1110.HumanoidRootPart.TypingBubble | dist=12.0
+
+ДО: BillboardGui | Workspace.eldarlox1110.HumanoidRootPart.TypingBubble | dist=24.4
+
+ДО: Decal | Workspace.BeanPile.Decal | dist=17.3
+
+ДО: Decal | Workspace.BeanPile.Decal | dist=5.6
+
+ДО: Decal | Workspace.TrashPile.Decal | dist=15.6
+
+ДО: Decal | Workspace.TrashPile.Decal | dist=5.3
+
+ДО: Decal | Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle.Decal | dist=12.6
+
+ДО: Decal | Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle.Decal | dist=25.0
+
+ДО: Decal | Workspace.eldarlox1110.CoolBoyHair.Handle.Decal | dist=11.9
+
+ДО: Decal | Workspace.eldarlox1110.CoolBoyHair.Handle.Decal | dist=24.3
+
+ДО: Decal | Workspace.eldarlox1110.Head.face | dist=11.9
+
+ДО: Decal | Workspace.eldarlox1110.Head.face | dist=24.3
+
+ДО: Decal | Workspace.eldarlox1110.RobloxVisor2019.Handle.Decal | dist=11.6
+
+ДО: Decal | Workspace.eldarlox1110.RobloxVisor2019.Handle.Decal | dist=24.1
+
+ДО: Decal | Workspace.eldarlox1110.Torso.roblox | dist=12.0
+
+ДО: Decal | Workspace.eldarlox1110.Torso.roblox | dist=24.4
+
+ДО: Frame | Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.HPFrame | dist=12.0
+
+ДО: Frame | Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.HPFrame | dist=24.4
+
+ДО: Frame | Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.HPFrame.HP | dist=12.0
+
+ДО: Frame | Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.HPFrame.HP | dist=24.4
+
+ДО: Frame | Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame | dist=12.0
+
+ДО: Frame | Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame | dist=24.4
+
+ДО: Humanoid | Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Humanoid | dist=11.9
+
+ДО: Humanoid | Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Humanoid | dist=24.3
+
+ДО: ImageLabel | Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame.plus | dist=12.0
+
+ДО: ImageLabel | Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame.plus | dist=24.4
+
+ДО: ImageLabel | Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame.verified | dist=12.0
+
+ДО: ImageLabel | Workspace.eldarlox1110.HumanoidRootPart.NameBillboard.PlrFrame.verified | dist=24.4
+
+ДО: ImageLabel | Workspace.eldarlox1110.HumanoidRootPart.TypingBubble.TypingBubble | dist=12.0
+
+ДО: ImageLabel | Workspace.eldarlox1110.HumanoidRootPart.TypingBubble.TypingBubble | dist=24.4
+
+ДО: MeshPart | Workspace.BeanPile | dist=17.3
+  ATTR CFrame=0
+  ATTR Duration=0
+  ATTR EmitDelay=0
+  ATTR Roation=0
+  ATTR Size=0
+  ATTR TimeBeforeReset=0
+  ATTR Transparency=0
+  PART Anchored=true Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.0666667, 0.0666667, 0.0666667
+
+ДО: MeshPart | Workspace.BeanPile | dist=5.6
+  ATTR CFrame=0
+  ATTR Duration=0
+  ATTR EmitDelay=0
+  ATTR Roation=0
+  ATTR Size=0
+  ATTR TimeBeforeReset=0
+  ATTR Transparency=0
+  PART Anchored=true Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.0666667, 0.0666667, 0.0666667
+
+ДО: MeshPart | Workspace.TrashPile | dist=15.6
+  ATTR CFrame=0
+  ATTR Duration=0
+  ATTR EmitDelay=0
+  ATTR Roation=0
+  ATTR Size=0
+  ATTR TimeBeforeReset=0
+  ATTR Transparency=0
+  PART Anchored=true Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.639216, 0.635294, 0.647059
+
+ДО: MeshPart | Workspace.TrashPile | dist=5.3
+  ATTR CFrame=0
+  ATTR Duration=0
+  ATTR EmitDelay=0
+  ATTR Roation=0
+  ATTR Size=0
+  ATTR TimeBeforeReset=0
+  ATTR Transparency=0
+  PART Anchored=true Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.639216, 0.635294, 0.647059
+
+ДО: Model | Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof | dist=11.9
+
+ДО: Model | Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof | dist=24.3
+
+ДО: Motor6D | Workspace.eldarlox1110.HumanoidRootPart.RootJoint | dist=12.0
+
+ДО: Motor6D | Workspace.eldarlox1110.HumanoidRootPart.RootJoint | dist=24.4
+
+ДО: Motor6D | Workspace.eldarlox1110.Torso.Left Hip | dist=12.0
+
+ДО: Motor6D | Workspace.eldarlox1110.Torso.Left Hip | dist=24.4
+
+ДО: Motor6D | Workspace.eldarlox1110.Torso.Left Shoulder | dist=12.0
+
+ДО: Motor6D | Workspace.eldarlox1110.Torso.Left Shoulder | dist=24.4
+
+ДО: Motor6D | Workspace.eldarlox1110.Torso.Neck | dist=12.0
+
+ДО: Motor6D | Workspace.eldarlox1110.Torso.Neck | dist=24.4
+
+ДО: Motor6D | Workspace.eldarlox1110.Torso.Right Hip | dist=12.0
+
+ДО: Motor6D | Workspace.eldarlox1110.Torso.Right Hip | dist=24.4
+
+ДО: Motor6D | Workspace.eldarlox1110.Torso.Right Shoulder | dist=12.0
+
+ДО: Motor6D | Workspace.eldarlox1110.Torso.Right Shoulder | dist=24.4
+
+ДО: Part | Workspace.4WOLF_SCARY7.PirateSkullHat.Handle | dist=6.1
+  ATTR RBXRefinementScale=1, 1, 1
+  PART Anchored=false Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.639216, 0.635294, 0.647059
+
+ДО: Part | Workspace.4WOLF_SCARY7.PirateSkullHat.Handle | dist=7.8
+  ATTR RBXRefinementScale=1, 1, 1
+  PART Anchored=false Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.639216, 0.635294, 0.647059
+
+ДО: Part | Workspace.4WOLF_SCARY7.Right Leg | dist=8.8
+  PART Anchored=false Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.105882, 0.866667, 0.0980392
+
+ДО: Part | Workspace.Beans | dist=13.8
+  PART Anchored=true Transparency=0 CanCollide=true Material=Enum.Material.Plastic Color=0.639216, 0.635294, 0.647059
+
+ДО: Part | Workspace.Beans | dist=9.3
+  PART Anchored=true Transparency=0 CanCollide=true Material=Enum.Material.Plastic Color=0.639216, 0.635294, 0.647059
+
+ДО: Part | Workspace.Map.ScriptObjects.Factory.FactoryConveyor.Console.Light1.Part | dist=13.9
+  PART Anchored=true Transparency=0 CanCollide=true Material=Enum.Material.Neon Color=0, 1, 0
+
+ДО: Part | Workspace.Map.ScriptObjects.Factory.FactoryConveyor.Console.Light1.Part | dist=7.0
+  PART Anchored=true Transparency=0 CanCollide=true Material=Enum.Material.Neon Color=0, 1, 0
+
+ДО: Part | Workspace.SnowPart | dist=17.9
+  PART Anchored=true Transparency=1 CanCollide=false Material=Enum.Material.Plastic Color=0.639216, 0.635294, 0.647059
+
+ДО: Part | Workspace.SnowPart | dist=19.4
+  PART Anchored=true Transparency=1 CanCollide=false Material=Enum.Material.Plastic Color=0.639216, 0.635294, 0.647059
+
+ДО: Part | Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle | dist=12.6
+  ATTR RBXRefinementScale=1, 1, 1
+  PART Anchored=false Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.639216, 0.635294, 0.647059
+
+ДО: Part | Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle | dist=25.0
+  ATTR RBXRefinementScale=1, 1, 1
+  PART Anchored=false Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.639216, 0.635294, 0.647059
+
+ДО: Part | Workspace.eldarlox1110.CoolBoyHair.Handle | dist=11.9
+  ATTR RBXRefinementScale=1, 1, 1
+  PART Anchored=false Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.639216, 0.635294, 0.647059
+
+ДО: Part | Workspace.eldarlox1110.CoolBoyHair.Handle | dist=24.3
+  ATTR RBXRefinementScale=1, 1, 1
+  PART Anchored=false Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.639216, 0.635294, 0.647059
+
+ДО: Part | Workspace.eldarlox1110.FootDust | dist=12.5
+  PART Anchored=false Transparency=1 CanCollide=false Material=Enum.Material.Plastic Color=0.639216, 0.635294, 0.647059
+
+ДО: Part | Workspace.eldarlox1110.FootDust | dist=24.6
+  PART Anchored=false Transparency=1 CanCollide=false Material=Enum.Material.Plastic Color=0.639216, 0.635294, 0.647059
+
+ДО: Part | Workspace.eldarlox1110.Head | dist=11.9
+  PART Anchored=false Transparency=0.9890000224113464 CanCollide=true Material=Enum.Material.Plastic Color=0.564706, 0.639216, 0.341176
+
+ДО: Part | Workspace.eldarlox1110.Head | dist=24.3
+  PART Anchored=false Transparency=0.9890000224113464 CanCollide=true Material=Enum.Material.Plastic Color=0.564706, 0.639216, 0.341176
+
+ДО: Part | Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Head | dist=11.9
+  PART Anchored=false Transparency=0 CanCollide=true Material=Enum.Material.Plastic Color=0.564706, 0.639216, 0.341176
+
+ДО: Part | Workspace.eldarlox1110.Head.eldarlox1110R15HeadSpoof.Head | dist=24.3
+  PART Anchored=false Transparency=0 CanCollide=true Material=Enum.Material.Plastic Color=0.564706, 0.639216, 0.341176
+
+ДО: Part | Workspace.eldarlox1110.HumanoidRootPart | dist=12.0
+  PART Anchored=false Transparency=1 CanCollide=false Material=Enum.Material.Plastic Color=0.639216, 0.635294, 0.647059
+
+ДО: Part | Workspace.eldarlox1110.HumanoidRootPart | dist=24.4
+  PART Anchored=false Transparency=1 CanCollide=false Material=Enum.Material.Plastic Color=0.639216, 0.635294, 0.647059
+
+ДО: Part | Workspace.eldarlox1110.Left Arm | dist=13.1
+  PART Anchored=false Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.572549, 0.654902, 0.333333
+
+ДО: Part | Workspace.eldarlox1110.Left Arm | dist=25.7
+  PART Anchored=false Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.572549, 0.654902, 0.333333
+
+ДО: Part | Workspace.eldarlox1110.Left Leg | dist=12.6
+  PART Anchored=false Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.976471, 0.976471, 0.976471
+
+ДО: Part | Workspace.eldarlox1110.Left Leg | dist=24.9
+  PART Anchored=false Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.976471, 0.976471, 0.976471
+
+ДО: Part | Workspace.eldarlox1110.Right Arm | dist=11.0
+  PART Anchored=false Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.572549, 0.654902, 0.333333
+
+ДО: Part | Workspace.eldarlox1110.Right Arm | dist=23.2
+  PART Anchored=false Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.572549, 0.654902, 0.333333
+
+ДО: Part | Workspace.eldarlox1110.Right Leg | dist=11.8
+  PART Anchored=false Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.976471, 0.976471, 0.976471
+
+ДО: Part | Workspace.eldarlox1110.Right Leg | dist=24.1
+  PART Anchored=false Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.976471, 0.976471, 0.976471
+
+ДО: Part | Workspace.eldarlox1110.RobloxVisor2019.Handle | dist=11.6
+  ATTR RBXRefinementScale=0.9800000190734863, 0.9800000190734863, 0.9800000190734863
+  PART Anchored=false Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.639216, 0.635294, 0.647059
+
+ДО: Part | Workspace.eldarlox1110.RobloxVisor2019.Handle | dist=24.1
+  ATTR RBXRefinementScale=0.9800000190734863, 0.9800000190734863, 0.9800000190734863
+  PART Anchored=false Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.639216, 0.635294, 0.647059
+
+ДО: Part | Workspace.eldarlox1110.Torso | dist=12.0
+  PART Anchored=false Transparency=0 CanCollide=true Material=Enum.Material.Plastic Color=0.501961, 0.560784, 0.388235
+
+ДО: Part | Workspace.eldarlox1110.Torso | dist=24.4
+  PART Anchored=false Transparency=0 CanCollide=true Material=Enum.Material.Plastic Color=0.501961, 0.560784, 0.388235
+
+ДО: Part | Workspace.eldarlox1110.Ushanka.Handle | dist=11.9
+  PART Anchored=false Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.639216, 0.635294, 0.647059
+
+ДО: Part | Workspace.eldarlox1110.Ushanka.Handle | dist=24.3
+  PART Anchored=false Transparency=0 CanCollide=false Material=Enum.Material.Plastic Color=0.639216, 0.635294, 0.647059
+
+ДО: ParticleEmitter | Workspace.SnowPart.SnowFlakes | dist=17.9
+  ATTR BaseRate=100
+
+ДО: ParticleEmitter | Workspace.SnowPart.SnowFlakes | dist=19.4
+  ATTR BaseRate=100
+
+ДО: ParticleEmitter | Workspace.eldarlox1110.FootDust.FloorParticle | dist=12.5
+  ATTR EmitCount=0
+  ATTR EmitDelay=0
+
+ДО: ParticleEmitter | Workspace.eldarlox1110.FootDust.FloorParticle | dist=24.6
+  ATTR EmitCount=0
+  ATTR EmitDelay=0
+
+ДО: ParticleEmitter | Workspace.eldarlox1110.FootDust.JumpAtt.SmokeParticle | dist=12.5
+  ATTR EmitCount=10
+  ATTR EmitDelay=0
+
+ДО: ParticleEmitter | Workspace.eldarlox1110.FootDust.JumpAtt.SmokeParticle | dist=24.6
+  ATTR EmitCount=10
+  ATTR EmitDelay=0
+
+ДО: ProximityPrompt | Workspace.Beans.FactoryPrompt | dist=13.8
+  ATTR Action=ConveyorStart
+  ATTR BackstreetPromptUI=true
+  PROMPT Enabled=false Action=Fresh Beans Object=Take MaxDistance=10 Hold=0
+
+ДО: ProximityPrompt | Workspace.Beans.FactoryPrompt | dist=9.3
+  ATTR Action=ConveyorStart
+  ATTR BackstreetPromptUI=true
+  PROMPT Enabled=false Action=Fresh Beans Object=Take MaxDistance=10 Hold=0
+
+ДО: ProximityPrompt | Workspace.Map.ScriptObjects.Factory.FactoryConveyor.Console.Console1.RepairPrompt | dist=11.7
+  ATTR Action=ConveyorFix
+  ATTR BackstreetPromptUI=true
+  ATTR id=1
+  PROMPT Enabled=false Action=Control Panel Object=Fix MaxDistance=7.5 Hold=0
+
+ДО: ProximityPrompt | Workspace.Map.ScriptObjects.Factory.FactoryConveyor.Console.Console1.RepairPrompt | dist=3.8
+  ATTR Action=ConveyorFix
+  ATTR BackstreetPromptUI=true
+  ATTR id=1
+  PROMPT Enabled=false Action=Control Panel Object=Fix MaxDistance=7.5 Hold=0
+
+ДО: Sound | Workspace.eldarlox1110.HumanoidRootPart.Climbing | dist=12.0
+
+ДО: Sound | Workspace.eldarlox1110.HumanoidRootPart.Climbing | dist=24.4
+
+ДО: Sound | Workspace.eldarlox1110.HumanoidRootPart.Died | dist=12.0
+
+ДО: Sound | Workspace.eldarlox1110.HumanoidRootPart.Died | dist=24.4
+
+ДО: Sound | Workspace.eldarlox1110.HumanoidRootPart.Freefall | dist=12.0
+
+ДО: Sound | Workspace.eldarlox1110.HumanoidRootPart.Freefall | dist=24.4
+
+ДО: Sound | Workspace.eldarlox1110.HumanoidRootPart.GettingUp | dist=12.0
+
+ДО: Sound | Workspace.eldarlox1110.HumanoidRootPart.GettingUp | dist=24.4
+
+ДО: Sound | Workspace.eldarlox1110.HumanoidRootPart.Jumping | dist=12.0
+
+ДО: Sound | Workspace.eldarlox1110.HumanoidRootPart.Jumping | dist=24.4
+
+ДО: Sound | Workspace.eldarlox1110.HumanoidRootPart.Landing | dist=12.0
+
+ДО: Sound | Workspace.eldarlox1110.HumanoidRootPart.Landing | dist=24.4
+
+ДО: Sound | Workspace.eldarlox1110.HumanoidRootPart.Running | dist=12.0
+
+ДО: Sound | Workspace.eldarlox1110.HumanoidRootPart.Running | dist=24.4
+
+ДО: Sound | Workspace.eldarlox1110.HumanoidRootPart.Splash | dist=12.0
+
+ДО: Sound | Workspace.eldarlox1110.HumanoidRootPart.Splash | dist=24.4
+
+ДО: Sound | Workspace.eldarlox1110.HumanoidRootPart.Swimming | dist=12.0
+
+ДО: Sound | Workspace.eldarlox1110.HumanoidRootPart.Swimming | dist=24.4
+
+ДО: SpecialMesh | Workspace.4WOLF_SCARY7.PirateSkullHat.Handle.SpecialMesh | dist=6.1
+
+ДО: SpecialMesh | Workspace.4WOLF_SCARY7.PirateSkullHat.Handle.SpecialMesh | dist=7.8
+
+ДО: SpecialMesh | Workspace.Beans.Mesh | dist=13.8
+
+ДО: SpecialMesh | Workspace.Beans.Mesh | dist=9.3
+
+ДО: SpecialMesh | Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle.Mesh | dist=12.6
+
+ДО: SpecialMesh | Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle.Mesh | dist=25.0
+
+ДО: SpecialMesh | Workspace.eldarlo

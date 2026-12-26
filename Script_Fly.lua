@@ -844,6 +844,145 @@ WorkTab:CreateButton({
     end,
 })
 
+-- ТЕСТ 4: РЕМОНТ КОНВЕЙЕРОВ
+WorkTab:CreateSection({name = "ТЕСТ 4 — РЕМОНТ КОНВЕЙЕРОВ"})
+
+local function findPromptByPath(path)
+    local current = workspace
+
+    for _, name in ipairs(path) do
+        current = current:FindFirstChild(name)
+        if not current then
+            return nil
+        end
+    end
+
+    if current:IsA("ProximityPrompt") then
+        return current
+    end
+
+    return nil
+end
+
+local function findRepairPromptNear(position, maxDistance)
+    local bestPrompt = nil
+    local bestDistance = math.huge
+
+    for _, object in ipairs(workspace:GetDescendants()) do
+        if object:IsA("ProximityPrompt") and object.Enabled then
+            local action = string.lower(tostring(object:GetAttribute("Action") or ""))
+            local actionText = string.lower(tostring(object.ActionText))
+            local objectText = string.lower(tostring(object.ObjectText))
+
+            local isRepair =
+                action == "conveyorfix"
+                or string.find(actionText, "control", 1, true)
+                or string.find(objectText, "fix", 1, true)
+
+            if isRepair then
+                local part = object.Parent
+
+                if part and not part:IsA("BasePart") then
+                    part = part:FindFirstAncestorWhichIsA("BasePart")
+                end
+
+                if part then
+                    local distance = (position - part.Position).Magnitude
+
+                    if distance <= maxDistance and distance < bestDistance then
+                        bestDistance = distance
+                        bestPrompt = object
+                    end
+                end
+            end
+        end
+    end
+
+    return bestPrompt, bestDistance
+end
+
+local function testConveyorRepair(number, targetPosition)
+    if not teleportToPoint(targetPosition) then
+        return
+    end
+
+    task.wait(0.8)
+
+    local prompt = nil
+
+    if number == 1 then
+        prompt = findPromptByPath({
+            "Map",
+            "ScriptObjects",
+            "Factory",
+            "FactoryConveyor",
+            "Console",
+            "Console1",
+            "RepairPrompt"
+        })
+    else
+        local character = LocalPlayer.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+
+        if root then
+            prompt = findRepairPromptNear(root.Position, 14)
+        end
+    end
+
+    if not prompt then
+        Rayfield:Notify({
+            Title = "Тест 4 — аппарат №" .. number,
+            Content = "Ремонтный ProximityPrompt не найден. Ничего не нажималось.",
+            Duration = 5,
+        })
+        return
+    end
+
+    if not prompt.Enabled then
+        Rayfield:Notify({
+            Title = "Тест 4 — аппарат №" .. number,
+            Content = "Ремонтное взаимодействие найдено, но оно отключено.",
+            Duration = 5,
+        })
+        return
+    end
+
+    if typeof(fireproximityprompt) ~= "function" then
+        Rayfield:Notify({
+            Title = "Тест 4",
+            Content = "Delta не поддерживает автоматическое нажатие ProximityPrompt.",
+            Duration = 5,
+        })
+        return
+    end
+
+    local ok = pcall(function()
+        fireproximityprompt(prompt)
+    end)
+
+    Rayfield:Notify({
+        Title = "Тест 4 — аппарат №" .. number,
+        Content = ok
+            and "Одно нажатие ремонта отправлено. Проверь, починился ли аппарат."
+            or "Не удалось активировать ремонт.",
+        Duration = 5,
+    })
+end
+
+WorkTab:CreateButton({
+    name = "ТЕСТ 4: ремонт аппарата №1",
+    callback = function()
+        testConveyorRepair(1, BeanCoPoints.repair1)
+    end,
+})
+
+WorkTab:CreateButton({
+    name = "ТЕСТ 4: ремонт аппарата №2",
+    callback = function()
+        testConveyorRepair(2, BeanCoPoints.repair2)
+    end,
+})
+
 createWorkTeleportButton("Перейти к началу / завершению работы", BeanCoPoints.start)
 createWorkTeleportButton("Перейти к получению мешков", BeanCoPoints.bags)
 createWorkTeleportButton("Перейти к сдаче мешков", BeanCoPoints.deposit)

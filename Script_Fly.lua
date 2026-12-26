@@ -772,19 +772,8 @@ WorkTab:CreateButton({
     end,
 })
 
-createWorkTeleportButton("Перейти к началу / завершению работы", BeanCoPoints.start)
-createWorkTeleportButton("Перейти к получению мешков", BeanCoPoints.bags)
-createWorkTeleportButton("Перейти к сдаче мешков", BeanCoPoints.deposit)
-createWorkTeleportButton("Перейти к панели конвейера №1", BeanCoPoints.repair1)
-createWorkTeleportButton("Перейти к панели конвейера №2", BeanCoPoints.repair2)
-
-WorkTab:CreateSection({name = "Порядок работы"})
-WorkTab:CreateParagraph({
-    Title = "BeanCo",
-    Content = "1. Перейди к началу работы и нажми игровую кнопку «Начать».  2. Получи доступную партию мешков.  3. Сдавай мешки по одному в точке фабрики.  4. При поломке перейди к панели соответствующего конвейера и нажми «Починить».",
-})
-
--- TEST 3: move to the deposit point and send up to three deposit interactions.
+-- ТЕСТ 3: сдача мешков BeanCo
+WorkTab:CreateSection({name = "ТЕСТ 3 — СДАЧА МЕШКОВ"})
 WorkTab:CreateButton({
     name = "ТЕСТ 3: сдать мешки",
     callback = function()
@@ -858,4 +847,16 @@ WorkTab:CreateButton({
             Duration = 5,
         })
     end,
+})
+
+createWorkTeleportButton("Перейти к началу / завершению работы", BeanCoPoints.start)
+createWorkTeleportButton("Перейти к получению мешков", BeanCoPoints.bags)
+createWorkTeleportButton("Перейти к сдаче мешков", BeanCoPoints.deposit)
+createWorkTeleportButton("Перейти к панели конвейера №1", BeanCoPoints.repair1)
+createWorkTeleportButton("Перейти к панели конвейера №2", BeanCoPoints.repair2)
+
+WorkTab:CreateSection({name = "Порядок работы"})
+WorkTab:CreateParagraph({
+    Title = "BeanCo",
+    Content = "1. Перейди к началу работы и нажми игровую кнопку «Начать».  2. Получи доступную партию мешков.  3. Сдавай мешки по одному в точке фабрики.  4. При поломке перейди к панели соответствующего конвейера и нажми «Починить».",
 })

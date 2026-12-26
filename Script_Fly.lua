@@ -969,6 +969,134 @@ local function testConveyorRepair(number, targetPosition)
     })
 end
 
+-- ТЕСТ 5: АВТОМАТИЧЕСКОЕ ОПРЕДЕЛЕНИЕ ПОЛОМКИ
+WorkTab:CreateSection({name = "ТЕСТ 5 — ОПРЕДЕЛЕНИЕ ПОЛОМКИ"})
+
+-- Ищет появившийся ремонтный ProximityPrompt рядом с конкретной панелью.
+-- Само наличие такой кнопки считается признаком поломки.
+local function findRepairPromptAt(targetPosition, maxDistance)
+    local bestPrompt = nil
+    local bestDistance = math.huge
+
+    for _, object in ipairs(workspace:GetDescendants()) do
+        if object:IsA("ProximityPrompt") and object.Enabled then
+            local action = string.lower(tostring(object:GetAttribute("Action") or ""))
+            local actionText = string.lower(tostring(object.ActionText or ""))
+            local objectText = string.lower(tostring(object.ObjectText or ""))
+
+            local isRepair =
+                action == "conveyorfix"
+                or string.find(actionText, "control", 1, true)
+                or string.find(objectText, "fix", 1, true)
+
+            if isRepair then
+                local part = object.Parent
+
+                if part and not part:IsA("BasePart") then
+                    part = part:FindFirstAncestorWhichIsA("BasePart")
+                end
+
+                if part then
+                    local distance = (targetPosition - part.Position).Magnitude
+
+                    if distance <= maxDistance and distance < bestDistance then
+                        bestDistance = distance
+                        bestPrompt = object
+                    end
+                end
+            end
+        end
+    end
+
+    return bestPrompt, bestDistance
+end
+
+local function detectConveyorBreakdown()
+    local prompt1 = nil
+    local prompt2 = nil
+    local bestDistance1 = math.huge
+    local bestDistance2 = math.huge
+
+    for _, object in ipairs(workspace:GetDescendants()) do
+        if object:IsA("ProximityPrompt") and object.Enabled then
+            local action = string.lower(tostring(object:GetAttribute("Action") or ""))
+            local actionText = string.lower(tostring(object.ActionText or ""))
+            local objectText = string.lower(tostring(object.ObjectText or ""))
+
+            local isRepair =
+                action == "conveyorfix"
+                or string.find(actionText, "control", 1, true)
+                or string.find(objectText, "fix", 1, true)
+
+            if isRepair then
+                local part = object.Parent
+
+                if part and not part:IsA("BasePart") then
+                    part = part:FindFirstAncestorWhichIsA("BasePart")
+                end
+
+                if part then
+                    local distance1 = (BeanCoPoints.repair1 - part.Position).Magnitude
+                    local distance2 = (BeanCoPoints.repair2 - part.Position).Magnitude
+                    local nearestDistance = math.min(distance1, distance2)
+
+                    -- Каждую найденную кнопку относим только к ближайшей панели.
+                    -- Это важно, потому что панели расположены близко друг к другу.
+                    if nearestDistance <= 14 then
+                        if distance1 <= distance2 and distance1 < bestDistance1 then
+                            bestDistance1 = distance1
+                            prompt1 = object
+                        elseif distance2 < distance1 and distance2 < bestDistance2 then
+                            bestDistance2 = distance2
+                            prompt2 = object
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    local broken = {}
+    local working = {}
+
+    if prompt1 then
+        table.insert(broken, "Аппарат №1")
+    else
+        table.insert(working, "Аппарат №1")
+    end
+
+    if prompt2 then
+        table.insert(broken, "Аппарат №2")
+    else
+        table.insert(working, "Аппарат №2")
+    end
+
+    local lines = {}
+
+    if #broken > 0 then
+        table.insert(lines, "СЛОМАНЫ: " .. table.concat(broken, ", "))
+    end
+
+    if #working > 0 then
+        table.insert(lines, "Исправны: " .. table.concat(working, ", "))
+    end
+
+    Rayfield:Notify({
+        Title = "Проверка конвейеров",
+        Content = table.concat(lines, "\n"),
+        Duration = 7,
+    })
+
+    return prompt1 ~= nil, prompt2 ~= nil
+end
+
+WorkTab:CreateButton({
+    name = "ТЕСТ 5: проверить поломки обоих аппаратов",
+    callback = function()
+        detectConveyorBreakdown()
+    end,
+})
+
 WorkTab:CreateButton({
     name = "ТЕСТ 4: ремонт аппарата №1",
     callback = function()
@@ -992,5 +1120,5 @@ createWorkTeleportButton("Перейти к панели конвейера №2
 WorkTab:CreateSection({name = "Порядок работы"})
 WorkTab:CreateParagraph({
     Title = "BeanCo",
-    Content = "1. Перейди к началу работы и нажми игровую кнопку «Начать».  2. Получи доступную партию мешков.  3. Сдавай мешки по одному в точке фабрики.  4. При поломке перейди к панели соответствующего конвейера и нажми «Починить».",
+    Content = "1. Начни работу и получи мешки.  2. Сдай мешки по одному.  3. Нажми Test 5 для проверки поломок.  4. Если аппарат отмечен как сломанный, используй соответствующую кнопку Test 4 для ремонта.",
 })

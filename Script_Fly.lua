@@ -560,6 +560,109 @@ LocalPlayer.CharacterAdded:Connect(function()
     stopFly()
 end)
 
+-- Live player coordinates overlay
+local coordinatesEnabled = false
+local coordinatesGui
+local coordinatesLabel
+local coordinatesConnection
+
+local function removeCoordinates()
+    if coordinatesConnection then
+        coordinatesConnection:Disconnect()
+        coordinatesConnection = nil
+    end
+    if coordinatesGui then
+        coordinatesGui:Destroy()
+        coordinatesGui = nil
+        coordinatesLabel = nil
+    end
+end
+
+local function startCoordinates()
+    removeCoordinates()
+
+    local playerGui = LocalPlayer:WaitForChild("PlayerGui")
+    coordinatesGui = Instance.new("ScreenGui")
+    coordinatesGui.Name = "ImmieHubCoordinates"
+    coordinatesGui.ResetOnSpawn = false
+    coordinatesGui.IgnoreGuiInset = true
+    coordinatesGui.DisplayOrder = 999
+    coordinatesGui.Parent = playerGui
+
+    coordinatesLabel = Instance.new("TextLabel")
+    coordinatesLabel.Name = "Coordinates"
+    coordinatesLabel.AnchorPoint = Vector2.new(0.5, 0)
+    coordinatesLabel.Position = UDim2.new(0.5, 0, 0, 90)
+    coordinatesLabel.Size = UDim2.fromOffset(300, 42)
+    coordinatesLabel.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    coordinatesLabel.BackgroundTransparency = 0.2
+    coordinatesLabel.TextColor3 = Color3.fromRGB(120, 255, 140)
+    coordinatesLabel.TextStrokeTransparency = 0.5
+    coordinatesLabel.TextSize = 17
+    coordinatesLabel.Font = Enum.Font.GothamBold
+    coordinatesLabel.Text = "X: --   Y: --   Z: --"
+    coordinatesLabel.Parent = coordinatesGui
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 9)
+    corner.Parent = coordinatesLabel
+
+    coordinatesConnection = RunService.RenderStepped:Connect(function()
+        if not coordinatesEnabled then
+            return
+        end
+
+        local character = LocalPlayer.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        if root and coordinatesLabel then
+            local p = root.Position
+            coordinatesLabel.Text = string.format(
+                "X: %.1f   Y: %.1f   Z: %.1f",
+                p.X, p.Y, p.Z
+            )
+        elseif coordinatesLabel then
+            coordinatesLabel.Text = "Координаты: персонаж не найден"
+        end
+    end)
+end
+
+MovementTab:CreateToggle({
+    name = "Show Coordinates",
+    currentValue = false,
+    callback = function(value)
+        coordinatesEnabled = value
+        if value then
+            startCoordinates()
+        else
+            removeCoordinates()
+        end
+    end,
+})
+
+MovementTab:CreateButton({
+    name = "Copy Coordinates",
+    callback = function()
+        local character = LocalPlayer.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        if root and setclipboard then
+            local p = root.Position
+            pcall(function()
+                setclipboard(string.format(
+                    "X: %.3f, Y: %.3f, Z: %.3f",
+                    p.X, p.Y, p.Z
+                ))
+            end)
+        end
+    end,
+})
+
+LocalPlayer.CharacterAdded:Connect(function()
+    if coordinatesEnabled then
+        task.wait(0.5)
+        startCoordinates()
+    end
+end)
+
 local noclipEnabled = false
 
 MovementTab:CreateToggle({

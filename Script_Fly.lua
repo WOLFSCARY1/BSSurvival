@@ -1,857 +1,208 @@
+-- Immie Hub / BeanCo: локальный сканер состояния двух аппаратов
+-- Запускайте после основного Immie Hub. Не изменяет Test 2 / Test 3.
+
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
-
 local LocalPlayer = Players.LocalPlayer
-local Camera = workspace.CurrentCamera
 
-local Rayfield = loadstring(game:HttpGet("https://sirius.menu/gen2"))()
-
-local Window = Rayfield:CreateWindow({
-    name = "Immie Hub",
-    subtitle = "Backstreet Survival",
-    sidebarLayout = true,
-})
-
-local Tab = Window:CreateTab({
-    name = "Игроки",
-    icon = 93364949241311,
-})
-
-local ESPFolder = Instance.new("Folder")
-ESPFolder.Name = "_ImmieHubESP"
-ESPFolder.Parent = Camera
-
-local ESPEnabled = false
-local selectedIndex = 1
-local players = {}
-
-local function refreshPlayers()
-    players = Players:GetPlayers()
-    if #players == 0 then
-        selectedIndex = 1
-    else
-        selectedIndex = math.clamp(selectedIndex, 1, #players)
-    end
-end
-
-local function getSelectedPlayer()
-    refreshPlayers()
-    return players[selectedIndex]
-end
-
-local function clearESP()
-    ESPFolder:ClearAllChildren()
-end
-
-local function createESP(player)
-    if not ESPEnabled then return end
-
-    local character = player.Character
-    if not character then return end
-
-    local root = character:FindFirstChild("HumanoidRootPart")
-    if not root then return end
-
-    local old = ESPFolder:FindFirstChild(tostring(player.UserId))
-    if old then old:Destroy() end
-
-    local container = Instance.new("Folder")
-    container.Name = tostring(player.UserId)
-    container.Parent = ESPFolder
-
-    local highlight = Instance.new("Highlight")
-    highlight.Adornee = character
-    highlight.FillColor = player.AccountAge < 14
-        and Color3.fromRGB(255, 0, 0)
-        or Color3.fromRGB(0, 170, 255)
-    highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
-    highlight.FillTransparency = 0.65
-    highlight.OutlineTransparency = 0
-    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-    highlight.Parent = container
-
-    local billboard = Instance.new("BillboardGui")
-    billboard.Name = "Info"
-    billboard.Adornee = root
-    billboard.Size = UDim2.fromOffset(190, 55)
-    billboard.StudsOffset = Vector3.new(0, 3.5, 0)
-    billboard.AlwaysOnTop = true
-    billboard.Parent = container
-
-    local label = Instance.new("TextLabel")
-    label.Name = "Label"
-    label.Size = UDim2.fromScale(1, 1)
-    label.BackgroundTransparency = 0.35
-    label.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-    label.TextColor3 = Color3.fromRGB(255, 255, 255)
-    label.TextStrokeTransparency = 0
-    label.TextScaled = true
-    label.Font = Enum.Font.GothamBold
-    label.Text = player.Name .. "\nСкорость: 0 | Возраст: " .. player.AccountAge .. " дн."
-    label.Parent = billboard
-end
-
-local function refreshESP()
-    clearESP()
-    if not ESPEnabled then return end
-    for _, player in ipairs(Players:GetPlayers()) do
-        createESP(player)
-    end
-end
-
-local function spectate(player)
-    if not player or not player.Character then return end
-    local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
-    if humanoid then Camera.CameraSubject = humanoid end
-end
-
-local function stopSpectating()
-    if not LocalPlayer.Character then return end
-    local humanoid = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
-    if humanoid then Camera.CameraSubject = humanoid end
-end
-
-local function nextPlayer()
-    refreshPlayers()
-    if #players == 0 then return end
-    selectedIndex += 1
-    if selectedIndex > #players then selectedIndex = 1 end
-    spectate(getSelectedPlayer())
-end
-
-local function previousPlayer()
-    refreshPlayers()
-    if #players == 0 then return end
-    selectedIndex -= 1
-    if selectedIndex < 1 then selectedIndex = #players end
-    spectate(getSelectedPlayer())
-end
-
-Tab:CreateSection({name = "Подсветка игроков"})
-Tab:CreateToggle({
-    name = "Подсветка игроков",
-    flag = "PlayerESP",
-    callback = function(value)
-        ESPEnabled = value
-        refreshESP()
-    end,
-})
-
-Tab:CreateSection({name = "Переключение игроков"})
-Tab:CreateButton({name = "Следующий игрок", callback = nextPlayer})
-Tab:CreateButton({name = "Предыдущий игрок", callback = previousPlayer})
-Tab:CreateButton({
-    name = "Наблюдать за выбранным",
-    callback = function() spectate(getSelectedPlayer()) end,
-})
-Tab:CreateButton({name = "Прекратить наблюдение", callback = stopSpectating})
-
-RunService.RenderStepped:Connect(function()
-    if not ESPEnabled then return end
-    for _, player in ipairs(Players:GetPlayers()) do
-        local container = ESPFolder:FindFirstChild(tostring(player.UserId))
-        if container then
-            local billboard = container:FindFirstChild("Info")
-            local label = billboard and billboard:FindFirstChild("Label")
-            local character = player.Character
-            local root = character and character:FindFirstChild("HumanoidRootPart")
-            if label and root then
-                local velocity = root.AssemblyLinearVelocity
-                local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
-                label.Text = player.Name .. "\nСкорость: " .. math.floor(speed + 0.5)
-                    .. " | Возраст: " .. player.AccountAge .. "d"
-            elseif character then
-                createESP(player)
-            end
-        elseif player.Character then
-            createESP(player)
-        end
-    end
-end)
-
-Players.PlayerAdded:Connect(function(player)
-    player.CharacterAdded:Connect(function()
-        task.wait(0.5)
-        if ESPEnabled then createESP(player) end
-    end)
-    refreshPlayers()
-end)
-
-Players.PlayerRemoving:Connect(function(player)
-    local esp = ESPFolder:FindFirstChild(tostring(player.UserId))
-    if esp then esp:Destroy() end
-    refreshPlayers()
-end)
-
-for _, player in ipairs(Players:GetPlayers()) do
-    player.CharacterAdded:Connect(function()
-        task.wait(0.5)
-        if ESPEnabled then createESP(player) end
-    end)
-end
-refreshPlayers()
-
-local MovementTab = Window:CreateTab({
-    name = "Передвижение",
-    icon = 6031075938,
-})
-
-local currentWalkSpeed = 16
-MovementTab:CreateSlider({
-    name = "Скорость ходьбы",
-    range = {16, 200},
-    increment = 1,
-    suffix = " ед.",
-    currentValue = 16,
-    callback = function(value)
-        currentWalkSpeed = value
-        local character = LocalPlayer.Character
-        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-        if humanoid then humanoid.WalkSpeed = value end
-    end,
-})
-
-LocalPlayer.CharacterAdded:Connect(function(character)
-    local humanoid = character:WaitForChild("Humanoid")
-    task.wait(0.1)
-    humanoid.WalkSpeed = currentWalkSpeed
-end)
-
--- Mobile-friendly Fly
-local flyEnabled = false
-local flySpeed = 60
-local flyConnection
-local flyVelocity
-local flyGyro
-local flyUpHeld = false
-local flyDownHeld = false
-local flyGui
-
-local function removeFlyGui()
-    if flyGui then
-        flyGui:Destroy()
-        flyGui = nil
-    end
-    flyUpHeld = false
-    flyDownHeld = false
-end
-
-local function makeFlyButton(parent, name, text, position, onDown, onUp)
-    local button = Instance.new("TextButton")
-    button.Name = name
-    button.Size = UDim2.fromOffset(76, 58)
-    button.Position = position
-    button.BackgroundColor3 = Color3.fromRGB(25, 30, 40)
-    button.BackgroundTransparency = 0.15
-    button.Text = text
-    button.TextColor3 = Color3.new(1, 1, 1)
-    button.TextScaled = true
-    button.Font = Enum.Font.GothamBold
-    button.Parent = parent
-
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 12)
-    corner.Parent = button
-
-    button.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.Touch
-            or input.UserInputType == Enum.UserInputType.MouseButton1 then
-            onDown()
-        end
-    end)
-    button.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.Touch
-            or input.UserInputType == Enum.UserInputType.MouseButton1 then
-            onUp()
-        end
-    end)
-    return button
-end
-
-local function createFlyGui()
-    removeFlyGui()
-    local playerGui = LocalPlayer:WaitForChild("PlayerGui")
-    flyGui = Instance.new("ScreenGui")
-    flyGui.Name = "ImmieHubFlyControls"
-    flyGui.ResetOnSpawn = false
-    flyGui.IgnoreGuiInset = true
-    flyGui.Parent = playerGui
-
-    local frame = Instance.new("Frame")
-    frame.Name = "VerticalControls"
-    frame.Size = UDim2.fromOffset(170, 132)
-    frame.Position = UDim2.new(1, -184, 0.58, -66)
-    frame.BackgroundTransparency = 1
-    frame.Parent = flyGui
-
-    makeFlyButton(frame, "FlyUp", "▲", UDim2.fromOffset(88, 0),
-        function() flyUpHeld = true end,
-        function() flyUpHeld = false end)
-    makeFlyButton(frame, "FlyDown", "▼", UDim2.fromOffset(88, 68),
-        function() flyDownHeld = true end,
-        function() flyDownHeld = false end)
-
-    local hint = Instance.new("TextLabel")
-    hint.Size = UDim2.fromOffset(82, 58)
-    hint.Position = UDim2.fromOffset(0, 35)
-    hint.BackgroundTransparency = 0.25
-    hint.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
-    hint.Text = "Движение\nджойстиком"
-    hint.TextColor3 = Color3.new(1, 1, 1)
-    hint.TextScaled = true
-    hint.Font = Enum.Font.Gotham
-    hint.Parent = frame
-    local hintCorner = Instance.new("UICorner")
-    hintCorner.CornerRadius = UDim.new(0, 10)
-    hintCorner.Parent = hint
-end
-
-local function stopFly()
-    flyEnabled = false
-    if flyConnection then flyConnection:Disconnect(); flyConnection = nil end
-    if flyVelocity then flyVelocity:Destroy(); flyVelocity = nil end
-    if flyGyro then flyGyro:Destroy(); flyGyro = nil end
-    removeFlyGui()
-
-    local character = LocalPlayer.Character
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    if humanoid then
-        humanoid.PlatformStand = false
-        humanoid.AutoRotate = true
-        humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
-    end
-end
-
-local function startFly()
-    local character = LocalPlayer.Character
-    local root = character and character:FindFirstChild("HumanoidRootPart")
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    if not root or not humanoid then return end
-
-    stopFly()
-    flyEnabled = true
-    humanoid.PlatformStand = false
-    humanoid.AutoRotate = false
-    humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
-
-    flyVelocity = Instance.new("BodyVelocity")
-    flyVelocity.Name = "ImmieHubFlyVelocity"
-    flyVelocity.MaxForce = Vector3.new(1e6, 1e6, 1e6)
-    flyVelocity.P = 1e4
-    flyVelocity.Velocity = Vector3.zero
-    flyVelocity.Parent = root
-
-    flyGyro = Instance.new("BodyGyro")
-    flyGyro.Name = "ImmieHubFlyGyro"
-    flyGyro.MaxTorque = Vector3.new(1e6, 1e6, 1e6)
-    flyGyro.P = 5e4
-    flyGyro.D = 1e3
-    flyGyro.CFrame = workspace.CurrentCamera.CFrame
-    flyGyro.Parent = root
-
-    createFlyGui()
-    flyConnection = RunService.RenderStepped:Connect(function()
-        if not flyEnabled or not root.Parent or not humanoid.Parent then
-            stopFly()
-            return
-        end
-        local camera = workspace.CurrentCamera
-        local move = humanoid.MoveDirection
-        local vertical = (flyUpHeld and 1 or 0) - (flyDownHeld and 1 or 0)
-        local direction = Vector3.new(move.X, vertical, move.Z)
-        if direction.Magnitude > 1 then direction = direction.Unit end
-        flyVelocity.Velocity = direction * flySpeed
-        if camera then
-            local look = camera.CFrame.LookVector
-            local flatLook = Vector3.new(look.X, 0, look.Z)
-            if flatLook.Magnitude > 0.01 then
-                flyGyro.CFrame = CFrame.lookAt(root.Position, root.Position + flatLook.Unit)
-            end
-        end
-    end)
-end
-
-MovementTab:CreateSlider({
-    name = "Скорость полёта",
-    range = {10, 150},
-    increment = 5,
-    suffix = " ед.",
-    currentValue = 60,
-    callback = function(value) flySpeed = value end,
-})
-
-MovementTab:CreateToggle({
-    name = "Полёт",
-    currentValue = false,
-    callback = function(value)
-        if value then startFly() else stopFly() end
-    end,
-})
-
-LocalPlayer.CharacterAdded:Connect(function() stopFly() end)
-
--- Live player coordinates overlay
-local coordinatesEnabled = false
-local coordinatesGui
-local coordinatesLabel
-local coordinatesConnection
-
-local function removeCoordinates()
-    if coordinatesConnection then
-        coordinatesConnection:Disconnect()
-        coordinatesConnection = nil
-    end
-    if coordinatesGui then
-        coordinatesGui:Destroy()
-        coordinatesGui = nil
-        coordinatesLabel = nil
-    end
-end
-
-local function startCoordinates()
-    removeCoordinates()
-    local playerGui = LocalPlayer:WaitForChild("PlayerGui")
-    coordinatesGui = Instance.new("ScreenGui")
-    coordinatesGui.Name = "ImmieHubCoordinates"
-    coordinatesGui.ResetOnSpawn = false
-    coordinatesGui.IgnoreGuiInset = true
-    coordinatesGui.DisplayOrder = 999
-    coordinatesGui.Parent = playerGui
-
-    coordinatesLabel = Instance.new("TextLabel")
-    coordinatesLabel.Name = "Coordinates"
-    coordinatesLabel.AnchorPoint = Vector2.new(0.5, 0)
-    coordinatesLabel.Position = UDim2.new(0.5, 0, 0, 90)
-    coordinatesLabel.Size = UDim2.fromOffset(300, 42)
-    coordinatesLabel.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-    coordinatesLabel.BackgroundTransparency = 0.2
-    coordinatesLabel.TextColor3 = Color3.fromRGB(120, 255, 140)
-    coordinatesLabel.TextStrokeTransparency = 0.5
-    coordinatesLabel.TextSize = 17
-    coordinatesLabel.Font = Enum.Font.GothamBold
-    coordinatesLabel.Text = "X: --   Y: --   Z: --"
-    coordinatesLabel.Parent = coordinatesGui
-
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 9)
-    corner.Parent = coordinatesLabel
-
-    coordinatesConnection = RunService.RenderStepped:Connect(function()
-        if not coordinatesEnabled then return end
-        local character = LocalPlayer.Character
-        local root = character and character:FindFirstChild("HumanoidRootPart")
-        if root and coordinatesLabel then
-            local p = root.Position
-            coordinatesLabel.Text = string.format("X: %.1f   Y: %.1f   Z: %.1f", p.X, p.Y, p.Z)
-        elseif coordinatesLabel then
-            coordinatesLabel.Text = "Координаты: персонаж не найден"
-        end
-    end)
-end
-
-MovementTab:CreateToggle({
-    name = "Показывать координаты",
-    currentValue = false,
-    callback = function(value)
-        coordinatesEnabled = value
-        if value then startCoordinates() else removeCoordinates() end
-    end,
-})
-
-MovementTab:CreateButton({
-    name = "Скопировать координаты",
-    callback = function()
-        local character = LocalPlayer.Character
-        local root = character and character:FindFirstChild("HumanoidRootPart")
-        if root and setclipboard then
-            local p = root.Position
-            pcall(function()
-                setclipboard(string.format("X: %.3f, Y: %.3f, Z: %.3f", p.X, p.Y, p.Z))
-            end)
-        end
-    end,
-})
-
-LocalPlayer.CharacterAdded:Connect(function()
-    if coordinatesEnabled then
-        task.wait(0.5)
-        startCoordinates()
-    end
-end)
-
-local noclipEnabled = false
-MovementTab:CreateToggle({
-    name = "Проходить сквозь стены",
-    currentValue = false,
-    callback = function(value) noclipEnabled = value end,
-})
-
-RunService.Stepped:Connect(function()
-    local character = LocalPlayer.Character
-    if not character then return end
-    for _, part in ipairs(character:GetDescendants()) do
-        if part:IsA("BasePart") then
-            part.CanCollide = not noclipEnabled
-        end
-    end
-end)
-
-local function getPlayerNames()
-    local names = {}
-    for _, player in ipairs(Players:GetPlayers()) do
-        if player ~= LocalPlayer then table.insert(names, player.Name) end
-    end
-    return names
-end
-
-MovementTab:CreateDropdown({
-    name = "Телепорт к игроку",
-    options = getPlayerNames(),
-    callback = function(playerName)
-        local target = Players:FindFirstChild(playerName)
-        if not target or not target.Character then return end
-        local targetRoot = target.Character:FindFirstChild("HumanoidRootPart")
-        local character = LocalPlayer.Character
-        local root = character and character:FindFirstChild("HumanoidRootPart")
-        if targetRoot and root then root.CFrame = targetRoot.CFrame + Vector3.new(0, 3, 0) end
-    end,
-})
-
-local DeleteTab = Window:CreateTab({
-    name = "Удаление",
-    icon = 6031075938,
-})
-
-DeleteTab:CreateButton({
-    name = "Удалить охрану пляжа",
-    callback = function()
-        local npc = workspace.Map.NPC
-        local spawnpoints = workspace.Map.ScriptObjects.NPC.Beach_Spawnpoints
-        local guard = npc:FindFirstChild("Guard")
-        if guard then guard:Destroy() end
-        for _, name in ipairs({"Guard1", "Guard2", "Shark1", "Shark2"}) do
-            local object = spawnpoints:FindFirstChild(name)
-            if object then object:Destroy() end
-        end
-    end,
-})
-
-DeleteTab:CreateButton({
-    name = "Удалить машины",
-    callback = function()
-        local cars = workspace.Map.ScriptObjects:FindFirstChild("Cars")
-        if cars then cars:Destroy() end
-    end,
-})
-
-DeleteTab:CreateButton({
-    name = "Удалить акул",
-    callback = function()
-        local npc = workspace.Map.NPC
-        local shark = npc:FindFirstChild("Shark")
-        if shark then shark:Destroy() end
-        local children = npc:GetChildren()
-        local target = children[20]
-        if target then target:Destroy() end
-        local water = workspace.Map.ScriptObjects:FindFirstChild("Water")
-        if water then water:Destroy() end
-    end,
-})
-
-local GodmodeConnection
-DeleteTab:CreateButton({
-    name = "Режим бога",
-    callback = function()
-        local function removeHealthScript()
-            local playerScript = workspace:FindFirstChild("playerusingscript")
-            if playerScript then
-                local healthScript = playerScript:FindFirstChild("Health")
-                if healthScript then healthScript:Destroy() end
-            end
-        end
-        removeHealthScript()
-        if GodmodeConnection then GodmodeConnection:Disconnect() end
-        GodmodeConnection = LocalPlayer.CharacterAdded:Connect(function()
-            task.wait(0.5)
-            removeHealthScript()
-        end)
-    end,
-})
-
--- BeanCo tabs and points
-local TeleportTab = Window:CreateTab({name = "Телепорт", icon = 6031075938})
-local WorkTab = Window:CreateTab({name = "Работа", icon = 6031075938})
-
-local BeanCoPoints = {
-    factory = Vector3.new(-272.5, 4.0, 159.3),
-    start = Vector3.new(-254.4, 4.0, 191.6),
-    bags = Vector3.new(-256.1, 4.0, 210.5),
-    deposit = Vector3.new(-281.8, 4.0, 235.5),
-    repair1 = Vector3.new(-291.9, 4.0, 236.4),
-    repair2 = Vector3.new(-304.3, 4.0, 233.1),
+local TARGETS = {
+    {name = "Аппарат №1", position = Vector3.new(-291.9, 4.0, 236.4)},
+    {name = "Аппарат №2", position = Vector3.new(-304.3, 4.0, 233.1)},
 }
+local RADIUS = 28
+local snapshots = {}
+local guiName = "ImmieBeanCoScanner"
 
-local function teleportToPoint(position)
-    local character = LocalPlayer.Character
-    local root = character and character:FindFirstChild("HumanoidRootPart")
-    if not root then
-        Rayfield:Notify({
-            Title = "Телепорт",
-            Content = "Персонаж не найден. Попробуй возродиться.",
-            Duration = 4,
-        })
-        return false
-    end
-    root.CFrame = CFrame.new(position + Vector3.new(0, 2.5, 0))
-    return true
+local old = LocalPlayer:WaitForChild("PlayerGui"):FindFirstChild(guiName)
+if old then old:Destroy() end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = guiName
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 10000
+gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0.88, 0, 0.62, 0)
+frame.Position = UDim2.new(0.06, 0, 0.18, 0)
+frame.BackgroundColor3 = Color3.fromRGB(22, 25, 32)
+frame.BorderSizePixel = 0
+frame.Parent = gui
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 10)
+corner.Parent = frame
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -42, 0, 34)
+title.Position = UDim2.fromOffset(10, 4)
+title.BackgroundTransparency = 1
+title.Text = "BeanCo — сканер аппаратов"
+title.TextColor3 = Color3.new(1, 1, 1)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 16
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = frame
+
+local close = Instance.new("TextButton")
+close.Size = UDim2.fromOffset(32, 30)
+close.Position = UDim2.new(1, -36, 0, 4)
+close.Text = "×"
+close.TextSize = 22
+close.TextColor3 = Color3.new(1, 1, 1)
+close.BackgroundColor3 = Color3.fromRGB(130, 45, 45)
+close.Parent = frame
+close.MouseButton1Click:Connect(function() gui:Destroy() end)
+
+local function makeButton(text, x, width)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(width, -6, 0, 34)
+    b.Position = UDim2.new(x, 3, 0, 42)
+    b.BackgroundColor3 = Color3.fromRGB(45, 90, 130)
+    b.TextColor3 = Color3.new(1, 1, 1)
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 13
+    b.Text = text
+    b.Parent = frame
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7)
+    return b
 end
 
-TeleportTab:CreateSection({name = "Общие точки"})
-TeleportTab:CreateButton({
-    name = "Перейти к заводу BeanCo",
-    callback = function()
-        if teleportToPoint(BeanCoPoints.factory) then
-            Rayfield:Notify({
-                Title = "Телепорт",
-                Content = "Ты перемещён к заводу BeanCo.",
-                Duration = 2,
-            })
-        end
-    end,
-})
+local scanButton = makeButton("Снять снимок", 0, 0.5)
+local compareButton = makeButton("Сравнить снимки", 0.5, 0.5)
 
-WorkTab:CreateSection({name = "Рабочий цикл BeanCo"})
+local output = Instance.new("TextBox")
+output.Size = UDim2.new(1, -16, 1, -88)
+output.Position = UDim2.fromOffset(8, 82)
+output.BackgroundColor3 = Color3.fromRGB(12, 14, 19)
+output.TextColor3 = Color3.fromRGB(220, 230, 240)
+output.Font = Enum.Font.Code
+output.TextSize = 11
+output.TextXAlignment = Enum.TextXAlignment.Left
+output.TextYAlignment = Enum.TextYAlignment.Top
+output.TextWrapped = false
+output.MultiLine = true
+output.ClearTextOnFocus = false
+output.TextEditable = true
+output.Text = "Сначала нажми «Снять снимок», когда оба аппарата исправны.\nЗатем после случайной поломки нажми эту кнопку ещё раз.\nПосле этого выбери «Сравнить снимки»."
+output.Parent = frame
 
-local function createWorkTeleportButton(buttonName, targetPosition)
-    WorkTab:CreateButton({
-        name = buttonName,
-        callback = function()
-            if teleportToPoint(targetPosition) then
-                Rayfield:Notify({
-                    Title = "Работа BeanCo",
-                    Content = "Ты рядом с точкой взаимодействия. Нажми игровую кнопку вручную.",
-                    Duration = 3,
-                })
-            end
-        end,
-    })
+local function safeString(value)
+    local ok, result = pcall(tostring, value)
+    return ok and result or "<ошибка чтения>"
 end
 
-WorkTab:CreateButton({
-    name = "ТЕСТ: перейти и начать работу",
-    callback = function()
-        if not teleportToPoint(BeanCoPoints.start) then return end
-        task.wait(0.7)
-        local character = LocalPlayer.Character
-        local root = character and character:FindFirstChild("HumanoidRootPart")
-        if not root then return end
+local function getPath(instance)
+    local ok, result = pcall(function() return instance:GetFullName() end)
+    return ok and result or instance.Name
+end
 
-        local nearestPrompt = nil
-        local nearestDistance = math.huge
-        for _, object in ipairs(workspace:GetDescendants()) do
-            if object:IsA("ProximityPrompt") and object.Enabled then
-                local parent = object.Parent
-                local promptText = string.lower(
-                    tostring(object.ActionText) .. " " ..
-                    tostring(object.ObjectText) .. " " ..
-                    tostring(object.Name)
-                )
-                if string.find(promptText, "начать", 1, true)
-                    or string.find(promptText, "фабрик", 1, true)
-                    or string.find(promptText, "start", 1, true) then
-                    local part = parent
-                    if part and not part:IsA("BasePart") then
-                        part = part:FindFirstAncestorWhichIsA("BasePart")
-                    end
-                    if part then
-                        local distance = (root.Position - part.Position).Magnitude
-                        if distance <= 18 and distance < nearestDistance then
-                            nearestDistance = distance
-                            nearestPrompt = object
-                        end
-                    end
-                end
-            end
-        end
-
-        if nearestPrompt and typeof(fireproximityprompt) == "function" then
-            local ok = pcall(function() fireproximityprompt(nearestPrompt) end)
-            Rayfield:Notify({
-                Title = "Тест BeanCo",
-                Content = ok and "Команда взаимодействия отправлена. Проверь, началась ли работа."
-                    or "Не удалось активировать взаимодействие. Нажми игровую кнопку вручную.",
-                Duration = 4,
-            })
-        else
-            Rayfield:Notify({
-                Title = "Тест BeanCo",
-                Content = "Подходящий ProximityPrompt не найден. Возможно, игра использует собственную кнопку взаимодействия. Нажми её вручную.",
-                Duration = 5,
-            })
-        end
-    end,
-})
-
--- TEST 2: start the shift, then collect the available bags.
-local function activateNearbyPrompt(position, keywords, maxDistance)
-    if not teleportToPoint(position) then
-        return false, "Персонаж не найден"
-    end
-    task.wait(0.8)
-    local character = LocalPlayer.Character
-    local root = character and character:FindFirstChild("HumanoidRootPart")
-    if not root then return false, "Персонаж не найден" end
-
-    local bestPrompt = nil
-    local bestDistance = math.huge
-    for _, object in ipairs(workspace:GetDescendants()) do
-        if object:IsA("ProximityPrompt") and object.Enabled then
-            local promptText = string.lower(
-                tostring(object.ActionText) .. " " ..
-                tostring(object.ObjectText) .. " " ..
-                tostring(object.Name)
-            )
-            local matches = false
-            for _, keyword in ipairs(keywords) do
-                if string.find(promptText, keyword, 1, true) then
-                    matches = true
-                    break
-                end
-            end
-            if matches then
-                local part = object.Parent
+local function collectSnapshot()
+    local records = {}
+    local lines = {}
+    for _, target in ipairs(TARGETS) do
+        table.insert(lines, "===== " .. target.name .. " =====")
+        local found = 0
+        for _, obj in ipairs(workspace:GetDescendants()) do
+            local relevant = false
+            if obj:IsA("BasePart") then
+                relevant = (obj.Position - target.position).Magnitude <= RADIUS
+            elseif obj:IsA("ProximityPrompt") then
+                local part = obj.Parent
                 if part and not part:IsA("BasePart") then
                     part = part:FindFirstAncestorWhichIsA("BasePart")
                 end
-                if part then
-                    local distance = (root.Position - part.Position).Magnitude
-                    if distance <= maxDistance and distance < bestDistance then
-                        bestDistance = distance
-                        bestPrompt = object
+                relevant = part ~= nil and (part.Position - target.position).Magnitude <= RADIUS
+            else
+                local ancestor = obj.Parent
+                while ancestor and ancestor ~= workspace do
+                    if ancestor:IsA("BasePart") then
+                        if (ancestor.Position - target.position).Magnitude <= RADIUS then
+                            relevant = true
+                        end
+                        break
                     end
+                    ancestor = ancestor.Parent
                 end
             end
-        end
-    end
 
-    if not bestPrompt then return false, "Рядом не найдено подходящее взаимодействие" end
-    if typeof(fireproximityprompt) ~= "function" then
-        return false, "Delta не поддерживает автоматическое нажатие ProximityPrompt"
+            if relevant then
+                found += 1
+                local path = getPath(obj)
+                local distance = "?"
+                local part = obj:IsA("BasePart") and obj or obj:FindFirstAncestorWhichIsA("BasePart")
+                if part then distance = string.format("%.1f", (part.Position - target.position).Magnitude) end
+                local record = {key = target.name .. "|" .. path, lines = {}}
+                table.insert(record.lines, obj.ClassName .. " | " .. path .. " | dist=" .. distance)
+
+                local attrs = {}
+                local okAttrs, attrTable = pcall(function() return obj:GetAttributes() end)
+                if okAttrs then
+                    for key, value in pairs(attrTable) do
+                        table.insert(attrs, key .. "=" .. safeString(value))
+                    end
+                    table.sort(attrs)
+                end
+                for _, attr in ipairs(attrs) do table.insert(record.lines, "  ATTR " .. attr) end
+
+                if obj:IsA("ValueBase") then
+                    table.insert(record.lines, "  VALUE " .. safeString(obj.Value))
+                end
+                if obj:IsA("ProximityPrompt") then
+                    table.insert(record.lines, "  PROMPT Enabled=" .. safeString(obj.Enabled)
+                        .. " Action=" .. safeString(obj.ActionText)
+                        .. " Object=" .. safeString(obj.ObjectText)
+                        .. " MaxDistance=" .. safeString(obj.MaxActivationDistance)
+                        .. " Hold=" .. safeString(obj.HoldDuration))
+                end
+                if obj:IsA("BasePart") then
+                    table.insert(record.lines, "  PART Anchored=" .. safeString(obj.Anchored)
+                        .. " Transparency=" .. safeString(obj.Transparency)
+                        .. " CanCollide=" .. safeString(obj.CanCollide)
+                        .. " Material=" .. safeString(obj.Material)
+                        .. " Color=" .. safeString(obj.Color))
+                end
+                records[record.key] = table.concat(record.lines, "\n")
+                for _, line in ipairs(record.lines) do table.insert(lines, line) end
+            end
+        end
+        table.insert(lines, "Объектов в зоне: " .. found)
+        table.insert(lines, "")
     end
-    local ok = pcall(function() fireproximityprompt(bestPrompt) end)
-    if not ok then return false, "Не удалось нажать взаимодействие" end
-    return true, "Взаимодействие отправлено"
+    return records, table.concat(lines, "\n")
 end
 
-WorkTab:CreateButton({
-    name = "ТЕСТ 2: начать работу и взять мешки",
-    callback = function()
-        local started, startMessage = activateNearbyPrompt(
-            BeanCoPoints.start,
-            {"начать", "фабрик", "start"},
-            18
-        )
-        if not started then
-            Rayfield:Notify({Title = "Тест 2 — запуск", Content = startMessage, Duration = 4})
-            return
+scanButton.MouseButton1Click:Connect(function()
+    local records, report = collectSnapshot()
+    if not snapshots[1] then
+        snapshots[1] = records
+        output.Text = "СНИМОК №1 СОХРАНЁН (исходное состояние).\nТеперь дождись поломки одного аппарата и нажми «Снять снимок» ещё раз.\n\n" .. report
+    else
+        snapshots[2] = records
+        output.Text = "СНИМОК №2 СОХРАНЁН (после изменения состояния).\nТеперь нажми «Сравнить снимки».\n\n" .. report
+    end
+end)
+
+compareButton.MouseButton1Click:Connect(function()
+    if not snapshots[1] or not snapshots[2] then
+        output.Text = "Нужны два снимка: один до поломки и один после неё."
+        return
+    end
+    local changes = {}
+    local keys = {}
+    for key in pairs(snapshots[1]) do keys[key] = true end
+    for key in pairs(snapshots[2]) do keys[key] = true end
+    for key in pairs(keys) do
+        local before = snapshots[1][key]
+        local after = snapshots[2][key]
+        if before ~= after then
+            table.insert(changes, "--- ИЗМЕНЕНИЕ: " .. key .. " ---")
+            table.insert(changes, "ДО: " .. (before or "<объект отсутствовал>"))
+            table.insert(changes, "ПОСЛЕ: " .. (after or "<объект отсутствует>"))
         end
-        task.wait(1.2)
-        local pickedUp, pickupMessage = activateNearbyPrompt(
-            BeanCoPoints.bags,
-            {"ингредиент", "мешок", "получить", "ingredient", "bag"},
-            18
-        )
-        Rayfield:Notify({
-            Title = "Тест 2 — BeanCo",
-            Content = pickedUp
-                and "Запуск выполнен, нажатие получения мешков отправлено. Проверь, появились ли мешки в руках."
-                or ("Работа запущена, но мешки не получены: " .. pickupMessage),
-            Duration = 6,
-        })
-    end,
-})
-
--- ТЕСТ 3: сдача мешков BeanCo
-WorkTab:CreateSection({name = "ТЕСТ 3 — СДАЧА МЕШКОВ"})
-WorkTab:CreateButton({
-    name = "ТЕСТ 3: сдать мешки",
-    callback = function()
-        if not teleportToPoint(BeanCoPoints.deposit) then return end
-        task.wait(0.8)
-
-        if typeof(fireproximityprompt) ~= "function" then
-            Rayfield:Notify({
-                Title = "Тест 3 — BeanCo",
-                Content = "Delta не поддерживает автоматическое нажатие ProximityPrompt.",
-                Duration = 5,
-            })
-            return
-        end
-
-        -- На точке сдачи используем ближайший доступный prompt без проверки текста:
-        -- игра может показывать для получения и сдачи одинаковую кнопку.
-        local sent = 0
-        for attempt = 1, 2 do
-            local character = LocalPlayer.Character
-            local root = character and character:FindFirstChild("HumanoidRootPart")
-            if not root then break end
-
-            local nearestPrompt = nil
-            local nearestDistance = math.huge
-            for _, object in ipairs(workspace:GetDescendants()) do
-                if object:IsA("ProximityPrompt") and object.Enabled then
-                    local part = object.Parent
-                    if part and not part:IsA("BasePart") then
-                        part = part:FindFirstAncestorWhichIsA("BasePart")
-                    end
-                    if part then
-                        local distance = (root.Position - part.Position).Magnitude
-                        local allowedDistance = math.min(18, object.MaxActivationDistance + 2)
-                        if distance <= allowedDistance and distance < nearestDistance then
-                            nearestDistance = distance
-                            nearestPrompt = object
-                        end
-                    end
-                end
-            end
-
-            if not nearestPrompt then
-                Rayfield:Notify({
-                    Title = "Тест 3 — BeanCo",
-                    Content = "Рядом с точкой сдачи не найдено доступное взаимодействие.",
-                    Duration = 5,
-                })
-                break
-            end
-
-            local ok = pcall(function()
-                fireproximityprompt(nearestPrompt)
-            end)
-            if not ok then
-                Rayfield:Notify({Title = "Тест 3 — BeanCo", Content = "Не удалось отправить нажатие.", Duration = 5})
-                break
-            end
-            sent += 1
-            task.wait(0.7)
-        end
-
-        Rayfield:Notify({
-            Title = "Тест 3 — BeanCo",
-            Content = "Отправлено нажатий: " .. sent .. " из 2. Проверь, принял ли конвейер мешки.",
-            Duration = 5,
-        })
-    end,
-})
-
-createWorkTeleportButton("Перейти к началу / завершению работы", BeanCoPoints.start)
-createWorkTeleportButton("Перейти к получению мешков", BeanCoPoints.bags)
-createWorkTeleportButton("Перейти к сдаче мешков", BeanCoPoints.deposit)
-createWorkTeleportButton("Перейти к панели конвейера №1", BeanCoPoints.repair1)
-createWorkTeleportButton("Перейти к панели конвейера №2", BeanCoPoints.repair2)
-
-WorkTab:CreateSection({name = "Порядок работы"})
-WorkTab:CreateParagraph({
-    Title = "BeanCo",
-    Content = "1. Перейди к началу работы и нажми игровую кнопку «Начать».  2. Получи доступную партию мешков.  3. Сдавай мешки по одному в точке фабрики.  4. При поломке перейди к панели соответствующего конвейера и нажми «Починить».",
-})
+    end
+    table.sort(changes)
+    if #changes == 0 then
+        output.Text = "В доступных клиенту объектах различий не найдено. Возможно, состояние хранится только на сервере или сканируемая зона слишком мала."
+    else
+        output.Text = "НАЙДЕНО ИЗМЕНЕНИЙ: " .. #changes .. "\n\n" .. table.concat(changes, "\n\n")
+    end
+end)

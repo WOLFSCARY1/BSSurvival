@@ -992,6 +992,8 @@ WorkTab:CreateParagraph({
     Content = "1. Перейди к началу работы и нажми игровую кнопку «Начать».  2. Получи доступную партию мешков.  3. Сдавай мешки по одному в точке фабрики.  4. При поломке перейди к панели соответствующего конвейера и нажми «Починить».",
 })
 
+
+
 -- Универсальный поиск ближайшего ProximityPrompt у указанной точки BeanCo.
 local function activateNearbyPrompt(position, keywords, maxDistance)
     if not teleportToPoint(position) then

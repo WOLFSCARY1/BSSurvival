@@ -969,65 +969,151 @@ local function testConveyorRepair(number, targetPosition)
     })
 end
 
--- ТЕСТ 5: АВТОМАТИЧЕСКОЕ ОПРЕДЕЛЕНИЕ ПОЛОМКИ
-WorkTab:CreateSection({name = "ТЕСТ 5 — ОПРЕДЕЛЕНИЕ ПОЛОМКИ"})
+-- ТЕСТ 5: МОНИТОРИНГ ОПРЕДЕЛЕНИЯ ПОЛОМОК С ВКЛЮЧАТЕЛЕМ
+WorkTab:CreateSection({name = "ТЕСТ 5 — АВТООПРЕДЕЛЕНИЕ (ВКЛ/ВЫКЛ)"})
 
-local function detectConveyorBreakdown()
-    -- Аппарат №1: используем тот же точный путь, что и в рабочем Test 4.
-    local prompt1 = findPromptByPath({
-        "Map",
-        "ScriptObjects",
-        "Factory",
-        "FactoryConveyor",
-        "Console",
-        "Console1",
-        "RepairPrompt"
+local detectorEnabled = false
+local detectorRunId = 0
+local detectorStatusGui = nil
+
+local function getConveyor1RepairPrompt()
+    return findPromptByPath({
+        "Map", "ScriptObjects", "Factory", "FactoryConveyor",
+        "Console", "Console1", "RepairPrompt"
     })
-
-    local broken1 = prompt1 ~= nil and prompt1.Enabled
-
-    -- Аппарат №2: повторяем рабочий способ Test 4 —
-    -- телепортируемся к панели и ищем ремонтную кнопку рядом с игроком.
-    local broken2 = false
-    local teleported = teleportToPoint(BeanCoPoints.repair2)
-
-    if teleported then
-        task.wait(0.8)
-
-        local character = LocalPlayer.Character
-        local root = character and character:FindFirstChild("HumanoidRootPart")
-
-        if root then
-            local prompt2 = findRepairPromptNear(root.Position, 14)
-            broken2 = prompt2 ~= nil and prompt2.Enabled
-        end
-    else
-        Rayfield:Notify({
-            Title = "Тест 5",
-            Content = "Не удалось телепортироваться к панели аппарата №2. Его состояние не проверено.",
-            Duration = 6,
-        })
-        return
-    end
-
-    local lines = {}
-
-    table.insert(lines, broken1 and "Аппарат №1: СЛОМАН" or "Аппарат №1: исправен")
-    table.insert(lines, broken2 and "Аппарат №2: СЛОМАН" or "Аппарат №2: исправен")
-
-    Rayfield:Notify({
-        Title = "Результат проверки",
-        Content = table.concat(lines, "\n"),
-        Duration = 8,
-    })
-
-    return broken1, broken2
 end
 
+local function showDetectorStatus(message)
+    local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+    if not playerGui then return end
+
+    if not detectorStatusGui or not detectorStatusGui.Parent then
+        detectorStatusGui = Instance.new("ScreenGui")
+        detectorStatusGui.Name = "ImmieDetectorStatus"
+        detectorStatusGui.ResetOnSpawn = false
+        detectorStatusGui.DisplayOrder = 999
+        detectorStatusGui.Parent = playerGui
+
+        local frame = Instance.new("Frame")
+        frame.Name = "Panel"
+        frame.Size = UDim2.new(0, 270, 0, 86)
+        frame.Position = UDim2.new(0, 12, 0.55, 0)
+        frame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+        frame.BackgroundTransparency = 0.12
+        frame.BorderSizePixel = 0
+        frame.Parent = detectorStatusGui
+
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(0, 8)
+        corner.Parent = frame
+
+        local label = Instance.new("TextLabel")
+        label.Name = "Status"
+        label.Size = UDim2.new(1, -16, 1, -12)
+        label.Position = UDim2.new(0, 8, 0, 6)
+        label.BackgroundTransparency = 1
+        label.TextColor3 = Color3.fromRGB(255, 255, 255)
+        label.TextSize = 14
+        label.Font = Enum.Font.Gotham
+        label.TextWrapped = true
+        label.TextXAlignment = Enum.TextXAlignment.Left
+        label.TextYAlignment = Enum.TextYAlignment.Center
+        label.Parent = frame
+    end
+
+    local label = detectorStatusGui:FindFirstChild("Panel")
+        and detectorStatusGui.Panel:FindFirstChild("Status")
+    if label then label.Text = message end
+end
+
+local function stopDetector()
+    detectorEnabled = false
+    detectorRunId += 1
+    if detectorStatusGui then
+        detectorStatusGui:Destroy()
+        detectorStatusGui = nil
+    end
+end
+
+local function startDetector()
+    detectorEnabled = true
+    detectorRunId += 1
+    local thisRun = detectorRunId
+
+    task.spawn(function()
+        local lastStatus = ""
+        while detectorEnabled and detectorRunId == thisRun do
+            -- Всегда сначала проверяем аппарат №1. Если он сломан,
+            -- к аппарату №2 НЕ телепортируемся.
+            local prompt1 = getConveyor1RepairPrompt()
+            local broken1 = prompt1 ~= nil and prompt1.Enabled
+
+            if broken1 then
+                local status = "АВТООПРЕДЕЛЕНИЕ: ВКЛ\nАппарат №1: СЛОМАН (обнаружен RepairPrompt)\nАппарат №2: не проверялся — проверка остановлена на №1."
+                showDetectorStatus(status)
+                if status ~= lastStatus then
+                    Rayfield:Notify({Title = "Определение поломки", Content = "Аппарат №1 обнаружен сломанным. К аппарату №2 не телепортируюсь.", Duration = 5})
+                    lastStatus = status
+                end
+            else
+                showDetectorStatus("АВТООПРЕДЕЛЕНИЕ: ВКЛ\nАппарат №1: ремонтный Prompt не найден / не активен.\nПроверяю аппарат №2...")
+
+                local teleported = teleportToPoint(BeanCoPoints.repair2)
+                if teleported then
+                    task.wait(0.8)
+                    local character = LocalPlayer.Character
+                    local root = character and character:FindFirstChild("HumanoidRootPart")
+                    local prompt2 = root and findRepairPromptNear(root.Position, 14) or nil
+                    local broken2 = prompt2 ~= nil and prompt2.Enabled
+                    local status = "АВТООПРЕДЕЛЕНИЕ: ВКЛ\nАппарат №1: исправен / не обнаружен сломанный Prompt\nАппарат №2: " .. (broken2 and "СЛОМАН" or "исправен")
+                    showDetectorStatus(status)
+                    if status ~= lastStatus then
+                        Rayfield:Notify({Title = "Определение поломки", Content = "Аппарат №1: не сломан. Аппарат №2: " .. (broken2 and "СЛОМАН" or "исправен"), Duration = 5})
+                        lastStatus = status
+                    end
+                else
+                    local status = "АВТООПРЕДЕЛЕНИЕ: ВКЛ\nАппарат №1: не обнаружен сломанный Prompt\nАппарат №2: не проверен — телепорт не удался."
+                    showDetectorStatus(status)
+                    if status ~= lastStatus then
+                        Rayfield:Notify({Title = "Определение поломки", Content = "Не удалось проверить аппарат №2: телепорт не удался.", Duration = 5})
+                        lastStatus = status
+                    end
+                end
+            end
+
+            -- Проверяем повторно раз в 3 секунды; переключатель выключает цикл.
+            for _ = 1, 30 do
+                if not detectorEnabled or detectorRunId ~= thisRun then break end
+                task.wait(0.1)
+            end
+        end
+    end)
+end
+
+WorkTab:CreateToggle({
+    name = "Автоопределение поломок (ВКЛ / ВЫКЛ)",
+    currentValue = false,
+    callback = function(value)
+        if value then
+            startDetector()
+            Rayfield:Notify({Title = "Определение поломки", Content = "Мониторинг включён.", Duration = 3})
+        else
+            stopDetector()
+            Rayfield:Notify({Title = "Определение поломки", Content = "Мониторинг выключен.", Duration = 3})
+        end
+    end,
+})
+
 WorkTab:CreateButton({
-    name = "ТЕСТ 5: проверить поломки обоих аппаратов",
+    name = "ТЕСТ 5: разовая проверка аппарата №1",
     callback = function()
-        detectConveyorBreakdown()
+        local prompt1 = getConveyor1RepairPrompt()
+        local broken1 = prompt1 ~= nil and prompt1.Enabled
+        Rayfield:Notify({
+            Title = "Проверка аппарата №1",
+            Content = broken1 and "№1: СЛОМАН — RepairPrompt найден и включён." or "№1: сломанный RepairPrompt не обнаружен.",
+            Duration = 5,
+        })
     end,
 })
 

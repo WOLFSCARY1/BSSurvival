@@ -858,29 +858,38 @@ local function teleportToWorkPoint(position)
     root.CFrame = CFrame.new(position + Vector3.new(0, 2.5, 0))
 end
 
+
 WorkTab:CreateSection({
     name = "Маршрут BeanCo",
 })
 
-WorkTab:CreateParagraph({
-    Title = "Подсказка",
-    Content = "Кнопки перемещают персонажа к известным точкам BeanCo. После перехода нажимай игровую кнопку взаимодействия вручную. Автоматическое получение, сдача и ремонт пока не включены: сначала нужно подтвердить точную механику взаимодействий.",
-})
-
-for _, point in ipairs(BeanCoPoints) do
+local function createWorkButton(buttonName, targetPosition)
     WorkTab:CreateButton({
-        name = "Перейти: " .. point.name,
+        name = buttonName,
         callback = function()
-            teleportToWorkPoint(point.position)
+            teleportToWorkPoint(targetPosition)
+            Rayfield:Notify({
+                Title = "Работа BeanCo",
+                Content = "Переход: " .. buttonName,
+                Duration = 2,
+            })
         end,
     })
 end
 
+createWorkButton("1. Завод BeanCo", BeanCoPoints[1].position)
+createWorkButton("2. Начать / завершить работу", BeanCoPoints[2].position)
+createWorkButton("3. Склад: получить мешки", BeanCoPoints[3].position)
+createWorkButton("4. Фабрика: добавить мешок", BeanCoPoints[4].position)
+createWorkButton("5. Панель конвейера №1", BeanCoPoints[5].position)
+createWorkButton("6. Панель конвейера №2", BeanCoPoints[6].position)
+
 WorkTab:CreateSection({
-    name = "Порядок работы",
+    name = "Как работает BeanCo",
 })
 
-WorkTab:CreateParagraph({
-    Title = "Цикл",
-    Content = "1. Начни работу.  2. Получи доступную партию мешков (до 3).  3. Добавляй мешки по одному в одной точке фабрики.  4. Если сломался конвейер №1 или №2, перейди к его панели и нажми «Починить».  5. Если мешки вернулись на склад, получи их заново.",
-})
+createWorkButton("К началу работы", BeanCoPoints[2].position)
+createWorkButton("К получению мешков", BeanCoPoints[3].position)
+createWorkButton("К сдаче мешков", BeanCoPoints[4].position)
+createWorkButton("К ремонту конвейера №1", BeanCoPoints[5].position)
+createWorkButton("К ремонту конвейера №2", BeanCoPoints[6].position)

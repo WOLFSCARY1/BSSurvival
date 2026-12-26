@@ -789,13 +789,10 @@ WorkTab:CreateButton({
             return
         end
 
+        -- На точке сдачи используем ближайший доступный prompt без проверки текста:
+        -- игра может показывать для получения и сдачи одинаковую кнопку.
         local sent = 0
-        local keywords = {
-            "добав", "полож", "сдать", "мешок",
-            "drop", "deposit", "deliver", "insert",
-        }
-
-        for attempt = 1, 3 do
+        for attempt = 1, 2 do
             local character = LocalPlayer.Character
             local root = character and character:FindFirstChild("HumanoidRootPart")
             if not root then break end
@@ -804,46 +801,44 @@ WorkTab:CreateButton({
             local nearestDistance = math.huge
             for _, object in ipairs(workspace:GetDescendants()) do
                 if object:IsA("ProximityPrompt") and object.Enabled then
-                    local promptText = string.lower(
-                        tostring(object.ActionText) .. " " ..
-                        tostring(object.ObjectText) .. " " ..
-                        tostring(object.Name)
-                    )
-                    local matches = false
-                    for _, keyword in ipairs(keywords) do
-                        if string.find(promptText, keyword, 1, true) then
-                            matches = true
-                            break
-                        end
+                    local part = object.Parent
+                    if part and not part:IsA("BasePart") then
+                        part = part:FindFirstAncestorWhichIsA("BasePart")
                     end
-                    if matches then
-                        local part = object.Parent
-                        if part and not part:IsA("BasePart") then
-                            part = part:FindFirstAncestorWhichIsA("BasePart")
-                        end
-                        if part then
-                            local distance = (root.Position - part.Position).Magnitude
-                            if distance <= 18 and distance < nearestDistance then
-                                nearestDistance = distance
-                                nearestPrompt = object
-                            end
+                    if part then
+                        local distance = (root.Position - part.Position).Magnitude
+                        local allowedDistance = math.min(18, object.MaxActivationDistance + 2)
+                        if distance <= allowedDistance and distance < nearestDistance then
+                            nearestDistance = distance
+                            nearestPrompt = object
                         end
                     end
                 end
             end
 
-            if not nearestPrompt then break end
+            if not nearestPrompt then
+                Rayfield:Notify({
+                    Title = "Тест 3 — BeanCo",
+                    Content = "Рядом с точкой сдачи не найдено доступное взаимодействие.",
+                    Duration = 5,
+                })
+                break
+            end
+
             local ok = pcall(function()
                 fireproximityprompt(nearestPrompt)
             end)
-            if not ok then break end
+            if not ok then
+                Rayfield:Notify({Title = "Тест 3 — BeanCo", Content = "Не удалось отправить нажатие.", Duration = 5})
+                break
+            end
             sent += 1
-            task.wait(0.22)
+            task.wait(0.7)
         end
 
         Rayfield:Notify({
             Title = "Тест 3 — BeanCo",
-            Content = "Отправлено попыток сдачи: " .. sent .. ". Проверь, сколько мешков принял конвейер.",
+            Content = "Отправлено нажатий: " .. sent .. " из 2. Проверь, принял ли конвейер мешки.",
             Duration = 5,
         })
     end,

@@ -972,122 +972,56 @@ end
 -- ТЕСТ 5: АВТОМАТИЧЕСКОЕ ОПРЕДЕЛЕНИЕ ПОЛОМКИ
 WorkTab:CreateSection({name = "ТЕСТ 5 — ОПРЕДЕЛЕНИЕ ПОЛОМКИ"})
 
--- Ищет появившийся ремонтный ProximityPrompt рядом с конкретной панелью.
--- Само наличие такой кнопки считается признаком поломки.
-local function findRepairPromptAt(targetPosition, maxDistance)
-    local bestPrompt = nil
-    local bestDistance = math.huge
-
-    for _, object in ipairs(workspace:GetDescendants()) do
-        if object:IsA("ProximityPrompt") and object.Enabled then
-            local action = string.lower(tostring(object:GetAttribute("Action") or ""))
-            local actionText = string.lower(tostring(object.ActionText or ""))
-            local objectText = string.lower(tostring(object.ObjectText or ""))
-
-            local isRepair =
-                action == "conveyorfix"
-                or string.find(actionText, "control", 1, true)
-                or string.find(objectText, "fix", 1, true)
-
-            if isRepair then
-                local part = object.Parent
-
-                if part and not part:IsA("BasePart") then
-                    part = part:FindFirstAncestorWhichIsA("BasePart")
-                end
-
-                if part then
-                    local distance = (targetPosition - part.Position).Magnitude
-
-                    if distance <= maxDistance and distance < bestDistance then
-                        bestDistance = distance
-                        bestPrompt = object
-                    end
-                end
-            end
-        end
-    end
-
-    return bestPrompt, bestDistance
-end
-
 local function detectConveyorBreakdown()
-    local prompt1 = nil
-    local prompt2 = nil
-    local bestDistance1 = math.huge
-    local bestDistance2 = math.huge
+    -- Аппарат №1: используем тот же точный путь, что и в рабочем Test 4.
+    local prompt1 = findPromptByPath({
+        "Map",
+        "ScriptObjects",
+        "Factory",
+        "FactoryConveyor",
+        "Console",
+        "Console1",
+        "RepairPrompt"
+    })
 
-    for _, object in ipairs(workspace:GetDescendants()) do
-        if object:IsA("ProximityPrompt") and object.Enabled then
-            local action = string.lower(tostring(object:GetAttribute("Action") or ""))
-            local actionText = string.lower(tostring(object.ActionText or ""))
-            local objectText = string.lower(tostring(object.ObjectText or ""))
+    local broken1 = prompt1 ~= nil and prompt1.Enabled
 
-            local isRepair =
-                action == "conveyorfix"
-                or string.find(actionText, "control", 1, true)
-                or string.find(objectText, "fix", 1, true)
+    -- Аппарат №2: повторяем рабочий способ Test 4 —
+    -- телепортируемся к панели и ищем ремонтную кнопку рядом с игроком.
+    local broken2 = false
+    local teleported = teleportToPoint(BeanCoPoints.repair2)
 
-            if isRepair then
-                local part = object.Parent
+    if teleported then
+        task.wait(0.8)
 
-                if part and not part:IsA("BasePart") then
-                    part = part:FindFirstAncestorWhichIsA("BasePart")
-                end
+        local character = LocalPlayer.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
 
-                if part then
-                    local distance1 = (BeanCoPoints.repair1 - part.Position).Magnitude
-                    local distance2 = (BeanCoPoints.repair2 - part.Position).Magnitude
-                    local nearestDistance = math.min(distance1, distance2)
-
-                    -- Каждую найденную кнопку относим только к ближайшей панели.
-                    -- Это важно, потому что панели расположены близко друг к другу.
-                    if nearestDistance <= 14 then
-                        if distance1 <= distance2 and distance1 < bestDistance1 then
-                            bestDistance1 = distance1
-                            prompt1 = object
-                        elseif distance2 < distance1 and distance2 < bestDistance2 then
-                            bestDistance2 = distance2
-                            prompt2 = object
-                        end
-                    end
-                end
-            end
+        if root then
+            local prompt2 = findRepairPromptNear(root.Position, 14)
+            broken2 = prompt2 ~= nil and prompt2.Enabled
         end
-    end
-
-    local broken = {}
-    local working = {}
-
-    if prompt1 then
-        table.insert(broken, "Аппарат №1")
     else
-        table.insert(working, "Аппарат №1")
-    end
-
-    if prompt2 then
-        table.insert(broken, "Аппарат №2")
-    else
-        table.insert(working, "Аппарат №2")
+        Rayfield:Notify({
+            Title = "Тест 5",
+            Content = "Не удалось телепортироваться к панели аппарата №2. Его состояние не проверено.",
+            Duration = 6,
+        })
+        return
     end
 
     local lines = {}
 
-    if #broken > 0 then
-        table.insert(lines, "СЛОМАНЫ: " .. table.concat(broken, ", "))
-    end
-
-    if #working > 0 then
-        table.insert(lines, "Исправны: " .. table.concat(working, ", "))
-    end
+    table.insert(lines, broken1 and "Аппарат №1: СЛОМАН" or "Аппарат №1: исправен")
+    table.insert(lines, broken2 and "Аппарат №2: СЛОМАН" or "Аппарат №2: исправен")
 
     Rayfield:Notify({
-        Title = "Проверка конвейеров",
+        Title = "Результат проверки",
         Content = table.concat(lines, "\n"),
-        Duration = 7,
+        Duration = 8,
     })
 
-    return prompt1 ~= nil, prompt2 ~= nil
+    return broken1, broken2
 end
 
 WorkTab:CreateButton({

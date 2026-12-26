@@ -977,6 +977,112 @@ WorkTab:CreateButton({
     end,
 })
 
+
+-- ТЕСТ 2: запуск смены, затем автоматическое получение партии мешков.
+local function activateNearbyPrompt(position, keywords, maxDistance)
+    if not teleportToPoint(position) then
+        return false, "Персонаж не найден"
+    end
+
+    task.wait(0.8)
+
+    local character = LocalPlayer.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not root then
+        return false, "Персонаж не найден"
+    end
+
+    local bestPrompt = nil
+    local bestDistance = math.huge
+
+    for _, object in ipairs(workspace:GetDescendants()) do
+        if object:IsA("ProximityPrompt") and object.Enabled then
+            local promptText = string.lower(
+                tostring(object.ActionText) .. " " ..
+                tostring(object.ObjectText) .. " " ..
+                tostring(object.Name)
+            )
+
+            local matches = false
+            for _, keyword in ipairs(keywords) do
+                if string.find(promptText, keyword, 1, true) then
+                    matches = true
+                    break
+                end
+            end
+
+            if matches then
+                local part = object.Parent
+                if part and not part:IsA("BasePart") then
+                    part = part:FindFirstAncestorWhichIsA("BasePart")
+                end
+
+                if part then
+                    local distance = (root.Position - part.Position).Magnitude
+                    if distance <= maxDistance and distance < bestDistance then
+                        bestDistance = distance
+                        bestPrompt = object
+                    end
+                end
+            end
+        end
+    end
+
+    if not bestPrompt then
+        return false, "Рядом не найдено подходящее взаимодействие"
+    end
+
+    if typeof(fireproximityprompt) ~= "function" then
+        return false, "Delta не поддерживает автоматическое нажатие ProximityPrompt"
+    end
+
+    local ok = pcall(function()
+        fireproximityprompt(bestPrompt)
+    end)
+
+    if not ok then
+        return false, "Не удалось нажать взаимодействие"
+    end
+
+    return true, "Взаимодействие отправлено"
+end
+
+WorkTab:CreateButton({
+    name = "ТЕСТ 2: начать работу и взять мешки",
+    callback = function()
+        local started, startMessage = activateNearbyPrompt(
+            BeanCoPoints.start,
+            {"начать", "фабрик", "start"},
+            18
+        )
+
+        if not started then
+            Rayfield:Notify({
+                Title = "Тест 2 — запуск",
+                Content = startMessage,
+                Duration = 4,
+            })
+            return
+        end
+
+        task.wait(1.2)
+
+        local pickedUp, pickupMessage = activateNearbyPrompt(
+            BeanCoPoints.bags,
+            {"ингредиент", "мешок", "получить", "ingredient", "bag"},
+            18
+        )
+
+        Rayfield:Notify({
+            Title = "Тест 2 — BeanCo",
+            Content = pickedUp
+                and "Запуск выполнен, нажатие получения мешков отправлено. Проверь, появились ли мешки в руках."
+                or ("Работа запущена, но мешки не получены: " .. pickupMessage),
+            Duration = 6,
+        })
+    end,
+})
+
 createWorkTeleportButton("Перейти к началу / завершению работы", BeanCoPoints.start)
 createWorkTeleportButton("Перейти к получению мешков", BeanCoPoints.bags)
 createWorkTeleportButton("Перейти к сдаче мешков", BeanCoPoints.deposit)

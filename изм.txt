@@ -1773,4 +1773,4 @@
 
 ДО: SpecialMesh | Workspace.eldarlox1110.Accessory (104_CrestoftheCanyon).Handle.Mesh | dist=25.0
 
-ДО: SpecialMesh | Workspace.eldarlo
+ДО: SpecialMesh | Workspace.eldarlo.

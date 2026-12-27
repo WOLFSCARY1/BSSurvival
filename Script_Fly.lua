@@ -951,9 +951,8 @@ local function runBeanCoWork(runId)
     end
 end
 
-WorkTab:CreateSection({name = "Полная автоматизация BeanCo"})
 WorkTab:CreateToggle({
-    name = "Работа BeanCo",
+    name = "BeanCo",
     currentValue = false,
     callback = function(value)
         BeanCoWorkEnabled = value
@@ -962,12 +961,12 @@ WorkTab:CreateToggle({
         if value then
             makeBeanCoMonitorGui()
             setBeanCoStatus("Автоматизация запущена")
-            safeNotify({Title = "Работа BeanCo", Content = "Автоматический сбор, сдача и ремонт включены.", Duration = 4})
+            safeNotify({Title = "BeanCo", Content = "Автоматический сбор, сдача и ремонт включены.", Duration = 4})
             task.spawn(function()
                 local ok, err = pcall(function() runBeanCoWork(thisRun) end)
                 if not ok then
                     setBeanCoStatus("Ошибка: " .. tostring(err))
-                    safeNotify({Title = "Работа BeanCo", Content = tostring(err), Duration = 6})
+                    safeNotify({Title = "BeanCo", Content = tostring(err), Duration = 6})
                 end
             end)
             -- Мониторинг обоих RepairPrompt независимо от текущего этапа.
@@ -988,12 +987,12 @@ WorkTab:CreateToggle({
                 BeanCoMonitorGui:Destroy()
                 BeanCoMonitorGui = nil
             end
-            safeNotify({Title = "Работа BeanCo", Content = "Автоматизация остановлена.", Duration = 3})
+            safeNotify({Title = "BeanCo", Content = "Автоматизация остановлена.", Duration = 3})
         end
     end,
 })
 
 WorkTab:CreateParagraph({
     Title = "Автоматический цикл",
-    Content = "Включи «Работа BeanCo»: Start\\Finish job → Get [1 Storage] → до 7 нажатий Put Ingredients → повтор. Оба аппарата контролируются каждые 0,30 сек.; после ремонта ждёт 1 секунду завершения анимации и начинает цикл заново со сбора мешков.",
+    Content = "Включи «BeanCo»: Start\\Finish job → Get [1 Storage] → до 7 нажатий Put Ingredients → повтор. Оба аппарата контролируются каждые 0,30 сек.; после ремонта ждёт 1 секунду завершения анимации и начинает цикл заново со сбора мешков.",
 })

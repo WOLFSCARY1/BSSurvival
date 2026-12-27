@@ -978,6 +978,7 @@ local detectorStatusGui = nil
 local previousConveyorStates = {}
 local autoRepairHandled = {}
 local repairInProgress = {}
+local activeRepairNumber = nil
 local currentRepairMessage = "Ожидание поломок"
 local repairConveyorAutomatically -- объявление заранее для вызова из мониторинга
 
@@ -1056,19 +1057,26 @@ local function updateConveyorMonitor()
         "\nРемонт: " .. currentRepairMessage
     )
 
-    for number = 1, 2 do
-        local state = (number == 1) and state1 or state2
+    -- Сбрасываем отметку только у реально исправного аппарата.
+    if state1 == false then autoRepairHandled[1] = nil end
+    if state2 == false then autoRepairHandled[2] = nil end
 
-        if state == false then
-            autoRepairHandled[number] = nil
-        elseif state == true and detectorEnabled
-            and not autoRepairHandled[number]
-            and not repairInProgress[number] then
-            -- Не ставим в очередь: сразу запускаем ремонт именно того аппарата,
-            -- у которого RepairPrompt.Enabled стал true.
+    -- Только один ремонтный запуск. Номер выбирается по фактическому
+    -- Enabled нужного RepairPrompt, а не по предыдущему состоянию/порядку вызовов.
+    if detectorEnabled and activeRepairNumber == nil then
+        local selectedNumber = nil
+        if state1 == true and not autoRepairHandled[1] then
+            selectedNumber = 1
+        elseif state2 == true and not autoRepairHandled[2] then
+            selectedNumber = 2
+        end
+
+        if selectedNumber then
+            local number = selectedNumber
+            activeRepairNumber = number
             autoRepairHandled[number] = true
             repairInProgress[number] = true
-            currentRepairMessage = "Обнаружена поломка аппарата №" .. number .. " — немедленно чиню"
+            currentRepairMessage = "Обнаружена поломка аппарата №" .. number .. " — ремонтирую именно его"
             task.spawn(function()
                 local ok, success, message = pcall(function()
                     return repairConveyorAutomatically(number)
@@ -1082,19 +1090,27 @@ local function updateConveyorMonitor()
                     message = success and "Ремонт завершён" or "Не удалось выполнить ремонт аппарата №" .. number
                 end
                 repairInProgress[number] = nil
-                if not success then
-                    autoRepairHandled[number] = nil
-                end
+                activeRepairNumber = nil
+                if not success then autoRepairHandled[number] = nil end
                 currentRepairMessage = message
                 updateConveyorMonitor()
             end)
         end
-
-        previousConveyorStates[number] = state
     end
+
+    previousConveyorStates[1] = state1
+    previousConveyorStates[2] = state2
 end
 
 repairConveyorAutomatically = function(number)
+    -- Перед телепортом ещё раз проверяем именно выбранный аппарат.
+    -- Если он уже исправен, не перемещаемся к нему и не подменяем номер.
+    local selectedPrompt = getConveyorRepairPrompt(number)
+    if not selectedPrompt or not selectedPrompt.Enabled then
+        currentRepairMessage = "Аппарат №" .. tostring(number) .. " уже исправен — телепорт отменён"
+        return true, currentRepairMessage
+    end
+
     -- Используем те же координаты, что и в рабочем ТЕСТЕ 4.
     local targetPosition = (number == 1) and BeanCoPoints.repair1 or BeanCoPoints.repair2
     currentRepairMessage = "Готовлю телепорт к аппарату №" .. tostring(number)
@@ -1181,6 +1197,7 @@ local function stopDetector()
     detectorEnabled = false
     detectorRunId += 1
     table.clear(repairInProgress)
+    activeRepairNumber = nil
 
     if detectorStatusGui then
         detectorStatusGui:Destroy()
@@ -1213,6 +1230,7 @@ WorkTab:CreateToggle({
             previousConveyorStates = {}
             autoRepairHandled = {}
             repairInProgress = {}
+            activeRepairNumber = nil
             currentRepairMessage = "Ожидание поломок"
 
             -- Мгновенно обновляем панель при смене Enabled, не только по таймеру.

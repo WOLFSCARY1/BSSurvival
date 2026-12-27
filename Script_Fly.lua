@@ -1154,40 +1154,95 @@ local function repairConveyorAutomatically(number)
 end
 
 local function startRepairQueueWorker()
-    if repairWorkerRunning then return end
-    if not detectorEnabled then return end
-    repairWorkerRunning = true
+    if repairWorkerRunning or not detectorEnabled or #repairQueue == 0 then
+        return
+    end
 
+    repairWorkerRunning = true
     task.spawn(function()
         while detectorEnabled and #repairQueue > 0 do
             local number = table.remove(repairQueue, 1)
-            currentRepairMessage = "Запускаю ремонт аппарата №" .. tostring(number) .. " — запускаю телепорт"
-            updateConveyorMonitor()
+            repairQueued[number] = nil
 
-            -- Защита от ошибок внутри авторемонта: ошибка больше не обрывает очередь молча.
-            local callOk, repairSuccess, message = pcall(repairConveyorAutomatically, number)
+            currentRepairMessage = "ОЧЕРЕДЬ ЗАПУЩЕНА: аппарат №" .. tostring(number)
+            showDetectorStatus(
+                "АВТОМОНИТОРИНГ: ВКЛ" ..
+                "\nАппарат №1: " .. select(1, getConveyorStatus(1)) ..
+                "\nАппарат №2: " .. select(1, getConveyorStatus(2)) ..
+                "\nРемонт: " .. currentRepairMessage
+            )
+            Rayfield:Notify({
+                Title = "Авторемонт: запуск",
+                Content = "Очередь запустилась для аппарата №" .. tostring(number) .. ". Сейчас выполняю телепорт.",
+                Duration = 5,
+            })
+
+            local callOk, repairSuccess, message = pcall(function()
+                -- Вызываем тот же teleportToPoint, который использует рабочая кнопка ТЕСТ 4.
+                local target = (number == 1) and BeanCoPoints.repair1 or BeanCoPoints.repair2
+                currentRepairMessage = "ВЫЗЫВАЮ ТЕЛЕПОРТ к аппарату №" .. tostring(number)
+                showDetectorStatus("АВТОРЕМОНТ: " .. currentRepairMessage)
+
+                local moved = teleportToPoint(target)
+                if not moved then
+                    return false, "Телепорт не выполнен: HumanoidRootPart не найден"
+                end
+
+                currentRepairMessage = "ТЕЛЕПОРТ ВЫЗВАН для аппарата №" .. tostring(number)
+                showDetectorStatus("АВТОРЕМОНТ: " .. currentRepairMessage)
+                Rayfield:Notify({
+                    Title = "Телепорт",
+                    Content = "Команда перемещения к панели аппарата №" .. tostring(number) .. " выполнена.",
+                    Duration = 4,
+                })
+
+                task.wait(0.8)
+                local prompt = getConveyorRepairPrompt(number)
+                if not prompt then
+                    return false, "После телепорта RepairPrompt аппарата №" .. tostring(number) .. " не найден"
+                end
+                if not prompt.Enabled then
+                    return true, "Аппарат №" .. tostring(number) .. " уже исправен"
+                end
+                if typeof(fireproximityprompt) ~= "function" then
+                    return false, "fireproximityprompt недоступен"
+                end
+
+                for attempt = 1, 2 do
+                    prompt = getConveyorRepairPrompt(number)
+                    if not prompt or not prompt.Enabled then break end
+                    fireproximityprompt(prompt)
+                    task.wait(1)
+                end
+
+                prompt = getConveyorRepairPrompt(number)
+                if prompt and not prompt.Enabled then
+                    autoRepairHandled[number] = nil
+                    return true, "Аппарат №" .. tostring(number) .. " успешно починен"
+                end
+                return false, "Телепорт выполнен, но ремонт аппарата №" .. tostring(number) .. " не подтвердился"
+            end)
+
             if not callOk then
                 local runtimeError = tostring(repairSuccess)
                 repairSuccess = false
-                message = "Ошибка авторемонта аппарата №" .. number .. ": " .. runtimeError
+                message = "Ошибка авторемонта: " .. runtimeError
+            end
+            if type(message) ~= "string" then
+                message = repairSuccess and "Ремонт завершён" or "Не удалось выполнить авторемонт"
             end
 
-            repairQueued[number] = nil
-            currentRepairMessage = tostring(message)
-
-            Rayfield:Notify({
-                Title = repairSuccess and "Авторемонт завершён" or "Авторемонт не удался",
-                Content = currentRepairMessage,
-                Duration = 6,
-            })
-
-            updateConveyorMonitor()
-
-            -- Если аппарат всё ещё сломан, разрешаем повторную попытку после паузы.
+            currentRepairMessage = message
             if not repairSuccess then
                 autoRepairHandled[number] = nil
             end
-            task.wait(repairSuccess and 0.5 or 2.0)
+            updateConveyorMonitor()
+            Rayfield:Notify({
+                Title = repairSuccess and "Авторемонт завершён" or "Авторемонт остановлен",
+                Content = currentRepairMessage,
+                Duration = 6,
+            })
+            task.wait(repairSuccess and 0.5 or 2)
         end
 
         repairWorkerRunning = false

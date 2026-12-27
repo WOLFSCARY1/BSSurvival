@@ -556,6 +556,39 @@ LocalPlayer.CharacterAdded:Connect(function(character)
     humanoid.JumpHeight = currentJumpHeight
 end)
 
+-- Отдельная скорость плавания: применяется только в состоянии Swimming
+local currentSwimSpeed = 16
+
+MovementTab:CreateSlider({
+    name = "Скорость плавания",
+    range = {16, 200},
+    increment = 1,
+    suffix = " ед.",
+    currentValue = currentSwimSpeed,
+    callback = function(value)
+        currentSwimSpeed = value
+        local character = LocalPlayer.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if humanoid and humanoid:GetState() == Enum.HumanoidStateType.Swimming then
+            humanoid.WalkSpeed = value
+        end
+    end,
+})
+
+RunService.Heartbeat:Connect(function()
+    local character = LocalPlayer.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not humanoid then return end
+
+    if humanoid:GetState() == Enum.HumanoidStateType.Swimming then
+        if humanoid.WalkSpeed ~= currentSwimSpeed then
+            humanoid.WalkSpeed = currentSwimSpeed
+        end
+    elseif humanoid.WalkSpeed ~= currentWalkSpeed then
+        humanoid.WalkSpeed = currentWalkSpeed
+    end
+end)
+
 local TeleportTab = Window:CreateTab({name = "Телепорт", icon = 6031075938})
 
 local DeleteTab = Window:CreateTab({

@@ -694,50 +694,58 @@ local function getPromptPart(prompt)
     return part
 end
 
+local function getBeanCoPromptText(prompt)
+    local action = string.lower(tostring(prompt.ActionText or ""))
+    local object = string.lower(tostring(prompt.ObjectText or ""))
+    return action, object, action .. " " .. object
+end
+
+-- Ищем нужный ProximityPrompt по тексту и близости к целевой точке.
+-- Не ограничиваем поиск расстоянием до персонажа: после телепорта prompt
+-- может находиться чуть дальше старых тестовых координат.
 local function findBeanCoPrompt(position, maxDistance, matcher)
-    local character = LocalPlayer.Character
-    local root = character and character:FindFirstChild("HumanoidRootPart")
-    if not root then return nil end
     local best, bestDistance = nil, math.huge
     for _, object in ipairs(workspace:GetDescendants()) do
         if object:IsA("ProximityPrompt") and object.Enabled and matcher(object) then
             local part = getPromptPart(object)
             if part then
-                local distance = (root.Position - part.Position).Magnitude
-                if distance <= maxDistance and distance < bestDistance then
+                local distance = position and (position - part.Position).Magnitude or 0
+                if distance < bestDistance then
                     best, bestDistance = object, distance
                 end
             end
         end
     end
+    if best and maxDistance and bestDistance > maxDistance then
+        -- Всё равно возвращаем ближайший совпавший prompt: точка телепорта
+        -- может немного отличаться от фактического расположения взаимодействия.
+        return best
+    end
     return best
 end
 
 local function findWorkStartPrompt()
-    return findBeanCoPrompt(BeanCoPoints.start, 20, function(prompt)
-        local action = string.lower(tostring(prompt.ActionText or ""))
-        local object = string.lower(tostring(prompt.ObjectText or ""))
-        return string.find(action, "начать", 1, true) ~= nil
-            and string.find(action, "работ", 1, true) ~= nil
-            and (object == "" or string.find(object, "фабрик", 1, true) ~= nil)
+    return findBeanCoPrompt(BeanCoPoints.start, 100, function(prompt)
+        local action, object, combined = getBeanCoPromptText(prompt)
+        return string.find(combined, "start", 1, true) ~= nil
+            and string.find(combined, "finish", 1, true) ~= nil
+            and string.find(combined, "job", 1, true) ~= nil
     end)
 end
 
 local function findBagPickupPrompt()
-    return findBeanCoPrompt(BeanCoPoints.bags, 22, function(prompt)
-        local action = string.lower(tostring(prompt.ActionText or ""))
-        local object = string.lower(tostring(prompt.ObjectText or ""))
-        return string.find(action, "получить", 1, true) ~= nil
-            and string.find(object, "ингредиент", 1, true) ~= nil
+    return findBeanCoPrompt(BeanCoPoints.bags, 100, function(prompt)
+        local action, object, combined = getBeanCoPromptText(prompt)
+        return string.find(combined, "get", 1, true) ~= nil
+            and string.find(combined, "storage", 1, true) ~= nil
     end)
 end
 
 local function findBagDepositPrompt()
-    return findBeanCoPrompt(BeanCoPoints.deposit, 22, function(prompt)
-        local action = string.lower(tostring(prompt.ActionText or ""))
-        local object = string.lower(tostring(prompt.ObjectText or ""))
-        return string.find(action, "добав", 1, true) ~= nil
-            and string.find(object, "фабрик", 1, true) ~= nil
+    return findBeanCoPrompt(BeanCoPoints.deposit, 100, function(prompt)
+        local action, object, combined = getBeanCoPromptText(prompt)
+        return string.find(combined, "put", 1, true) ~= nil
+            and string.find(combined, "ingredients", 1, true) ~= nil
     end)
 end
 
@@ -839,7 +847,7 @@ local function runBeanCoWork(runId)
     makeBeanCoMonitorGui()
     setBeanCoStatus("Подготовка: начало работы / форма")
 
-    -- «Начать работу» одновременно запускает смену и переодевает персонажа.
+    -- Start\\Finish job одновременно запускает/завершает смену и переодевает персонажа.
     if not teleportToPoint(BeanCoPoints.start) then
         setBeanCoStatus("Персонаж не найден — ожидание")
         return
@@ -854,9 +862,8 @@ local function runBeanCoWork(runId)
         end
         task.wait(0.9)
     else
-        -- Если доступно только «Завершить работу», персонаж уже в форме/на смене.
-        setBeanCoStatus("Работа уже начата — продолжаю цикл")
-        task.wait(0.3)
+        setBeanCoStatus("Не найден промт Start\\Finish job — проверь точку начала")
+        task.wait(1)
     end
 
     while BeanCoWorkEnabled and BeanCoWorkRunId == runId do
@@ -869,25 +876,28 @@ local function runBeanCoWork(runId)
                 task.wait(0.5)
             else
                 task.wait(0.55)
+                local gotBags = false
                 local pickup = findBagPickupPrompt()
                 if pickup then
                     local ok, err = pressBeanCoPrompt(pickup)
                     if ok then
-                        setBeanCoStatus("Получены мешки — перехожу к конвейеру")
+                        gotBags = true
+                        setBeanCoStatus("Нажал Get [1 Storage] — перехожу к конвейеру")
+                        task.wait(0.35)
                     else
-                        setBeanCoStatus("Не удалось взять мешки: " .. tostring(err))
-                        task.wait(0.7)
+                        setBeanCoStatus("Не удалось нажать Get [1 Storage]: " .. tostring(err))
+                        task.wait(0.8)
                     end
                 else
-                    setBeanCoStatus("Не найдено «Получить — Ингредиенты»")
+                    setBeanCoStatus("Не найден промт Get [1 Storage]")
                     task.wait(0.8)
                 end
 
-                if BeanCoWorkEnabled and not getBrokenConveyorNumber() then
+                if gotBags and BeanCoWorkEnabled and not getBrokenConveyorNumber() then
                     task.wait(0.25)
                     if teleportToPoint(BeanCoPoints.deposit) then
                         task.wait(0.55)
-                        setBeanCoStatus("Сдаю мешки по одному — до 5 быстрых нажатий")
+                        setBeanCoStatus("Нажимаю Put Ingredients до 5 раз")
                         -- До пяти быстрых попыток: игра сама примет только доступные мешки.
                         for attempt = 1, 5 do
                             if not BeanCoWorkEnabled then break end
@@ -897,7 +907,7 @@ local function runBeanCoWork(runId)
                             end
                             local deposit = findBagDepositPrompt()
                             if not deposit then
-                                setBeanCoStatus("Не найдено «Добавьте — Фабрика»")
+                                setBeanCoStatus("Не найден промт Put Ingredients")
                                 break
                             end
                             local ok, err = pressBeanCoPrompt(deposit)
@@ -960,5 +970,5 @@ WorkTab:CreateToggle({
 
 WorkTab:CreateParagraph({
     Title = "Автоматический цикл",
-    Content = "Включи «Работа BeanCo»: начало работы/форма → получить мешки → до 5 быстрых сдач по одному → повтор. Оба аппарата контролируются каждые 0,30 сек.; при поломке скрипт переходит к конкретному сломанному аппарату, чинит его и начинает цикл заново со сбора.",
+    Content = "Включи «Работа BeanCo»: Start\\Finish job → Get [1 Storage] → до 5 нажатий Put Ingredients → повтор. Оба аппарата контролируются каждые 0,30 сек.; при поломке скрипт переходит к сломанному аппарату, чинит его и начинает цикл заново.",
 })

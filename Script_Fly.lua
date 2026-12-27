@@ -969,18 +969,33 @@ local function testConveyorRepair(number, targetPosition)
     })
 end
 
--- ТЕСТ 5: ДИАГНОСТИКА И МОНИТОРИНГ АППАРАТОВ
-WorkTab:CreateSection({name = "ТЕСТ 5 — ДИАГНОСТИКА АППАРАТОВ"})
+-- ТЕСТ 5: МОНИТОРИНГ ДВУХ АППАРАТОВ БЕЗ ТЕЛЕПОРТАЦИИ
+WorkTab:CreateSection({name = "ТЕСТ 5 — МОНИТОРИНГ АППАРАТОВ"})
 
 local detectorEnabled = false
 local detectorRunId = 0
 local detectorStatusGui = nil
+local previousConveyorStates = {}
 
-local function getConveyor1RepairPrompt()
+local function getConveyorRepairPrompt(number)
     return findPromptByPath({
         "Map", "ScriptObjects", "Factory", "FactoryConveyor",
-        "Console", "Console1", "RepairPrompt"
+        "Console", "Console" .. tostring(number), "RepairPrompt"
     })
+end
+
+local function getConveyorStatus(number)
+    local prompt = getConveyorRepairPrompt(number)
+
+    if not prompt then
+        return "НЕ НАЙДЕН — RepairPrompt отсутствует по известному пути.", nil
+    end
+
+    if prompt.Enabled then
+        return "СЛОМАН — RepairPrompt.Enabled = true.", true
+    end
+
+    return "ИСПРАВЕН — RepairPrompt.Enabled = false.", false
 end
 
 local function showDetectorStatus(message)
@@ -996,7 +1011,7 @@ local function showDetectorStatus(message)
 
         local frame = Instance.new("Frame")
         frame.Name = "Panel"
-        frame.Size = UDim2.new(0, 300, 0, 150)
+        frame.Size = UDim2.new(0, 310, 0, 112)
         frame.Position = UDim2.new(0, 12, 0.5, 0)
         frame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
         frame.BackgroundTransparency = 0.1
@@ -1012,17 +1027,40 @@ local function showDetectorStatus(message)
         label.Position = UDim2.new(0, 8, 0, 6)
         label.BackgroundTransparency = 1
         label.TextColor3 = Color3.fromRGB(255, 255, 255)
-        label.TextSize = 13
+        label.TextSize = 14
         label.Font = Enum.Font.Gotham
         label.TextWrapped = true
         label.TextXAlignment = Enum.TextXAlignment.Left
-        label.TextYAlignment = Enum.TextYAlignment.Top
+        label.TextYAlignment = Enum.TextYAlignment.Center
         label.Parent = frame
     end
 
     local panel = detectorStatusGui:FindFirstChild("Panel")
     local label = panel and panel:FindFirstChild("Status")
     if label then label.Text = message end
+end
+
+local function updateConveyorMonitor()
+    local status1, state1 = getConveyorStatus(1)
+    local status2, state2 = getConveyorStatus(2)
+
+    showDetectorStatus(
+        "МОНИТОРИНГ: " .. (detectorEnabled and "ВКЛ" or "ВЫКЛ") ..
+        "\nАппарат №1: " .. status1 ..
+        "\nАппарат №2: " .. status2
+    )
+
+    for number = 1, 2 do
+        local state = (number == 1) and state1 or state2
+        if state == true and previousConveyorStates[number] ~= true then
+            Rayfield:Notify({
+                Title = "Поломка аппарата №" .. number,
+                Content = "RepairPrompt.Enabled стал true. Аппарат сломан!",
+                Duration = 5,
+            })
+        end
+        previousConveyorStates[number] = state
+    end
 end
 
 local function stopDetector()
@@ -1035,181 +1073,49 @@ local function stopDetector()
     end
 end
 
-local function getPromptPart(prompt)
-    local part = prompt.Parent
-
-    if part and not part:IsA("BasePart") then
-        part = part:FindFirstAncestorWhichIsA("BasePart")
-    end
-
-    return part
-end
-
-local function diagnoseSecondConveyor()
-    if not teleportToPoint(BeanCoPoints.repair2) then
-        return "Не удалось телепортироваться к панели №2."
-    end
-
-    task.wait(1)
-
-    local character = LocalPlayer.Character
-    local root = character and character:FindFirstChild("HumanoidRootPart")
-
-    if not root then
-        return "Персонаж не найден после телепорта."
-    end
-
-    local found = {}
-    local repairCandidates = {}
-
-    for _, object in ipairs(workspace:GetDescendants()) do
-        if object:IsA("ProximityPrompt") then
-            local part = getPromptPart(object)
-
-            if part then
-                local distance = (root.Position - part.Position).Magnitude
-
-                if distance <= 14 then
-                    local action = tostring(object:GetAttribute("Action") or "nil")
-                    local actionText = tostring(object.ActionText)
-                    local objectText = tostring(object.ObjectText)
-
-                    table.insert(found, {
-                        prompt = object,
-                        distance = distance,
-                        action = action,
-                        actionText = actionText,
-                        objectText = objectText,
-                    })
-
-                    local combined = string.lower(
-                        action .. " " .. actionText .. " " .. objectText
-                    )
-
-                    if string.find(combined, "conveyorfix", 1, true)
-                        or string.find(combined, "control", 1, true)
-                        or string.find(combined, "fix", 1, true) then
-                        table.insert(repairCandidates, object)
-                    end
-                end
-            end
-        end
-    end
-
-    table.sort(found, function(a, b)
-        return a.distance < b.distance
-    end)
-
-    local lines = {
-        "АППАРАТ №2 — ДИАГНОСТИКА",
-        "Найдено Prompt: " .. #found,
-        "Кандидатов ремонта: " .. #repairCandidates,
-        "",
-    }
-
-    for index, data in ipairs(found) do
-        if index > 8 then
-            table.insert(lines, "Остальные объекты скрыты.")
-            break
-        end
-
-        local prompt = data.prompt
-
-        table.insert(lines, "[" .. index .. "] " .. prompt.Name)
-        table.insert(lines, "Путь: " .. prompt:GetFullName())
-        table.insert(lines, "Enabled: " .. tostring(prompt.Enabled))
-        table.insert(lines, "Action: " .. data.action)
-        table.insert(lines, "ActionText: " .. data.actionText)
-        table.insert(lines, "ObjectText: " .. data.objectText)
-        table.insert(lines, "Расстояние: " .. string.format("%.1f", data.distance))
-        table.insert(lines, "")
-    end
-
-    if #found == 0 then
-        table.insert(lines, "В радиусе 14 studs Prompt не найдены.")
-    end
-
-    return table.concat(lines, "\n")
-end
-
-local function checkConveyor1()
-    local prompt = getConveyor1RepairPrompt()
-
-    if prompt and prompt.Enabled then
-        return "СЛОМАН — RepairPrompt найден и включён."
-    end
-
-    if prompt then
-        return "Не обнаружена поломка — Prompt найден, но выключен."
-    end
-
-    return "RepairPrompt по известному пути не найден."
-end
-
 WorkTab:CreateButton({
-    name = "ДИАГНОСТИКА: найти Prompt аппарата №2",
+    name = "Проверить оба аппарата сейчас",
     callback = function()
-        local result = diagnoseSecondConveyor()
-
-        showDetectorStatus(result)
-
+        local status1 = getConveyorStatus(1)
+        local status2 = getConveyorStatus(2)
+        showDetectorStatus("РАЗОВАЯ ПРОВЕРКА\nАппарат №1: " .. status1 .. "\nАппарат №2: " .. status2)
         Rayfield:Notify({
-            Title = "Диагностика аппарата №2",
-            Content = "Проверка завершена. Подробности отображаются на экране.",
-            Duration = 5,
+            Title = "Проверка аппаратов",
+            Content = "Оба RepairPrompt проверены без телепортации.",
+            Duration = 4,
         })
     end,
 })
 
 WorkTab:CreateToggle({
-    name = "Автоопределение поломок (ВКЛ / ВЫКЛ)",
+    name = "Автоопределение поломок (каждые 0.30 сек.)",
     currentValue = false,
     callback = function(value)
         if value then
             detectorEnabled = true
             detectorRunId += 1
-
             local thisRun = detectorRunId
+            previousConveyorStates = {}
+
+            updateConveyorMonitor()
 
             task.spawn(function()
                 while detectorEnabled and detectorRunId == thisRun do
-                    local status1 = checkConveyor1()
-
-                    if string.find(status1, "СЛОМАН", 1, true) then
-                        showDetectorStatus(
-                            "АВТООПРЕДЕЛЕНИЕ: ВКЛ\nАппарат №1: " ..
-                            status1 .. "\nАппарат №2: не проверялся."
-                        )
-                    else
-                        showDetectorStatus(
-                            "АВТООПРЕДЕЛЕНИЕ: ВКЛ\nАппарат №1: " ..
-                            status1 .. "\nПроверяю аппарат №2..."
-                        )
-
-                        local result = diagnoseSecondConveyor()
-                        showDetectorStatus(
-                            "АВТООПРЕДЕЛЕНИЕ: ВКЛ\nАппарат №1: " ..
-                            status1 .. "\n\n" .. result
-                        )
+                    task.wait(0.30)
+                    if not detectorEnabled or detectorRunId ~= thisRun then
+                        break
                     end
-
-                    for i = 1, 30 do
-                        if not detectorEnabled or detectorRunId ~= thisRun then
-                            break
-                        end
-                        task.wait(0.1)
-                    end
+                    updateConveyorMonitor()
                 end
             end)
 
             Rayfield:Notify({
                 Title = "Автоопределение",
-                Content = "Мониторинг включён.",
-                Duration = 3,
+                Content = "Мониторинг двух аппаратов включён. Телепортации нет.",
+                Duration = 4,
             })
         else
             stopDetector()
-
             Rayfield:Notify({
                 Title = "Автоопределение",
                 Content = "Мониторинг выключен.",
@@ -1222,9 +1128,22 @@ WorkTab:CreateToggle({
 WorkTab:CreateButton({
     name = "ТЕСТ 5: разовая проверка аппарата №1",
     callback = function()
+        local status = getConveyorStatus(1)
         Rayfield:Notify({
             Title = "Аппарат №1",
-            Content = checkConveyor1(),
+            Content = status,
+            Duration = 5,
+        })
+    end,
+})
+
+WorkTab:CreateButton({
+    name = "ТЕСТ 5: разовая проверка аппарата №2",
+    callback = function()
+        local status = getConveyorStatus(2)
+        Rayfield:Notify({
+            Title = "Аппарат №2",
+            Content = status,
             Duration = 5,
         })
     end,

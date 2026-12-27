@@ -1007,3 +1007,196 @@ WorkTab:CreateParagraph({
     Title = "Автоматический цикл",
     Content = "Включи «BeanCo»: Start\\Finish job → Get [1 Storage] → до 7 нажатий Put Ingredients → повтор. Оба аппарата контролируются каждые 0,30 сек.; после ремонта ждёт 1 секунду завершения анимации и начинает цикл заново со сбора мешков.",
 })
+
+-- =========================================
+-- ПОРТЫ V11
+-- =========================================
+
+local PortsEnabled = false
+local PortsRunId = 0
+
+local function isPortsActive(runId)
+    return PortsEnabled and PortsRunId == runId
+end
+
+local function getPortsMap()
+    local seaRaid = workspace:FindFirstChild("SeaRaid")
+    local generated = seaRaid and seaRaid:FindFirstChild("Generated")
+    return generated and generated:FindFirstChild("Map1")
+end
+
+local function getPortsList()
+    local map = getPortsMap()
+    local result = {}
+
+    if not map then return result end
+
+    for _, island in ipairs(map:GetChildren()) do
+        if island.Name:match("^Island%d+$") then
+            local trade = island:FindFirstChild("Trade")
+            if trade then
+                table.insert(result, island)
+            end
+        end
+    end
+
+    table.sort(result, function(a, b)
+        return a.Name < b.Name
+    end)
+
+    return result
+end
+
+local function getPortPrompt(island)
+    local trade = island:FindFirstChild("Trade")
+    if not trade then return nil end
+
+    for _, obj in ipairs(trade:GetDescendants()) do
+        if obj:IsA("ProximityPrompt") and obj.Enabled then
+            local action = string.lower(obj.ActionText or "")
+            local object = string.lower(obj.ObjectText or "")
+            local combined = action .. " " .. object
+
+            if combined:find("deliver", 1, true)
+                and combined:find("crates", 1, true) then
+                return obj
+            end
+        end
+    end
+
+    return nil
+end
+
+local function getPortPromptPart(prompt)
+    local parent = prompt and prompt.Parent
+    if not parent then return nil end
+
+    if parent:IsA("BasePart") then
+        return parent
+    end
+
+    return parent:FindFirstAncestorWhichIsA("BasePart")
+end
+
+local function runPorts(runId)
+    safeNotify({
+        Title = "Порты",
+        Content = "Поиск портов запущен.",
+        Duration = 3
+    })
+
+    while isPortsActive(runId) do
+        local ports = getPortsList()
+
+        if #ports == 0 then
+            safeNotify({
+                Title = "Порты",
+                Content = "Порты пока не найдены.",
+                Duration = 3
+            })
+            task.wait(2)
+        else
+            local found = 0
+
+            for _, oldIsland in ipairs(ports) do
+                if not isPortsActive(runId) then return end
+
+                -- Получаем остров заново: его положение может измениться.
+                local map = getPortsMap()
+                local island = map and map:FindFirstChild(oldIsland.Name)
+
+                if island then
+                    local prompt = getPortPrompt(island)
+                    local part = getPortPromptPart(prompt)
+
+                    if prompt and part then
+                        found += 1
+
+                        safeNotify({
+                            Title = "Порты",
+                            Content = "Посещение " .. island.Name,
+                            Duration = 2
+                        })
+
+                        if not teleportToPoint(part.Position) then
+                            return
+                        end
+
+                        task.wait(0.7)
+
+                        if not isPortsActive(runId) then return end
+
+                        -- Проверяем актуальный промпт после телепорта.
+                        map = getPortsMap()
+                        island = map and map:FindFirstChild(oldIsland.Name)
+                        prompt = island and getPortPrompt(island)
+
+                        if prompt and prompt.Enabled then
+                            local ok, err = pressBeanCoPrompt(prompt)
+
+                            if not ok then
+                                safeNotify({
+                                    Title = "Порты",
+                                    Content = tostring(err),
+                                    Duration = 3
+                                })
+                            else
+                                task.wait(0.8)
+                            end
+                        end
+                    end
+                end
+            end
+
+            if found == 0 then
+                safeNotify({
+                    Title = "Порты",
+                    Content = "Не найден Deliver crates.",
+                    Duration = 3
+                })
+            end
+
+            task.wait(0.5)
+        end
+    end
+end
+
+WorkTab:CreateSection({
+    name = "Автоматизация доставки"
+})
+
+WorkTab:CreateToggle({
+    name = "Порты",
+    currentValue = false,
+
+    callback = function(value)
+        PortsEnabled = value
+        PortsRunId += 1
+
+        local runId = PortsRunId
+
+        if value then
+            task.spawn(function()
+                local ok, err = pcall(function()
+                    runPorts(runId)
+                end)
+
+                if not ok and isPortsActive(runId) then
+                    PortsEnabled = false
+
+                    safeNotify({
+                        Title = "Порты",
+                        Content = "Ошибка: " .. tostring(err),
+                        Duration = 5
+                    })
+                end
+            end)
+        else
+            safeNotify({
+                Title = "Порты",
+                Content = "Автоматизация остановлена.",
+                Duration = 3
+            })
+        end
+    end
+})

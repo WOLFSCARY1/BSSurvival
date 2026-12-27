@@ -1059,6 +1059,7 @@ local function updateConveyorMonitor()
             autoRepairHandled[number] = true
             repairQueued[number] = true
             table.insert(repairQueue, number)
+            currentRepairMessage = "Аппарат №" .. number .. " обнаружен сломанным — ставлю в очередь"
             Rayfield:Notify({
                 Title = "Обнаружена поломка",
                 Content = "Аппарат №" .. number .. " сломан. Добавляю его в очередь авторемонта.",
@@ -1120,32 +1121,50 @@ local function repairConveyorAutomatically(number)
 
     prompt = getConveyorRepairPrompt(number)
     if prompt and not prompt.Enabled then
+        autoRepairHandled[number] = nil
         currentRepairMessage = "Аппарат №" .. number .. " успешно починен"
         return true, currentRepairMessage
     end
 
-    currentRepairMessage = "Ремонт аппарата №" .. number .. " не подтвердился"
+    currentRepairMessage = "Ремонт аппарата №" .. number .. " не подтвердился — проверю повторно"
     return false, currentRepairMessage
 end
 
 local function startRepairQueueWorker()
     if repairWorkerRunning then return end
+    if not detectorEnabled then return end
     repairWorkerRunning = true
 
     task.spawn(function()
         while detectorEnabled and #repairQueue > 0 do
             local number = table.remove(repairQueue, 1)
-            local success, message = repairConveyorAutomatically(number)
+            currentRepairMessage = "Запускаю ремонт аппарата №" .. tostring(number)
+            updateConveyorMonitor()
+
+            -- Защита от ошибок внутри авторемонта: ошибка больше не обрывает очередь молча.
+            local callOk, repairSuccess, message = pcall(repairConveyorAutomatically, number)
+            if not callOk then
+                local runtimeError = tostring(repairSuccess)
+                repairSuccess = false
+                message = "Ошибка авторемонта аппарата №" .. number .. ": " .. runtimeError
+            end
+
             repairQueued[number] = nil
+            currentRepairMessage = tostring(message)
 
             Rayfield:Notify({
-                Title = success and "Авторемонт завершён" or "Авторемонт не удался",
-                Content = message,
-                Duration = 5,
+                Title = repairSuccess and "Авторемонт завершён" or "Авторемонт не удался",
+                Content = currentRepairMessage,
+                Duration = 6,
             })
 
             updateConveyorMonitor()
-            task.wait(0.4)
+
+            -- Если аппарат всё ещё сломан, разрешаем повторную попытку после паузы.
+            if not repairSuccess then
+                autoRepairHandled[number] = nil
+            end
+            task.wait(repairSuccess and 0.5 or 2.0)
         end
 
         repairWorkerRunning = false
@@ -1195,6 +1214,19 @@ WorkTab:CreateToggle({
             repairQueue = {}
             repairQueued = {}
             currentRepairMessage = "Ожидание поломок"
+
+            -- Мгновенно обновляем панель при смене Enabled, не только по таймеру.
+            for number = 1, 2 do
+                local watchedPrompt = getConveyorRepairPrompt(number)
+                if watchedPrompt then
+                    watchedPrompt:GetPropertyChangedSignal("Enabled"):Connect(function()
+                        if detectorEnabled then
+                            updateConveyorMonitor()
+                            startRepairQueueWorker()
+                        end
+                    end)
+                end
+            end
 
             updateConveyorMonitor()
             startRepairQueueWorker()

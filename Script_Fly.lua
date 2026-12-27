@@ -209,19 +209,6 @@ local MovementTab = Window:CreateTab({
 })
 
 local currentWalkSpeed = 16
-MovementTab:CreateSlider({
-    name = "Скорость ходьбы",
-    range = {16, 200},
-    increment = 1,
-    suffix = " ед.",
-    currentValue = 16,
-    callback = function(value)
-        currentWalkSpeed = value
-        local character = LocalPlayer.Character
-        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-        if humanoid then humanoid.WalkSpeed = value end
-    end,
-})
 
 LocalPlayer.CharacterAdded:Connect(function(character)
     local humanoid = character:WaitForChild("Humanoid")
@@ -383,15 +370,6 @@ local function startFly()
     end)
 end
 
-MovementTab:CreateSlider({
-    name = "Скорость полёта",
-    range = {10, 150},
-    increment = 5,
-    suffix = " ед.",
-    currentValue = 60,
-    callback = function(value) flySpeed = value end,
-})
-
 MovementTab:CreateToggle({
     name = "Полёт",
     currentValue = false,
@@ -528,6 +506,55 @@ MovementTab:CreateDropdown({
         if targetRoot and root then root.CFrame = targetRoot.CFrame + Vector3.new(0, 3, 0) end
     end,
 })
+
+-- Настройки скорости и прыжка расположены в самом низу вкладки
+MovementTab:CreateSlider({
+    name = "Скорость полёта",
+    range = {10, 150},
+    increment = 5,
+    suffix = " ед.",
+    currentValue = 60,
+    callback = function(value) flySpeed = value end,
+})
+
+MovementTab:CreateSlider({
+    name = "Скорость передвижения",
+    range = {16, 200},
+    increment = 1,
+    suffix = " ед.",
+    currentValue = currentWalkSpeed,
+    callback = function(value)
+        currentWalkSpeed = value
+        local character = LocalPlayer.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if humanoid then humanoid.WalkSpeed = value end
+    end,
+})
+
+local currentJumpHeight = 7.2
+MovementTab:CreateSlider({
+    name = "Высота прыжка",
+    range = {7.2, 100},
+    increment = 1,
+    suffix = " ед.",
+    currentValue = currentJumpHeight,
+    callback = function(value)
+        currentJumpHeight = value
+        local character = LocalPlayer.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if humanoid then
+            humanoid.UseJumpPower = false
+            humanoid.JumpHeight = value
+        end
+    end,
+})
+
+LocalPlayer.CharacterAdded:Connect(function(character)
+    local humanoid = character:WaitForChild("Humanoid")
+    task.wait(0.1)
+    humanoid.UseJumpPower = false
+    humanoid.JumpHeight = currentJumpHeight
+end)
 
 local TeleportTab = Window:CreateTab({name = "Телепорт", icon = 6031075938})
 

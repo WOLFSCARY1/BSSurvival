@@ -1009,7 +1009,7 @@ WorkTab:CreateParagraph({
 })
 
 -- =========================================
--- ПОРТЫ V11
+-- ПОРТЫ V12
 -- =========================================
 
 local PortsEnabled = false
@@ -1019,9 +1019,188 @@ local function isPortsActive(runId)
     return PortsEnabled and PortsRunId == runId
 end
 
+local function portsNotify(message)
+    safeNotify({
+        Title = "Порты",
+        Content = message,
+        Duration = 4
+    })
+end
+
+-- Проверка владельца корабля
+local function getBoatOwnerId(boat)
+    if not boat then return nil end
+
+    local attribute = boat:GetAttribute("OwnerUserId")
+    if attribute ~= nil then
+        return tonumber(attribute)
+    end
+
+    for _, name in ipairs({"OwnerUserId", "OwnerId", "UserId"}) do
+        local value = boat:FindFirstChild(name, true)
+
+        if value and (
+            value:IsA("IntValue")
+            or value:IsA("NumberValue")
+            or value:IsA("StringValue")
+        ) then
+            return tonumber(value.Value)
+        end
+    end
+
+    return nil
+end
+
+-- Поиск именно своего BigBoat
+local function getMyBigBoat()
+    for _, object in ipairs(workspace:GetDescendants()) do
+        if object:IsA("Model") and object.Name == "BigBoat" then
+            if getBoatOwnerId(object) == LocalPlayer.UserId then
+                return object
+            end
+        end
+    end
+
+    return nil
+end
+
+-- Контейнер груза
+local function getBoatCargoContainer(boat)
+    if not boat then return nil end
+
+    return boat:FindFirstChild("CargoRacks", true)
+        or boat:FindFirstChild("Loaded", true)
+end
+
+-- Подсчёт ящиков в грузе
+local function countBoatCrates(boat)
+    local container = getBoatCargoContainer(boat)
+    if not container then return 0 end
+
+    local found = {}
+
+    for _, object in ipairs(container:GetDescendants()) do
+        local name = string.lower(object.Name)
+
+        local isCrate =
+            name == "tradercrate"
+            or name == "trader_crate"
+            or name == "cargo_crate"
+            or name == "loadedcrate"
+            or name == "box delivery"
+
+        if isCrate then
+            local candidate =
+                object:IsA("Model")
+                or object:IsA("Tool")
+                or object:IsA("BasePart")
+
+            if candidate then
+                -- Не считаем части одного и того же ящика отдельно.
+                local parent = object.Parent
+                local hasCrateAncestor = false
+
+                while parent and parent ~= container do
+                    local parentName = string.lower(parent.Name)
+
+                    if parentName == "tradercrate"
+                        or parentName == "trader_crate"
+                        or parentName == "cargo_crate"
+                        or parentName == "loadedcrate"
+                        or parentName == "box delivery" then
+                        hasCrateAncestor = true
+                        break
+                    end
+
+                    parent = parent.Parent
+                end
+
+                if not hasCrateAncestor then
+                    found[object] = true
+                end
+            end
+        end
+    end
+
+    local count = 0
+
+    for _ in pairs(found) do
+        count += 1
+    end
+
+    return count
+end
+
+-- Проверка ящика в руках
+local function isCrateObject(object)
+    local name = string.lower(object.Name)
+
+    return name:find("crate", 1, true) ~= nil
+        or name:find("box delivery", 1, true) ~= nil
+        or name:find("deliverybox", 1, true) ~= nil
+end
+
+local function findCrateInHands()
+    local character = LocalPlayer.Character
+    if not character then return nil end
+
+    for _, object in ipairs(character:GetDescendants()) do
+        if isCrateObject(object) then
+            if object:IsA("Model")
+                or object:IsA("Tool")
+                or object:IsA("BasePart") then
+                return object
+            end
+        end
+    end
+
+    return nil
+end
+
+-- Поиск точки на палубе
+local function getBoatPosition(boat)
+    if not boat then return nil end
+
+    local names = {
+        "CargoRacks",
+        "CargoSlot",
+        "Loaded"
+    }
+
+    for _, name in ipairs(names) do
+        local object = boat:FindFirstChild(name, true)
+
+        if object then
+            if object:IsA("BasePart") then
+                return object.Position
+            end
+
+            local part = object:FindFirstChildWhichIsA(
+                "BasePart",
+                true
+            )
+
+            if part then
+                return part.Position
+            end
+
+            if object:IsA("Model") then
+                return object:GetPivot().Position
+            end
+        end
+    end
+
+    local primary = boat.PrimaryPart
+        or boat:FindFirstChildWhichIsA("BasePart", true)
+
+    return primary and primary.Position or nil
+end
+
+-- Динамическая карта портов
 local function getPortsMap()
     local seaRaid = workspace:FindFirstChild("SeaRaid")
     local generated = seaRaid and seaRaid:FindFirstChild("Generated")
+
     return generated and generated:FindFirstChild("Map1")
 end
 
@@ -1033,33 +1212,41 @@ local function getPortsList()
 
     for _, island in ipairs(map:GetChildren()) do
         if island.Name:match("^Island%d+$") then
-            local trade = island:FindFirstChild("Trade")
-            if trade then
-                table.insert(result, island)
+            if island:FindFirstChild("Trade") then
+                table.insert(result, island.Name)
             end
         end
     end
 
     table.sort(result, function(a, b)
-        return a.Name < b.Name
+        return a < b
     end)
 
     return result
 end
 
+-- Ищем Deliver crates по всему острову
 local function getPortPrompt(island)
-    local trade = island:FindFirstChild("Trade")
-    if not trade then return nil end
+    if not island then return nil end
 
-    for _, obj in ipairs(trade:GetDescendants()) do
-        if obj:IsA("ProximityPrompt") and obj.Enabled then
-            local action = string.lower(obj.ActionText or "")
-            local object = string.lower(obj.ObjectText or "")
-            local combined = action .. " " .. object
+    for _, object in ipairs(island:GetDescendants()) do
+        if object:IsA("ProximityPrompt") and object.Enabled then
+            local action = string.lower(
+                tostring(object.ActionText or "")
+            )
+
+            local objectText = string.lower(
+                tostring(object.ObjectText or "")
+            )
+
+            local combined = action .. " " .. objectText
 
             if combined:find("deliver", 1, true)
-                and combined:find("crates", 1, true) then
-                return obj
+                and (
+                    combined:find("crate", 1, true)
+                    or combined:find("cargo", 1, true)
+                ) then
+                return object
             end
         end
     end
@@ -1078,86 +1265,204 @@ local function getPortPromptPart(prompt)
     return parent:FindFirstAncestorWhichIsA("BasePart")
 end
 
-local function runPorts(runId)
-    safeNotify({
-        Title = "Порты",
-        Content = "Поиск портов запущен.",
-        Duration = 3
-    })
+-- Шаг 1. Ждём, пока игрок возьмёт ящик
+local function waitForCrate(runId)
+    portsNotify("Жду ящик. Возьми его через Take Order.")
 
     while isPortsActive(runId) do
-        local ports = getPortsList()
+        if findCrateInHands() then
+            portsNotify("Ящик обнаружен. Ищу твой корабль.")
+            return true
+        end
 
-        if #ports == 0 then
-            safeNotify({
-                Title = "Порты",
-                Content = "Порты пока не найдены.",
-                Duration = 3
-            })
-            task.wait(2)
-        else
-            local found = 0
+        task.wait(0.25)
+    end
 
-            for _, oldIsland in ipairs(ports) do
-                if not isPortsActive(runId) then return end
+    return false
+end
 
-                -- Получаем остров заново: его положение может измениться.
-                local map = getPortsMap()
-                local island = map and map:FindFirstChild(oldIsland.Name)
+-- Шаг 2. Телепорт к своему кораблю и ожидание погрузки
+local function loadCrateOnBoat(runId)
+    if not waitForCrate(runId) then
+        return false
+    end
 
-                if island then
-                    local prompt = getPortPrompt(island)
-                    local part = getPortPromptPart(prompt)
+    local boat
 
-                    if prompt and part then
-                        found += 1
+    while isPortsActive(runId) do
+        boat = getMyBigBoat()
 
-                        safeNotify({
-                            Title = "Порты",
-                            Content = "Посещение " .. island.Name,
-                            Duration = 2
-                        })
+        if boat then break end
 
-                        if not teleportToPoint(part.Position) then
-                            return
-                        end
+        portsNotify("Ищу твой BigBoat по OwnerUserId...")
+        task.wait(1)
+    end
 
-                        task.wait(0.7)
+    if not boat then return false end
 
-                        if not isPortsActive(runId) then return end
+    local position = getBoatPosition(boat)
 
-                        -- Проверяем актуальный промпт после телепорта.
-                        map = getPortsMap()
-                        island = map and map:FindFirstChild(oldIsland.Name)
-                        prompt = island and getPortPrompt(island)
+    if not position then
+        portsNotify("Не удалось определить положение палубы.")
+        return false
+    end
 
-                        if prompt and prompt.Enabled then
-                            local ok, err = pressBeanCoPrompt(prompt)
+    local beforeCount = countBoatCrates(boat)
 
-                            if not ok then
-                                safeNotify({
-                                    Title = "Порты",
-                                    Content = tostring(err),
-                                    Duration = 3
-                                })
-                            else
-                                task.wait(0.8)
-                            end
-                        end
+    portsNotify("Нашёл твой корабль. Телепортирую к нему.")
+
+    if not teleportToPoint(position) then
+        return false
+    end
+
+    portsNotify("Установи ящик на корабль. Жду подтверждения погрузки.")
+
+    -- ВАЖНО: к портам не переходим, пока погрузка не подтверждена.
+    while isPortsActive(runId) do
+        local currentBoat = getMyBigBoat()
+
+        if currentBoat then
+            local currentCount = countBoatCrates(currentBoat)
+
+            if currentCount > beforeCount then
+                portsNotify("Погрузка подтверждена! Начинаю доставку.")
+                return true
+            end
+        end
+
+        task.wait(0.3)
+    end
+
+    return false
+end
+
+-- Шаг 3. Обход портов
+local function deliverAtPorts(runId)
+    local boat = getMyBigBoat()
+
+    if not boat then
+        portsNotify("Твой корабль не найден.")
+        return false
+    end
+
+    local beforeCount = countBoatCrates(boat)
+
+    if beforeCount <= 0 then
+        portsNotify("На корабле нет ящиков.")
+        return false
+    end
+
+    local ports = getPortsList()
+
+    if #ports == 0 then
+        portsNotify("Порты не найдены.")
+        return false
+    end
+
+    for _, islandName in ipairs(ports) do
+        if not isPortsActive(runId) then
+            return false
+        end
+
+        local map = getPortsMap()
+        local island = map and map:FindFirstChild(islandName)
+
+        local prompt = island and getPortPrompt(island)
+        local part = getPortPromptPart(prompt)
+
+        if prompt and part then
+            portsNotify("Перехожу к " .. islandName)
+
+            if not teleportToPoint(part.Position) then
+                return false
+            end
+
+            task.wait(0.7)
+
+            if not isPortsActive(runId) then
+                return false
+            end
+
+            -- Повторный поиск после телепорта
+            map = getPortsMap()
+            island = map and map:FindFirstChild(islandName)
+            prompt = island and getPortPrompt(island)
+
+            if prompt and prompt.Enabled then
+                local ok, err = pressBeanCoPrompt(prompt)
+
+                if ok then
+                    task.wait(0.8)
+
+                    local currentBoat = getMyBigBoat()
+                    local afterCount = currentBoat
+                        and countBoatCrates(currentBoat)
+                        or 0
+
+                    if afterCount < beforeCount then
+                        portsNotify("Сдача подтверждена!")
+                        return true
                     end
+                else
+                    portsNotify(
+                        "Ошибка взаимодействия: " .. tostring(err)
+                    )
                 end
             end
+        end
+    end
 
-            if found == 0 then
-                safeNotify({
-                    Title = "Порты",
-                    Content = "Не найден Deliver crates.",
-                    Duration = 3
-                })
+    portsNotify("Обошёл порты. Сдача пока не подтверждена.")
+    return false
+end
+
+-- Главный цикл
+local function runPorts(runId)
+    while isPortsActive(runId) do
+
+        -- Сначала погрузка
+        local loaded = loadCrateOnBoat(runId)
+
+        if not loaded then
+            return
+        end
+
+        -- Только после подтверждения погрузки — порты
+        while isPortsActive(runId) do
+            local boat = getMyBigBoat()
+
+            if not boat then
+                portsNotify("Корабль потерян. Повторный поиск.")
+                break
             end
 
-            task.wait(0.5)
+            local count = countBoatCrates(boat)
+
+            if count <= 0 then
+                portsNotify("Груз пуст. Жду следующий ящик.")
+                break
+            end
+
+            local delivered = deliverAtPorts(runId)
+
+            if delivered then
+                task.wait(0.5)
+
+                local currentBoat = getMyBigBoat()
+                local remaining = currentBoat
+                    and countBoatCrates(currentBoat)
+                    or 0
+
+                if remaining <= 0 then
+                    portsNotify("Ящик доставлен. Жду следующий.")
+                    break
+                end
+            else
+                task.wait(1)
+            end
         end
+
+        task.wait(0.5)
     end
 end
 
@@ -1176,6 +1481,8 @@ WorkTab:CreateToggle({
         local runId = PortsRunId
 
         if value then
+            portsNotify("Включено. Возьми ящик через Take Order.")
+
             task.spawn(function()
                 local ok, err = pcall(function()
                     runPorts(runId)
@@ -1183,20 +1490,13 @@ WorkTab:CreateToggle({
 
                 if not ok and isPortsActive(runId) then
                     PortsEnabled = false
+                    PortsRunId += 1
 
-                    safeNotify({
-                        Title = "Порты",
-                        Content = "Ошибка: " .. tostring(err),
-                        Duration = 5
-                    })
+                    portsNotify("Ошибка: " .. tostring(err))
                 end
             end)
         else
-            safeNotify({
-                Title = "Порты",
-                Content = "Автоматизация остановлена.",
-                Duration = 3
-            })
+            portsNotify("Автоматизация остановлена.")
         end
     end
 })

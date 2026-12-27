@@ -638,6 +638,12 @@ local BeanCoWorkStatus = "Остановлено"
 local BeanCoMachineLine = ""
 local BeanCoLastRepair = "Нет поломок"
 
+-- Проверяет не только переключатель, но и поколение запуска.
+-- Это не даёт старому потоку продолжить работу после выключения/повторного включения.
+local function isBeanCoRunActive(runId)
+    return BeanCoWorkEnabled and BeanCoWorkRunId == runId
+end
+
 local function setBeanCoStatus(message)
     BeanCoWorkStatus = message
     local gui = BeanCoMonitorGui
@@ -775,22 +781,24 @@ local function getBrokenConveyorNumber()
     return nil
 end
 
-local function repairBeanCoConveyor(number)
+local function repairBeanCoConveyor(number, runId)
     local target = number == 1 and BeanCoPoints.repair1 or BeanCoPoints.repair2
     BeanCoLastRepair = "Обнаружена поломка аппарата №" .. number
     setBeanCoStatus("Перехожу к сломанному аппарату №" .. number)
+    if not isBeanCoRunActive(runId) then return false end
     if not teleportToPoint(target) then
         BeanCoLastRepair = "Не удалось телепортироваться к аппарату №" .. number
         return false
     end
     task.wait(0.7)
+    if not isBeanCoRunActive(runId) then return false end
 
     for attempt = 1, 3 do
-        if not BeanCoWorkEnabled then return false end
+        if not isBeanCoRunActive(runId) then return false end
         local brokenNumber = getBrokenConveyorNumber()
         if brokenNumber ~= number then
             BeanCoLastRepair = "Аппарат №" .. number .. " уже исправен"
-            return true
+            break
         end
         local console = workspace.Map.ScriptObjects.Factory.FactoryConveyor.Console
         local prompt = console:FindFirstChild("Console" .. tostring(number))
@@ -802,12 +810,17 @@ local function repairBeanCoConveyor(number)
             return false
         end
         task.wait(0.55)
+        if not isBeanCoRunActive(runId) then return false end
     end
 
     local console = workspace.Map.ScriptObjects.Factory.FactoryConveyor.Console
     local machine = console:FindFirstChild("Console" .. tostring(number))
     local prompt = machine and machine:FindFirstChild("RepairPrompt")
     if prompt and not prompt.Enabled then
+        -- Enabled=false означает, что ремонт засчитан, но анимация ещё может идти.
+        BeanCoLastRepair = "Аппарат №" .. number .. " починен — жду окончания анимации"
+        task.wait(1)
+        if not isBeanCoRunActive(runId) then return false end
         BeanCoLastRepair = "Аппарат №" .. number .. " починен"
         return true
     end
@@ -815,35 +828,37 @@ local function repairBeanCoConveyor(number)
     return false
 end
 
-local function handleBrokenConveyors()
+local function handleBrokenConveyors(runId)
     local number = getBrokenConveyorNumber()
     if not number then return true end
-    local repaired = repairBeanCoConveyor(number)
+    local repaired = repairBeanCoConveyor(number, runId)
     if repaired then
         task.wait(0.35)
-        return true
+        return isBeanCoRunActive(runId)
     end
     task.wait(0.8)
     return false
 end
 
-local function waitWhileChecking(seconds)
+local function waitWhileChecking(seconds, runId)
     local elapsed = 0
     while elapsed < seconds do
-        if not BeanCoWorkEnabled then return false end
+        if not isBeanCoRunActive(runId) then return false end
         local number = getBrokenConveyorNumber()
         if number then
-            handleBrokenConveyors()
-            return false -- после ремонта рабочий цикл начинает заново со сбора
+            handleBrokenConveyors(runId)
+            -- После ремонта продолжаем внешний цикл, который начнётся со сбора мешков.
+            return isBeanCoRunActive(runId)
         end
         local step = math.min(0.1, seconds - elapsed)
         task.wait(step)
         elapsed += step
     end
-    return BeanCoWorkEnabled
+    return isBeanCoRunActive(runId)
 end
 
 local function runBeanCoWork(runId)
+    if not isBeanCoRunActive(runId) then return end
     makeBeanCoMonitorGui()
     setBeanCoStatus("Подготовка: начало работы / форма")
 
@@ -853,6 +868,7 @@ local function runBeanCoWork(runId)
         return
     end
     task.wait(0.65)
+    if not isBeanCoRunActive(runId) then return end
     local startPrompt = findWorkStartPrompt()
     if startPrompt then
         local ok, err = pressBeanCoPrompt(startPrompt)
@@ -861,14 +877,16 @@ local function runBeanCoWork(runId)
             return
         end
         task.wait(0.9)
+        if not isBeanCoRunActive(runId) then return end
     else
         setBeanCoStatus("Не найден промт Start\\Finish job — проверь точку начала")
         task.wait(1)
+        if not isBeanCoRunActive(runId) then return end
     end
 
-    while BeanCoWorkEnabled and BeanCoWorkRunId == runId do
+    while isBeanCoRunActive(runId) do
         if getBrokenConveyorNumber() then
-            handleBrokenConveyors()
+            handleBrokenConveyors(runId)
             -- После ремонта всегда начинаем заново с получения мешков.
         else
             setBeanCoStatus("Телепорт к ингредиентам и получение мешков")
@@ -876,6 +894,7 @@ local function runBeanCoWork(runId)
                 task.wait(0.5)
             else
                 task.wait(0.55)
+                if not isBeanCoRunActive(runId) then return end
                 local gotBags = false
                 local pickup = findBagPickupPrompt()
                 if pickup then
@@ -884,25 +903,30 @@ local function runBeanCoWork(runId)
                         gotBags = true
                         setBeanCoStatus("Нажал Get [1 Storage] — перехожу к конвейеру")
                         task.wait(0.35)
+                        if not isBeanCoRunActive(runId) then return end
                     else
                         setBeanCoStatus("Не удалось нажать Get [1 Storage]: " .. tostring(err))
                         task.wait(0.8)
+                        if not isBeanCoRunActive(runId) then return end
                     end
                 else
                     setBeanCoStatus("Не найден промт Get [1 Storage]")
                     task.wait(0.8)
+                    if not isBeanCoRunActive(runId) then return end
                 end
 
-                if gotBags and BeanCoWorkEnabled and not getBrokenConveyorNumber() then
+                if gotBags and isBeanCoRunActive(runId) and not getBrokenConveyorNumber() then
                     task.wait(0.25)
+                    if not isBeanCoRunActive(runId) then return end
                     if teleportToPoint(BeanCoPoints.deposit) then
                         task.wait(0.55)
-                        setBeanCoStatus("Нажимаю Put Ingredients до 5 раз")
-                        -- До пяти быстрых попыток: игра сама примет только доступные мешки.
-                        for attempt = 1, 5 do
-                            if not BeanCoWorkEnabled then break end
+                        if not isBeanCoRunActive(runId) then return end
+                        setBeanCoStatus("Нажимаю Put Ingredients до 7 раз")
+                        -- До семи быстрых попыток: игра сама примет только доступные мешки.
+                        for attempt = 1, 7 do
+                            if not isBeanCoRunActive(runId) then return end
                             if getBrokenConveyorNumber() then
-                                handleBrokenConveyors()
+                                handleBrokenConveyors(runId)
                                 break
                             end
                             local deposit = findBagDepositPrompt()
@@ -916,13 +940,14 @@ local function runBeanCoWork(runId)
                                 break
                             end
                             task.wait(0.12)
+                            if not isBeanCoRunActive(runId) then return end
                         end
                     end
                 end
             end
         end
         -- Небольшая пауза перед новым циклом; при поломке цикл всё равно начинается с мешков.
-        waitWhileChecking(0.35)
+        if not waitWhileChecking(0.35, runId) then return end
     end
 end
 
@@ -970,5 +995,5 @@ WorkTab:CreateToggle({
 
 WorkTab:CreateParagraph({
     Title = "Автоматический цикл",
-    Content = "Включи «Работа BeanCo»: Start\\Finish job → Get [1 Storage] → до 5 нажатий Put Ingredients → повтор. Оба аппарата контролируются каждые 0,30 сек.; при поломке скрипт переходит к сломанному аппарату, чинит его и начинает цикл заново.",
+    Content = "Включи «Работа BeanCo»: Start\\Finish job → Get [1 Storage] → до 7 нажатий Put Ingredients → повтор. Оба аппарата контролируются каждые 0,30 сек.; после ремонта ждёт 1 секунду завершения анимации и начинает цикл заново со сбора мешков.",
 })

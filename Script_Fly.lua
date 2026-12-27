@@ -27,6 +27,8 @@ local Tab = Window:CreateTab({
     icon = 93364949241311,
 })
 
+local WorkTab = Window:CreateTab({name = "Работа", icon = 6031075938})
+
 local ESPFolder = Instance.new("Folder")
 ESPFolder.Name = "_ImmieHubESP"
 ESPFolder.Parent = Camera
@@ -527,6 +529,8 @@ MovementTab:CreateDropdown({
     end,
 })
 
+local TeleportTab = Window:CreateTab({name = "Телепорт", icon = 6031075938})
+
 local DeleteTab = Window:CreateTab({
     name = "Удаление",
     icon = 6031075938,
@@ -588,10 +592,7 @@ DeleteTab:CreateButton({
     end,
 })
 
--- BeanCo tabs and points
-local TeleportTab = Window:CreateTab({name = "Телепорт", icon = 6031075938})
-local WorkTab = Window:CreateTab({name = "Работа", icon = 6031075938})
-
+-- BeanCo points
 local BeanCoPoints = {
     factory = Vector3.new(-272.5, 4.0, 159.3),
     start = Vector3.new(-254.4, 4.0, 191.6),
@@ -633,7 +634,6 @@ TeleportTab:CreateButton({
 -- BEANCO: ОДНА КНОПКА ПОЛНОЙ АВТОМАТИЗАЦИИ
 local BeanCoWorkEnabled = false
 local BeanCoWorkRunId = 0
-local BeanCoMonitorGui = nil
 local BeanCoWorkStatus = "Остановлено"
 local BeanCoMachineLine = ""
 local BeanCoLastRepair = "Нет поломок"
@@ -644,52 +644,9 @@ local function isBeanCoRunActive(runId)
     return BeanCoWorkEnabled and BeanCoWorkRunId == runId
 end
 
+-- Статус хранится внутри скрипта; экранное окно мониторинга отключено.
 local function setBeanCoStatus(message)
     BeanCoWorkStatus = message
-    local gui = BeanCoMonitorGui
-    local panel = gui and gui:FindFirstChild("Panel")
-    local label = panel and panel:FindFirstChild("Status")
-    if label then
-        label.Text = "РАБОТА BEANCO: " .. (BeanCoWorkEnabled and "ВКЛ" or "ВЫКЛ")
-            .. "\n" .. BeanCoWorkStatus .. "\n" .. BeanCoLastRepair .. BeanCoMachineLine
-    end
-end
-
-local function makeBeanCoMonitorGui()
-    local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
-    if not playerGui then return end
-    if BeanCoMonitorGui and BeanCoMonitorGui.Parent then return end
-
-    BeanCoMonitorGui = Instance.new("ScreenGui")
-    BeanCoMonitorGui.Name = "ImmieHubBeanCoStatus"
-    BeanCoMonitorGui.ResetOnSpawn = false
-    BeanCoMonitorGui.DisplayOrder = 999
-    BeanCoMonitorGui.Parent = playerGui
-
-    local frame = Instance.new("Frame")
-    frame.Name = "Panel"
-    frame.Size = UDim2.new(0, 330, 0, 112)
-    frame.Position = UDim2.new(0, 12, 0.5, 0)
-    frame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
-    frame.BackgroundTransparency = 0.1
-    frame.Parent = BeanCoMonitorGui
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 8)
-    corner.Parent = frame
-
-    local label = Instance.new("TextLabel")
-    label.Name = "Status"
-    label.Size = UDim2.new(1, -16, 1, -12)
-    label.Position = UDim2.new(0, 8, 0, 6)
-    label.BackgroundTransparency = 1
-    label.TextColor3 = Color3.fromRGB(255, 255, 255)
-    label.TextSize = 14
-    label.Font = Enum.Font.Gotham
-    label.TextWrapped = true
-    label.TextXAlignment = Enum.TextXAlignment.Left
-    label.TextYAlignment = Enum.TextYAlignment.Center
-    label.Parent = frame
-    setBeanCoStatus(BeanCoWorkStatus)
 end
 
 local function getPromptPart(prompt)
@@ -859,7 +816,6 @@ end
 
 local function runBeanCoWork(runId)
     if not isBeanCoRunActive(runId) then return end
-    makeBeanCoMonitorGui()
     setBeanCoStatus("Подготовка: начало работы / форма")
 
     -- Start\\Finish job одновременно запускает/завершает смену и переодевает персонажа.
@@ -959,8 +915,7 @@ WorkTab:CreateToggle({
         BeanCoWorkRunId += 1
         local thisRun = BeanCoWorkRunId
         if value then
-            makeBeanCoMonitorGui()
-            setBeanCoStatus("Автоматизация запущена")
+                    setBeanCoStatus("Автоматизация запущена")
             safeNotify({Title = "BeanCo", Content = "Автоматический сбор, сдача и ремонт включены.", Duration = 4})
             task.spawn(function()
                 local ok, err = pcall(function() runBeanCoWork(thisRun) end)
@@ -983,10 +938,6 @@ WorkTab:CreateToggle({
         else
             BeanCoWorkEnabled = false
             setBeanCoStatus("Автоматизация выключена")
-            if BeanCoMonitorGui then
-                BeanCoMonitorGui:Destroy()
-                BeanCoMonitorGui = nil
-            end
             safeNotify({Title = "BeanCo", Content = "Автоматизация остановлена.", Duration = 3})
         end
     end,

@@ -910,24 +910,15 @@ local function testConveyorRepair(number, targetPosition)
 
     local prompt = nil
 
-    if number == 1 then
-        prompt = findPromptByPath({
-            "Map",
-            "ScriptObjects",
-            "Factory",
-            "FactoryConveyor",
-            "Console",
-            "Console1",
-            "RepairPrompt"
-        })
-    else
-        local character = LocalPlayer.Character
-        local root = character and character:FindFirstChild("HumanoidRootPart")
-
-        if root then
-            prompt = findRepairPromptNear(root.Position, 14)
-        end
-    end
+    prompt = findPromptByPath({
+        "Map",
+        "ScriptObjects",
+        "Factory",
+        "FactoryConveyor",
+        "Console",
+        "Console" .. tostring(number),
+        "RepairPrompt"
+    })
 
     if not prompt then
         Rayfield:Notify({
@@ -969,13 +960,18 @@ local function testConveyorRepair(number, targetPosition)
     })
 end
 
--- ТЕСТ 5: МОНИТОРИНГ ДВУХ АППАРАТОВ БЕЗ ТЕЛЕПОРТАЦИИ
-WorkTab:CreateSection({name = "ТЕСТ 5 — МОНИТОРИНГ АППАРАТОВ"})
+-- ТЕСТ 5: АВТОМОНИТОРИНГ И АВТОРЕМОНТ ДВУХ АППАРАТОВ
+WorkTab:CreateSection({name = "ТЕСТ 5 — АВТОМОНИТОРИНГ И АВТОРЕМОНТ"})
 
 local detectorEnabled = false
 local detectorRunId = 0
 local detectorStatusGui = nil
 local previousConveyorStates = {}
+local autoRepairHandled = {}
+local repairQueue = {}
+local repairQueued = {}
+local repairWorkerRunning = false
+local currentRepairMessage = "Ожидание поломок"
 
 local function getConveyorRepairPrompt(number)
     return findPromptByPath({
@@ -1011,7 +1007,7 @@ local function showDetectorStatus(message)
 
         local frame = Instance.new("Frame")
         frame.Name = "Panel"
-        frame.Size = UDim2.new(0, 310, 0, 112)
+        frame.Size = UDim2.new(0, 330, 0, 138)
         frame.Position = UDim2.new(0, 12, 0.5, 0)
         frame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
         frame.BackgroundTransparency = 0.1
@@ -1045,27 +1041,126 @@ local function updateConveyorMonitor()
     local status2, state2 = getConveyorStatus(2)
 
     showDetectorStatus(
-        "МОНИТОРИНГ: " .. (detectorEnabled and "ВКЛ" or "ВЫКЛ") ..
+        "АВТОМОНИТОРИНГ: " .. (detectorEnabled and "ВКЛ" or "ВЫКЛ") ..
         "\nАппарат №1: " .. status1 ..
-        "\nАппарат №2: " .. status2
+        "\nАппарат №2: " .. status2 ..
+        "\nРемонт: " .. currentRepairMessage
     )
 
     for number = 1, 2 do
         local state = (number == 1) and state1 or state2
-        if state == true and previousConveyorStates[number] ~= true then
+
+        if state == false then
+            autoRepairHandled[number] = nil
+        elseif state == true
+            and detectorEnabled
+            and not autoRepairHandled[number]
+            and not repairQueued[number] then
+            autoRepairHandled[number] = true
+            repairQueued[number] = true
+            table.insert(repairQueue, number)
             Rayfield:Notify({
-                Title = "Поломка аппарата №" .. number,
-                Content = "RepairPrompt.Enabled стал true. Аппарат сломан!",
+                Title = "Обнаружена поломка",
+                Content = "Аппарат №" .. number .. " сломан. Добавляю его в очередь авторемонта.",
                 Duration = 5,
             })
         end
+
         previousConveyorStates[number] = state
     end
+end
+
+local function repairConveyorAutomatically(number)
+    local targetPosition = (number == 1) and BeanCoPoints.repair1 or BeanCoPoints.repair2
+    currentRepairMessage = "Чиню аппарат №" .. number
+    updateConveyorMonitor()
+
+    if not teleportToPoint(targetPosition) then
+        currentRepairMessage = "Не удалось добраться до аппарата №" .. number
+        return false, currentRepairMessage
+    end
+
+    task.wait(0.8)
+
+    local prompt = getConveyorRepairPrompt(number)
+    if not prompt then
+        currentRepairMessage = "Не найден RepairPrompt аппарата №" .. number
+        return false, currentRepairMessage
+    end
+
+    if not prompt.Enabled then
+        currentRepairMessage = "Аппарат №" .. number .. " уже исправен"
+        return true, currentRepairMessage
+    end
+
+    if typeof(fireproximityprompt) ~= "function" then
+        currentRepairMessage = "Нет fireproximityprompt для ремонта"
+        return false, currentRepairMessage
+    end
+
+    -- Две попытки максимум: не спамим взаимодействием, если игра не приняла ремонт.
+    for attempt = 1, 2 do
+        prompt = getConveyorRepairPrompt(number)
+        if not prompt then break end
+        if not prompt.Enabled then
+            currentRepairMessage = "Аппарат №" .. number .. " успешно починен"
+            return true, currentRepairMessage
+        end
+
+        local ok = pcall(function()
+            fireproximityprompt(prompt)
+        end)
+        if not ok then
+            currentRepairMessage = "Ошибка нажатия ремонта аппарата №" .. number
+            return false, currentRepairMessage
+        end
+
+        task.wait(1.0)
+    end
+
+    prompt = getConveyorRepairPrompt(number)
+    if prompt and not prompt.Enabled then
+        currentRepairMessage = "Аппарат №" .. number .. " успешно починен"
+        return true, currentRepairMessage
+    end
+
+    currentRepairMessage = "Ремонт аппарата №" .. number .. " не подтвердился"
+    return false, currentRepairMessage
+end
+
+local function startRepairQueueWorker()
+    if repairWorkerRunning then return end
+    repairWorkerRunning = true
+
+    task.spawn(function()
+        while detectorEnabled and #repairQueue > 0 do
+            local number = table.remove(repairQueue, 1)
+            local success, message = repairConveyorAutomatically(number)
+            repairQueued[number] = nil
+
+            Rayfield:Notify({
+                Title = success and "Авторемонт завершён" or "Авторемонт не удался",
+                Content = message,
+                Duration = 5,
+            })
+
+            updateConveyorMonitor()
+            task.wait(0.4)
+        end
+
+        repairWorkerRunning = false
+        if detectorEnabled and #repairQueue > 0 then
+            startRepairQueueWorker()
+        end
+    end)
 end
 
 local function stopDetector()
     detectorEnabled = false
     detectorRunId += 1
+    table.clear(repairQueue)
+    table.clear(repairQueued)
+    repairWorkerRunning = false
 
     if detectorStatusGui then
         detectorStatusGui:Destroy()
@@ -1088,7 +1183,7 @@ WorkTab:CreateButton({
 })
 
 WorkTab:CreateToggle({
-    name = "Автоопределение поломок (каждые 0.30 сек.)",
+    name = "Автомониторинг + авторемонт (0.30 сек.)",
     currentValue = false,
     callback = function(value)
         if value then
@@ -1096,29 +1191,33 @@ WorkTab:CreateToggle({
             detectorRunId += 1
             local thisRun = detectorRunId
             previousConveyorStates = {}
+            autoRepairHandled = {}
+            repairQueue = {}
+            repairQueued = {}
+            currentRepairMessage = "Ожидание поломок"
 
             updateConveyorMonitor()
+            startRepairQueueWorker()
 
             task.spawn(function()
                 while detectorEnabled and detectorRunId == thisRun do
                     task.wait(0.30)
-                    if not detectorEnabled or detectorRunId ~= thisRun then
-                        break
-                    end
+                    if not detectorEnabled or detectorRunId ~= thisRun then break end
                     updateConveyorMonitor()
+                    startRepairQueueWorker()
                 end
             end)
 
             Rayfield:Notify({
-                Title = "Автоопределение",
-                Content = "Мониторинг двух аппаратов включён. Телепортации нет.",
-                Duration = 4,
+                Title = "Автомониторинг + авторемонт",
+                Content = "Проверяю оба аппарата каждые 0,30 сек. При поломке автоматически перемещусь к панели и нажму ремонт.",
+                Duration = 5,
             })
         else
             stopDetector()
             Rayfield:Notify({
-                Title = "Автоопределение",
-                Content = "Мониторинг выключен.",
+                Title = "Автомониторинг",
+                Content = "Мониторинг и очередь авторемонта выключены.",
                 Duration = 3,
             })
         end
@@ -1129,11 +1228,7 @@ WorkTab:CreateButton({
     name = "ТЕСТ 5: разовая проверка аппарата №1",
     callback = function()
         local status = getConveyorStatus(1)
-        Rayfield:Notify({
-            Title = "Аппарат №1",
-            Content = status,
-            Duration = 5,
-        })
+        Rayfield:Notify({Title = "Аппарат №1", Content = status, Duration = 5})
     end,
 })
 
@@ -1141,11 +1236,7 @@ WorkTab:CreateButton({
     name = "ТЕСТ 5: разовая проверка аппарата №2",
     callback = function()
         local status = getConveyorStatus(2)
-        Rayfield:Notify({
-            Title = "Аппарат №2",
-            Content = status,
-            Duration = 5,
-        })
+        Rayfield:Notify({Title = "Аппарат №2", Content = status, Duration = 5})
     end,
 })
 

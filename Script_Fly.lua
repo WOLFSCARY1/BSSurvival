@@ -1072,20 +1072,41 @@ local function updateConveyorMonitor()
 end
 
 local function repairConveyorAutomatically(number)
+    -- Используем те же координаты, что и в рабочем ТЕСТЕ 4.
     local targetPosition = (number == 1) and BeanCoPoints.repair1 or BeanCoPoints.repair2
-    currentRepairMessage = "Чиню аппарат №" .. number
+    currentRepairMessage = "Готовлю телепорт к аппарату №" .. tostring(number)
     updateConveyorMonitor()
 
-    if not teleportToPoint(targetPosition) then
-        currentRepairMessage = "Не удалось добраться до аппарата №" .. number
+    -- Диагностика: если эта надпись появилась, очередь действительно дошла до ремонта.
+    Rayfield:Notify({
+        Title = "Авторемонт",
+        Content = "Поломка аппарата №" .. tostring(number) .. ". Перемещаюсь к его панели.",
+        Duration = 4,
+    })
+
+    local teleported = teleportToPoint(targetPosition)
+    if not teleported then
+        currentRepairMessage = "Телепорт к аппарату №" .. number .. " не выполнен: персонаж не найден"
         return false, currentRepairMessage
     end
 
+    currentRepairMessage = "Телепорт к аппарату №" .. number .. " выполнен — ожидаю 0,8 сек."
+    updateConveyorMonitor()
     task.wait(0.8)
 
-    local prompt = getConveyorRepairPrompt(number)
+    -- Берём Prompt тем же способом, что использует рабочая кнопка ТЕСТ 4.
+    local prompt = findPromptByPath({
+        "Map",
+        "ScriptObjects",
+        "Factory",
+        "FactoryConveyor",
+        "Console",
+        "Console" .. tostring(number),
+        "RepairPrompt"
+    })
+
     if not prompt then
-        currentRepairMessage = "Не найден RepairPrompt аппарата №" .. number
+        currentRepairMessage = "После телепорта не найден RepairPrompt аппарата №" .. number
         return false, currentRepairMessage
     end
 
@@ -1099,34 +1120,36 @@ local function repairConveyorAutomatically(number)
         return false, currentRepairMessage
     end
 
-    -- Две попытки максимум: не спамим взаимодействием, если игра не приняла ремонт.
     for attempt = 1, 2 do
-        prompt = getConveyorRepairPrompt(number)
-        if not prompt then break end
-        if not prompt.Enabled then
-            currentRepairMessage = "Аппарат №" .. number .. " успешно починен"
-            return true, currentRepairMessage
-        end
+        -- Повторно получаем именно RepairPrompt выбранного аппарата.
+        prompt = findPromptByPath({
+            "Map", "ScriptObjects", "Factory", "FactoryConveyor",
+            "Console", "Console" .. tostring(number), "RepairPrompt"
+        })
+        if not prompt or not prompt.Enabled then break end
 
-        local ok = pcall(function()
+        local ok, err = pcall(function()
             fireproximityprompt(prompt)
         end)
         if not ok then
-            currentRepairMessage = "Ошибка нажатия ремонта аппарата №" .. number
+            currentRepairMessage = "Ошибка нажатия панели №" .. number .. ": " .. tostring(err)
             return false, currentRepairMessage
         end
-
-        task.wait(1.0)
+        task.wait(1)
     end
 
-    prompt = getConveyorRepairPrompt(number)
+    prompt = findPromptByPath({
+        "Map", "ScriptObjects", "Factory", "FactoryConveyor",
+        "Console", "Console" .. tostring(number), "RepairPrompt"
+    })
+
     if prompt and not prompt.Enabled then
         autoRepairHandled[number] = nil
         currentRepairMessage = "Аппарат №" .. number .. " успешно починен"
         return true, currentRepairMessage
     end
 
-    currentRepairMessage = "Ремонт аппарата №" .. number .. " не подтвердился — проверю повторно"
+    currentRepairMessage = "До панели аппарата №" .. number .. " дошёл, но ремонт не подтвердился"
     return false, currentRepairMessage
 end
 
@@ -1138,7 +1161,7 @@ local function startRepairQueueWorker()
     task.spawn(function()
         while detectorEnabled and #repairQueue > 0 do
             local number = table.remove(repairQueue, 1)
-            currentRepairMessage = "Запускаю ремонт аппарата №" .. tostring(number)
+            currentRepairMessage = "Запускаю ремонт аппарата №" .. tostring(number) .. " — запускаю телепорт"
             updateConveyorMonitor()
 
             -- Защита от ошибок внутри авторемонта: ошибка больше не обрывает очередь молча.

@@ -630,685 +630,335 @@ TeleportTab:CreateButton({
     end,
 })
 
-WorkTab:CreateSection({name = "Рабочий цикл BeanCo"})
+-- BEANCO: ОДНА КНОПКА ПОЛНОЙ АВТОМАТИЗАЦИИ
+local BeanCoWorkEnabled = false
+local BeanCoWorkRunId = 0
+local BeanCoMonitorGui = nil
+local BeanCoWorkStatus = "Остановлено"
+local BeanCoMachineLine = ""
+local BeanCoLastRepair = "Нет поломок"
 
-local function createWorkTeleportButton(buttonName, targetPosition)
-    WorkTab:CreateButton({
-        name = buttonName,
-        callback = function()
-            if teleportToPoint(targetPosition) then
-                safeNotify({
-                    Title = "Работа BeanCo",
-                    Content = "Ты рядом с точкой взаимодействия. Нажми игровую кнопку вручную.",
-                    Duration = 3,
-                })
-            end
-        end,
-    })
+local function setBeanCoStatus(message)
+    BeanCoWorkStatus = message
+    local gui = BeanCoMonitorGui
+    local panel = gui and gui:FindFirstChild("Panel")
+    local label = panel and panel:FindFirstChild("Status")
+    if label then
+        label.Text = "РАБОТА BEANCO: " .. (BeanCoWorkEnabled and "ВКЛ" or "ВЫКЛ")
+            .. "\n" .. BeanCoWorkStatus .. "\n" .. BeanCoLastRepair .. BeanCoMachineLine
+    end
 end
 
-WorkTab:CreateButton({
-    name = "ТЕСТ: перейти и начать работу",
-    callback = function()
-        if not teleportToPoint(BeanCoPoints.start) then return end
-        task.wait(0.7)
-        local character = LocalPlayer.Character
-        local root = character and character:FindFirstChild("HumanoidRootPart")
-        if not root then return end
+local function makeBeanCoMonitorGui()
+    local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+    if not playerGui then return end
+    if BeanCoMonitorGui and BeanCoMonitorGui.Parent then return end
 
-        local nearestPrompt = nil
-        local nearestDistance = math.huge
-        for _, object in ipairs(workspace:GetDescendants()) do
-            if object:IsA("ProximityPrompt") and object.Enabled then
-                local parent = object.Parent
-                local promptText = string.lower(
-                    tostring(object.ActionText) .. " " ..
-                    tostring(object.ObjectText) .. " " ..
-                    tostring(object.Name)
-                )
-                if string.find(promptText, "начать", 1, true)
-                    or string.find(promptText, "фабрик", 1, true)
-                    or string.find(promptText, "start", 1, true) then
-                    local part = parent
-                    if part and not part:IsA("BasePart") then
-                        part = part:FindFirstAncestorWhichIsA("BasePart")
-                    end
-                    if part then
-                        local distance = (root.Position - part.Position).Magnitude
-                        if distance <= 18 and distance < nearestDistance then
-                            nearestDistance = distance
-                            nearestPrompt = object
-                        end
-                    end
-                end
-            end
-        end
+    BeanCoMonitorGui = Instance.new("ScreenGui")
+    BeanCoMonitorGui.Name = "ImmieHubBeanCoStatus"
+    BeanCoMonitorGui.ResetOnSpawn = false
+    BeanCoMonitorGui.DisplayOrder = 999
+    BeanCoMonitorGui.Parent = playerGui
 
-        if nearestPrompt and typeof(fireproximityprompt) == "function" then
-            local ok = pcall(function() fireproximityprompt(nearestPrompt) end)
-            safeNotify({
-                Title = "Тест BeanCo",
-                Content = ok and "Команда взаимодействия отправлена. Проверь, началась ли работа."
-                    or "Не удалось активировать взаимодействие. Нажми игровую кнопку вручную.",
-                Duration = 4,
-            })
-        else
-            safeNotify({
-                Title = "Тест BeanCo",
-                Content = "Подходящий ProximityPrompt не найден. Возможно, игра использует собственную кнопку взаимодействия. Нажми её вручную.",
-                Duration = 5,
-            })
-        end
-    end,
-})
+    local frame = Instance.new("Frame")
+    frame.Name = "Panel"
+    frame.Size = UDim2.new(0, 330, 0, 112)
+    frame.Position = UDim2.new(0, 12, 0.5, 0)
+    frame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+    frame.BackgroundTransparency = 0.1
+    frame.Parent = BeanCoMonitorGui
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 8)
+    corner.Parent = frame
 
--- TEST 2: start the shift, then collect the available bags.
-local function activateNearbyPrompt(position, keywords, maxDistance)
-    if not teleportToPoint(position) then
-        return false, "Персонаж не найден"
+    local label = Instance.new("TextLabel")
+    label.Name = "Status"
+    label.Size = UDim2.new(1, -16, 1, -12)
+    label.Position = UDim2.new(0, 8, 0, 6)
+    label.BackgroundTransparency = 1
+    label.TextColor3 = Color3.fromRGB(255, 255, 255)
+    label.TextSize = 14
+    label.Font = Enum.Font.Gotham
+    label.TextWrapped = true
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.TextYAlignment = Enum.TextYAlignment.Center
+    label.Parent = frame
+    setBeanCoStatus(BeanCoWorkStatus)
+end
+
+local function getPromptPart(prompt)
+    local part = prompt and prompt.Parent
+    if part and not part:IsA("BasePart") then
+        part = part:FindFirstAncestorWhichIsA("BasePart")
     end
-    task.wait(0.8)
+    return part
+end
+
+local function findBeanCoPrompt(position, maxDistance, matcher)
     local character = LocalPlayer.Character
     local root = character and character:FindFirstChild("HumanoidRootPart")
-    if not root then return false, "Персонаж не найден" end
-
-    local bestPrompt = nil
-    local bestDistance = math.huge
+    if not root then return nil end
+    local best, bestDistance = nil, math.huge
     for _, object in ipairs(workspace:GetDescendants()) do
-        if object:IsA("ProximityPrompt") and object.Enabled then
-            local promptText = string.lower(
-                tostring(object.ActionText) .. " " ..
-                tostring(object.ObjectText) .. " " ..
-                tostring(object.Name)
-            )
-            local matches = false
-            for _, keyword in ipairs(keywords) do
-                if string.find(promptText, keyword, 1, true) then
-                    matches = true
-                    break
-                end
-            end
-            if matches then
-                local part = object.Parent
-                if part and not part:IsA("BasePart") then
-                    part = part:FindFirstAncestorWhichIsA("BasePart")
-                end
-                if part then
-                    local distance = (root.Position - part.Position).Magnitude
-                    if distance <= maxDistance and distance < bestDistance then
-                        bestDistance = distance
-                        bestPrompt = object
-                    end
+        if object:IsA("ProximityPrompt") and object.Enabled and matcher(object) then
+            local part = getPromptPart(object)
+            if part then
+                local distance = (root.Position - part.Position).Magnitude
+                if distance <= maxDistance and distance < bestDistance then
+                    best, bestDistance = object, distance
                 end
             end
         end
     end
-
-    if not bestPrompt then return false, "Рядом не найдено подходящее взаимодействие" end
-    if typeof(fireproximityprompt) ~= "function" then
-        return false, "Delta не поддерживает автоматическое нажатие ProximityPrompt"
-    end
-    local ok = pcall(function() fireproximityprompt(bestPrompt) end)
-    if not ok then return false, "Не удалось нажать взаимодействие" end
-    return true, "Взаимодействие отправлено"
+    return best
 end
 
-WorkTab:CreateButton({
-    name = "ТЕСТ 2: начать работу и взять мешки",
-    callback = function()
-        local started, startMessage = activateNearbyPrompt(
-            BeanCoPoints.start,
-            {"начать", "фабрик", "start"},
-            18
-        )
-        if not started then
-            safeNotify({Title = "Тест 2 — запуск", Content = startMessage, Duration = 4})
-            return
-        end
-        task.wait(1.2)
-        local pickedUp, pickupMessage = activateNearbyPrompt(
-            BeanCoPoints.bags,
-            {"ингредиент", "мешок", "получить", "ingredient", "bag"},
-            18
-        )
-        safeNotify({
-            Title = "Тест 2 — BeanCo",
-            Content = pickedUp
-                and "Запуск выполнен, нажатие получения мешков отправлено. Проверь, появились ли мешки в руках."
-                or ("Работа запущена, но мешки не получены: " .. pickupMessage),
-            Duration = 6,
-        })
-    end,
-})
+local function findWorkStartPrompt()
+    return findBeanCoPrompt(BeanCoPoints.start, 20, function(prompt)
+        local action = string.lower(tostring(prompt.ActionText or ""))
+        local object = string.lower(tostring(prompt.ObjectText or ""))
+        return string.find(action, "начать", 1, true) ~= nil
+            and string.find(action, "работ", 1, true) ~= nil
+            and (object == "" or string.find(object, "фабрик", 1, true) ~= nil)
+    end)
+end
 
--- ТЕСТ 3: сдача мешков BeanCo
-WorkTab:CreateSection({name = "ТЕСТ 3 — СДАЧА МЕШКОВ"})
-WorkTab:CreateButton({
-    name = "ТЕСТ 3: сдать мешки",
-    callback = function()
-        if not teleportToPoint(BeanCoPoints.deposit) then return end
-        task.wait(0.8)
+local function findBagPickupPrompt()
+    return findBeanCoPrompt(BeanCoPoints.bags, 22, function(prompt)
+        local action = string.lower(tostring(prompt.ActionText or ""))
+        local object = string.lower(tostring(prompt.ObjectText or ""))
+        return string.find(action, "получить", 1, true) ~= nil
+            and string.find(object, "ингредиент", 1, true) ~= nil
+    end)
+end
 
-        if typeof(fireproximityprompt) ~= "function" then
-            safeNotify({
-                Title = "Тест 3 — BeanCo",
-                Content = "Delta не поддерживает автоматическое нажатие ProximityPrompt.",
-                Duration = 5,
-            })
-            return
-        end
+local function findBagDepositPrompt()
+    return findBeanCoPrompt(BeanCoPoints.deposit, 22, function(prompt)
+        local action = string.lower(tostring(prompt.ActionText or ""))
+        local object = string.lower(tostring(prompt.ObjectText or ""))
+        return string.find(action, "добав", 1, true) ~= nil
+            and string.find(object, "фабрик", 1, true) ~= nil
+    end)
+end
 
-        -- На точке сдачи используем ближайший доступный prompt без проверки текста:
-        -- игра может показывать для получения и сдачи одинаковую кнопку.
-        local sent = 0
-        for attempt = 1, 2 do
-            local character = LocalPlayer.Character
-            local root = character and character:FindFirstChild("HumanoidRootPart")
-            if not root then break end
+local function pressBeanCoPrompt(prompt)
+    if not prompt or not prompt.Parent then return false, "Взаимодействие не найдено" end
+    if typeof(fireproximityprompt) ~= "function" then
+        return false, "Нет поддержки fireproximityprompt"
+    end
+    local ok, err = pcall(function() fireproximityprompt(prompt) end)
+    if not ok then return false, tostring(err) end
+    return true
+end
 
-            local nearestPrompt = nil
-            local nearestDistance = math.huge
-            for _, object in ipairs(workspace:GetDescendants()) do
-                if object:IsA("ProximityPrompt") and object.Enabled then
-                    local part = object.Parent
-                    if part and not part:IsA("BasePart") then
-                        part = part:FindFirstAncestorWhichIsA("BasePart")
-                    end
-                    if part then
-                        local distance = (root.Position - part.Position).Magnitude
-                        local allowedDistance = math.min(18, object.MaxActivationDistance + 2)
-                        if distance <= allowedDistance and distance < nearestDistance then
-                            nearestDistance = distance
-                            nearestPrompt = object
-                        end
-                    end
-                end
-            end
-
-            if not nearestPrompt then
-                safeNotify({
-                    Title = "Тест 3 — BeanCo",
-                    Content = "Рядом с точкой сдачи не найдено доступное взаимодействие.",
-                    Duration = 5,
-                })
-                break
-            end
-
-            local ok = pcall(function()
-                fireproximityprompt(nearestPrompt)
-            end)
-            if not ok then
-                safeNotify({Title = "Тест 3 — BeanCo", Content = "Не удалось отправить нажатие.", Duration = 5})
-                break
-            end
-            sent += 1
-            task.wait(0.7)
-        end
-
-        safeNotify({
-            Title = "Тест 3 — BeanCo",
-            Content = "Отправлено нажатий: " .. sent .. " из 2. Проверь, принял ли конвейер мешки.",
-            Duration = 5,
-        })
-    end,
-})
-
--- ТЕСТ 4: РЕМОНТ КОНВЕЙЕРОВ
-WorkTab:CreateSection({name = "ТЕСТ 4 — РЕМОНТ КОНВЕЙЕРОВ"})
-
-local function findPromptByPath(path)
-    local current = workspace
-
-    for _, name in ipairs(path) do
-        current = current:FindFirstChild(name)
-        if not current then
-            return nil
+local function getBrokenConveyorNumber()
+    for number = 1, 2 do
+        local console = workspace:FindFirstChild("Map")
+        console = console and console:FindFirstChild("ScriptObjects")
+        console = console and console:FindFirstChild("Factory")
+        console = console and console:FindFirstChild("FactoryConveyor")
+        console = console and console:FindFirstChild("Console")
+        console = console and console:FindFirstChild("Console" .. tostring(number))
+        local prompt = console and console:FindFirstChild("RepairPrompt")
+        if prompt and prompt:IsA("ProximityPrompt") and prompt.Enabled then
+            return number, prompt
         end
     end
-
-    if current:IsA("ProximityPrompt") then
-        return current
-    end
-
     return nil
 end
 
-local function findRepairPromptNear(position, maxDistance)
-    local bestPrompt = nil
-    local bestDistance = math.huge
+local function repairBeanCoConveyor(number)
+    local target = number == 1 and BeanCoPoints.repair1 or BeanCoPoints.repair2
+    BeanCoLastRepair = "Обнаружена поломка аппарата №" .. number
+    setBeanCoStatus("Перехожу к сломанному аппарату №" .. number)
+    if not teleportToPoint(target) then
+        BeanCoLastRepair = "Не удалось телепортироваться к аппарату №" .. number
+        return false
+    end
+    task.wait(0.7)
 
-    for _, object in ipairs(workspace:GetDescendants()) do
-        if object:IsA("ProximityPrompt") and object.Enabled then
-            local action = string.lower(tostring(object:GetAttribute("Action") or ""))
-            local actionText = string.lower(tostring(object.ActionText))
-            local objectText = string.lower(tostring(object.ObjectText))
+    for attempt = 1, 3 do
+        if not BeanCoWorkEnabled then return false end
+        local brokenNumber = getBrokenConveyorNumber()
+        if brokenNumber ~= number then
+            BeanCoLastRepair = "Аппарат №" .. number .. " уже исправен"
+            return true
+        end
+        local console = workspace.Map.ScriptObjects.Factory.FactoryConveyor.Console
+        local prompt = console:FindFirstChild("Console" .. tostring(number))
+        prompt = prompt and prompt:FindFirstChild("RepairPrompt")
+        if not prompt or not prompt.Enabled then break end
+        local ok, err = pressBeanCoPrompt(prompt)
+        if not ok then
+            BeanCoLastRepair = "Ошибка ремонта №" .. number .. ": " .. tostring(err)
+            return false
+        end
+        task.wait(0.55)
+    end
 
-            local isRepair =
-                action == "conveyorfix"
-                or string.find(actionText, "control", 1, true)
-                or string.find(objectText, "fix", 1, true)
+    local console = workspace.Map.ScriptObjects.Factory.FactoryConveyor.Console
+    local machine = console:FindFirstChild("Console" .. tostring(number))
+    local prompt = machine and machine:FindFirstChild("RepairPrompt")
+    if prompt and not prompt.Enabled then
+        BeanCoLastRepair = "Аппарат №" .. number .. " починен"
+        return true
+    end
+    BeanCoLastRepair = "Ремонт аппарата №" .. number .. " пока не подтверждён"
+    return false
+end
 
-            if isRepair then
-                local part = object.Parent
+local function handleBrokenConveyors()
+    local number = getBrokenConveyorNumber()
+    if not number then return true end
+    local repaired = repairBeanCoConveyor(number)
+    if repaired then
+        task.wait(0.35)
+        return true
+    end
+    task.wait(0.8)
+    return false
+end
 
-                if part and not part:IsA("BasePart") then
-                    part = part:FindFirstAncestorWhichIsA("BasePart")
+local function waitWhileChecking(seconds)
+    local elapsed = 0
+    while elapsed < seconds do
+        if not BeanCoWorkEnabled then return false end
+        local number = getBrokenConveyorNumber()
+        if number then
+            handleBrokenConveyors()
+            return false -- после ремонта рабочий цикл начинает заново со сбора
+        end
+        local step = math.min(0.1, seconds - elapsed)
+        task.wait(step)
+        elapsed += step
+    end
+    return BeanCoWorkEnabled
+end
+
+local function runBeanCoWork(runId)
+    makeBeanCoMonitorGui()
+    setBeanCoStatus("Подготовка: начало работы / форма")
+
+    -- «Начать работу» одновременно запускает смену и переодевает персонажа.
+    if not teleportToPoint(BeanCoPoints.start) then
+        setBeanCoStatus("Персонаж не найден — ожидание")
+        return
+    end
+    task.wait(0.65)
+    local startPrompt = findWorkStartPrompt()
+    if startPrompt then
+        local ok, err = pressBeanCoPrompt(startPrompt)
+        if not ok then
+            setBeanCoStatus("Не удалось начать работу: " .. tostring(err))
+            return
+        end
+        task.wait(0.9)
+    else
+        -- Если доступно только «Завершить работу», персонаж уже в форме/на смене.
+        setBeanCoStatus("Работа уже начата — продолжаю цикл")
+        task.wait(0.3)
+    end
+
+    while BeanCoWorkEnabled and BeanCoWorkRunId == runId do
+        if getBrokenConveyorNumber() then
+            handleBrokenConveyors()
+            -- После ремонта всегда начинаем заново с получения мешков.
+        else
+            setBeanCoStatus("Телепорт к ингредиентам и получение мешков")
+            if not teleportToPoint(BeanCoPoints.bags) then
+                task.wait(0.5)
+            else
+                task.wait(0.55)
+                local pickup = findBagPickupPrompt()
+                if pickup then
+                    local ok, err = pressBeanCoPrompt(pickup)
+                    if ok then
+                        setBeanCoStatus("Получены мешки — перехожу к конвейеру")
+                    else
+                        setBeanCoStatus("Не удалось взять мешки: " .. tostring(err))
+                        task.wait(0.7)
+                    end
+                else
+                    setBeanCoStatus("Не найдено «Получить — Ингредиенты»")
+                    task.wait(0.8)
                 end
 
-                if part then
-                    local distance = (position - part.Position).Magnitude
-
-                    if distance <= maxDistance and distance < bestDistance then
-                        bestDistance = distance
-                        bestPrompt = object
+                if BeanCoWorkEnabled and not getBrokenConveyorNumber() then
+                    task.wait(0.25)
+                    if teleportToPoint(BeanCoPoints.deposit) then
+                        task.wait(0.55)
+                        setBeanCoStatus("Сдаю мешки по одному — до 5 быстрых нажатий")
+                        -- До пяти быстрых попыток: игра сама примет только доступные мешки.
+                        for attempt = 1, 5 do
+                            if not BeanCoWorkEnabled then break end
+                            if getBrokenConveyorNumber() then
+                                handleBrokenConveyors()
+                                break
+                            end
+                            local deposit = findBagDepositPrompt()
+                            if not deposit then
+                                setBeanCoStatus("Не найдено «Добавьте — Фабрика»")
+                                break
+                            end
+                            local ok, err = pressBeanCoPrompt(deposit)
+                            if not ok then
+                                setBeanCoStatus("Ошибка сдачи: " .. tostring(err))
+                                break
+                            end
+                            task.wait(0.12)
+                        end
                     end
                 end
             end
         end
-    end
-
-    return bestPrompt, bestDistance
-end
-
-local function testConveyorRepair(number, targetPosition)
-    if not teleportToPoint(targetPosition) then
-        return
-    end
-
-    task.wait(0.8)
-
-    local prompt = nil
-
-    prompt = findPromptByPath({
-        "Map",
-        "ScriptObjects",
-        "Factory",
-        "FactoryConveyor",
-        "Console",
-        "Console" .. tostring(number),
-        "RepairPrompt"
-    })
-
-    if not prompt then
-        safeNotify({
-            Title = "Тест 4 — аппарат №" .. number,
-            Content = "Ремонтный ProximityPrompt не найден. Ничего не нажималось.",
-            Duration = 5,
-        })
-        return
-    end
-
-    if not prompt.Enabled then
-        safeNotify({
-            Title = "Тест 4 — аппарат №" .. number,
-            Content = "Ремонтное взаимодействие найдено, но оно отключено.",
-            Duration = 5,
-        })
-        return
-    end
-
-    if typeof(fireproximityprompt) ~= "function" then
-        safeNotify({
-            Title = "Тест 4",
-            Content = "Delta не поддерживает автоматическое нажатие ProximityPrompt.",
-            Duration = 5,
-        })
-        return
-    end
-
-    local ok = pcall(function()
-        fireproximityprompt(prompt)
-    end)
-
-    safeNotify({
-        Title = "Тест 4 — аппарат №" .. number,
-        Content = ok
-            and "Одно нажатие ремонта отправлено. Проверь, починился ли аппарат."
-            or "Не удалось активировать ремонт.",
-        Duration = 5,
-    })
-end
-
--- ТЕСТ 5: АВТОМОНИТОРИНГ И АВТОРЕМОНТ ДВУХ АППАРАТОВ
-WorkTab:CreateSection({name = "ТЕСТ 5 — АВТОМОНИТОРИНГ И АВТОРЕМОНТ"})
-
-local detectorEnabled = false
-local detectorRunId = 0
-local detectorStatusGui = nil
-local previousConveyorStates = {}
-local autoRepairHandled = {}
-local repairInProgress = {}
-local activeRepairNumber = nil
-local currentRepairMessage = "Ожидание поломок"
-local repairConveyorAutomatically -- объявление заранее для вызова из мониторинга
-
-local function getConveyorRepairPrompt(number)
-    return findPromptByPath({
-        "Map", "ScriptObjects", "Factory", "FactoryConveyor",
-        "Console", "Console" .. tostring(number), "RepairPrompt"
-    })
-end
-
-local function getConveyorStatus(number)
-    local prompt = getConveyorRepairPrompt(number)
-
-    if not prompt then
-        return "НЕ НАЙДЕН — RepairPrompt отсутствует по известному пути.", nil
-    end
-
-    if prompt.Enabled then
-        return "СЛОМАН — RepairPrompt.Enabled = true.", true
-    end
-
-    return "ИСПРАВЕН — RepairPrompt.Enabled = false.", false
-end
-
-local function showDetectorStatus(message)
-    local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
-    if not playerGui then return end
-
-    if not detectorStatusGui or not detectorStatusGui.Parent then
-        detectorStatusGui = Instance.new("ScreenGui")
-        detectorStatusGui.Name = "ImmieDetectorStatus"
-        detectorStatusGui.ResetOnSpawn = false
-        detectorStatusGui.DisplayOrder = 999
-        detectorStatusGui.Parent = playerGui
-
-        local frame = Instance.new("Frame")
-        frame.Name = "Panel"
-        frame.Size = UDim2.new(0, 330, 0, 138)
-        frame.Position = UDim2.new(0, 12, 0.5, 0)
-        frame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
-        frame.BackgroundTransparency = 0.1
-        frame.Parent = detectorStatusGui
-
-        local corner = Instance.new("UICorner")
-        corner.CornerRadius = UDim.new(0, 8)
-        corner.Parent = frame
-
-        local label = Instance.new("TextLabel")
-        label.Name = "Status"
-        label.Size = UDim2.new(1, -16, 1, -12)
-        label.Position = UDim2.new(0, 8, 0, 6)
-        label.BackgroundTransparency = 1
-        label.TextColor3 = Color3.fromRGB(255, 255, 255)
-        label.TextSize = 14
-        label.Font = Enum.Font.Gotham
-        label.TextWrapped = true
-        label.TextXAlignment = Enum.TextXAlignment.Left
-        label.TextYAlignment = Enum.TextYAlignment.Center
-        label.Parent = frame
-    end
-
-    local panel = detectorStatusGui:FindFirstChild("Panel")
-    local label = panel and panel:FindFirstChild("Status")
-    if label then label.Text = message end
-end
-
-local function updateConveyorMonitor()
-    -- Оба аппарата проверяются независимо при каждом проходе мониторинга.
-    local status1, state1 = getConveyorStatus(1)
-    local status2, state2 = getConveyorStatus(2)
-
-    showDetectorStatus(
-        "АВТОМОНИТОРИНГ: " .. (detectorEnabled and "ВКЛ" or "ВЫКЛ") ..
-        "\nАппарат №1: " .. status1 ..
-        "\nАппарат №2: " .. status2 ..
-        "\nРемонт: " .. currentRepairMessage
-    )
-
-    -- Сбрасываем отметку только у реально исправного аппарата.
-    if state1 == false then autoRepairHandled[1] = nil end
-    if state2 == false then autoRepairHandled[2] = nil end
-
-    -- Только один ремонтный запуск. Номер выбирается по фактическому
-    -- Enabled нужного RepairPrompt, а не по предыдущему состоянию/порядку вызовов.
-    if detectorEnabled and activeRepairNumber == nil then
-        local selectedNumber = nil
-        if state1 == true and not autoRepairHandled[1] then
-            selectedNumber = 1
-        elseif state2 == true and not autoRepairHandled[2] then
-            selectedNumber = 2
-        end
-
-        if selectedNumber then
-            local number = selectedNumber
-            activeRepairNumber = number
-            autoRepairHandled[number] = true
-            repairInProgress[number] = true
-            currentRepairMessage = "Обнаружена поломка аппарата №" .. number .. " — ремонтирую именно его"
-            task.spawn(function()
-                local ok, success, message = pcall(function()
-                    return repairConveyorAutomatically(number)
-                end)
-                if not ok then
-                    local runtimeError = tostring(success)
-                    success = false
-                    message = "Ошибка авторемонта аппарата №" .. number .. ": " .. runtimeError
-                end
-                if type(message) ~= "string" then
-                    message = success and "Ремонт завершён" or "Не удалось выполнить ремонт аппарата №" .. number
-                end
-                repairInProgress[number] = nil
-                activeRepairNumber = nil
-                if not success then autoRepairHandled[number] = nil end
-                currentRepairMessage = message
-                updateConveyorMonitor()
-            end)
-        end
-    end
-
-    previousConveyorStates[1] = state1
-    previousConveyorStates[2] = state2
-end
-
-repairConveyorAutomatically = function(number)
-    -- Перед телепортом ещё раз проверяем именно выбранный аппарат.
-    -- Если он уже исправен, не перемещаемся к нему и не подменяем номер.
-    local selectedPrompt = getConveyorRepairPrompt(number)
-    if not selectedPrompt or not selectedPrompt.Enabled then
-        currentRepairMessage = "Аппарат №" .. tostring(number) .. " уже исправен — телепорт отменён"
-        return true, currentRepairMessage
-    end
-
-    -- Используем те же координаты, что и в рабочем ТЕСТЕ 4.
-    local targetPosition = (number == 1) and BeanCoPoints.repair1 or BeanCoPoints.repair2
-    currentRepairMessage = "Готовлю телепорт к аппарату №" .. tostring(number)
-    updateConveyorMonitor()
-
-    -- Диагностика: если эта надпись появилась, очередь действительно дошла до ремонта.
-    safeNotify({
-        Title = "Авторемонт",
-        Content = "Поломка аппарата №" .. tostring(number) .. ". Перемещаюсь к его панели.",
-        Duration = 4,
-    })
-
-    local teleported = teleportToPoint(targetPosition)
-    if not teleported then
-        currentRepairMessage = "Телепорт к аппарату №" .. number .. " не выполнен: персонаж не найден"
-        return false, currentRepairMessage
-    end
-
-    currentRepairMessage = "Телепорт к аппарату №" .. number .. " выполнен — ожидаю 0,8 сек."
-    updateConveyorMonitor()
-    task.wait(0.8)
-
-    -- Берём Prompt тем же способом, что использует рабочая кнопка ТЕСТ 4.
-    local prompt = findPromptByPath({
-        "Map",
-        "ScriptObjects",
-        "Factory",
-        "FactoryConveyor",
-        "Console",
-        "Console" .. tostring(number),
-        "RepairPrompt"
-    })
-
-    if not prompt then
-        currentRepairMessage = "После телепорта не найден RepairPrompt аппарата №" .. number
-        return false, currentRepairMessage
-    end
-
-    if not prompt.Enabled then
-        currentRepairMessage = "Аппарат №" .. number .. " уже исправен"
-        return true, currentRepairMessage
-    end
-
-    if typeof(fireproximityprompt) ~= "function" then
-        currentRepairMessage = "Нет fireproximityprompt для ремонта"
-        return false, currentRepairMessage
-    end
-
-    for attempt = 1, 2 do
-        -- Повторно получаем именно RepairPrompt выбранного аппарата.
-        prompt = findPromptByPath({
-            "Map", "ScriptObjects", "Factory", "FactoryConveyor",
-            "Console", "Console" .. tostring(number), "RepairPrompt"
-        })
-        if not prompt or not prompt.Enabled then break end
-
-        local ok, err = pcall(function()
-            fireproximityprompt(prompt)
-        end)
-        if not ok then
-            currentRepairMessage = "Ошибка нажатия панели №" .. number .. ": " .. tostring(err)
-            return false, currentRepairMessage
-        end
-        task.wait(1)
-    end
-
-    prompt = findPromptByPath({
-        "Map", "ScriptObjects", "Factory", "FactoryConveyor",
-        "Console", "Console" .. tostring(number), "RepairPrompt"
-    })
-
-    if prompt and not prompt.Enabled then
-        autoRepairHandled[number] = nil
-        currentRepairMessage = "Аппарат №" .. number .. " успешно починен"
-        return true, currentRepairMessage
-    end
-
-    currentRepairMessage = "До панели аппарата №" .. number .. " дошёл, но ремонт не подтвердился"
-    return false, currentRepairMessage
-end
-
-
-local function stopDetector()
-    detectorEnabled = false
-    detectorRunId += 1
-    table.clear(repairInProgress)
-    activeRepairNumber = nil
-
-    if detectorStatusGui then
-        detectorStatusGui:Destroy()
-        detectorStatusGui = nil
+        -- Небольшая пауза перед новым циклом; при поломке цикл всё равно начинается с мешков.
+        waitWhileChecking(0.35)
     end
 end
 
-WorkTab:CreateButton({
-    name = "Проверить оба аппарата сейчас",
-    callback = function()
-        local status1 = getConveyorStatus(1)
-        local status2 = getConveyorStatus(2)
-        showDetectorStatus("РАЗОВАЯ ПРОВЕРКА\nАппарат №1: " .. status1 .. "\nАппарат №2: " .. status2)
-        safeNotify({
-            Title = "Проверка аппаратов",
-            Content = "Оба RepairPrompt проверены без телепортации.",
-            Duration = 4,
-        })
-    end,
-})
-
+WorkTab:CreateSection({name = "Полная автоматизация BeanCo"})
 WorkTab:CreateToggle({
-    name = "Автомониторинг + авторемонт (0.30 сек.)",
+    name = "Работа BeanCo",
     currentValue = false,
     callback = function(value)
+        BeanCoWorkEnabled = value
+        BeanCoWorkRunId += 1
+        local thisRun = BeanCoWorkRunId
         if value then
-            detectorEnabled = true
-            detectorRunId += 1
-            local thisRun = detectorRunId
-            previousConveyorStates = {}
-            autoRepairHandled = {}
-            repairInProgress = {}
-            activeRepairNumber = nil
-            currentRepairMessage = "Ожидание поломок"
-
-            -- Мгновенно обновляем панель при смене Enabled, не только по таймеру.
-            for number = 1, 2 do
-                local watchedPrompt = getConveyorRepairPrompt(number)
-                if watchedPrompt then
-                    watchedPrompt:GetPropertyChangedSignal("Enabled"):Connect(function()
-                        if detectorEnabled then
-                            updateConveyorMonitor()
-                        end
-                    end)
-                end
-            end
-
-            updateConveyorMonitor()
-
+            makeBeanCoMonitorGui()
+            setBeanCoStatus("Автоматизация запущена")
+            safeNotify({Title = "Работа BeanCo", Content = "Автоматический сбор, сдача и ремонт включены.", Duration = 4})
             task.spawn(function()
-                while detectorEnabled and detectorRunId == thisRun do
-                    task.wait(0.30)
-                    if not detectorEnabled or detectorRunId ~= thisRun then break end
-                    updateConveyorMonitor()
-                        end
+                local ok, err = pcall(function() runBeanCoWork(thisRun) end)
+                if not ok then
+                    setBeanCoStatus("Ошибка: " .. tostring(err))
+                    safeNotify({Title = "Работа BeanCo", Content = tostring(err), Duration = 6})
+                end
             end)
-
-            safeNotify({
-                Title = "Автомониторинг + авторемонт",
-                Content = "Независимо проверяю аппараты №1 и №2 каждые 0,30 сек. При поломке сразу чиню именно сломанный аппарат — без очереди.",
-                Duration = 5,
-            })
+            -- Мониторинг обоих RepairPrompt независимо от текущего этапа.
+            task.spawn(function()
+                while BeanCoWorkEnabled and BeanCoWorkRunId == thisRun do
+                    local broken = getBrokenConveyorNumber()
+                    local s1 = broken == 1 and "СЛОМАН" or "исправен"
+                    local s2 = broken == 2 and "СЛОМАН" or "исправен"
+                    BeanCoMachineLine = "\nАппарат №1: " .. s1 .. " | №2: " .. s2
+                    setBeanCoStatus(BeanCoWorkStatus)
+                    task.wait(0.30)
+                end
+            end)
         else
-            stopDetector()
-            safeNotify({
-                Title = "Автомониторинг",
-                Content = "Мониторинг и авторемонт выключены.",
-                Duration = 3,
-            })
+            BeanCoWorkEnabled = false
+            setBeanCoStatus("Автоматизация выключена")
+            if BeanCoMonitorGui then
+                BeanCoMonitorGui:Destroy()
+                BeanCoMonitorGui = nil
+            end
+            safeNotify({Title = "Работа BeanCo", Content = "Автоматизация остановлена.", Duration = 3})
         end
     end,
 })
 
-WorkTab:CreateButton({
-    name = "ТЕСТ 5: разовая проверка аппарата №1",
-    callback = function()
-        local status = getConveyorStatus(1)
-        safeNotify({Title = "Аппарат №1", Content = status, Duration = 5})
-    end,
-})
-
-WorkTab:CreateButton({
-    name = "ТЕСТ 5: разовая проверка аппарата №2",
-    callback = function()
-        local status = getConveyorStatus(2)
-        safeNotify({Title = "Аппарат №2", Content = status, Duration = 5})
-    end,
-})
-
-WorkTab:CreateButton({
-    name = "ТЕСТ 4: ремонт аппарата №1",
-    callback = function()
-        testConveyorRepair(1, BeanCoPoints.repair1)
-    end,
-})
-
-WorkTab:CreateButton({
-    name = "ТЕСТ 4: ремонт аппарата №2",
-    callback = function()
-        testConveyorRepair(2, BeanCoPoints.repair2)
-    end,
-})
-
-createWorkTeleportButton("Перейти к началу / завершению работы", BeanCoPoints.start)
-createWorkTeleportButton("Перейти к получению мешков", BeanCoPoints.bags)
-createWorkTeleportButton("Перейти к сдаче мешков", BeanCoPoints.deposit)
-createWorkTeleportButton("Перейти к панели конвейера №1", BeanCoPoints.repair1)
-createWorkTeleportButton("Перейти к панели конвейера №2", BeanCoPoints.repair2)
-
-WorkTab:CreateSection({name = "Порядок работы"})
 WorkTab:CreateParagraph({
-    Title = "BeanCo",
-    Content = "1. Начни работу и получи мешки.  2. Сдай мешки по одному.  3. Нажми Test 5 для проверки поломок.  4. Если аппарат отмечен как сломанный, используй соответствующую кнопку Test 4 для ремонта.",
+    Title = "Автоматический цикл",
+    Content = "Включи «Работа BeanCo»: начало работы/форма → получить мешки → до 5 быстрых сдач по одному → повтор. Оба аппарата контролируются каждые 0,30 сек.; при поломке скрипт переходит к конкретному сломанному аппарату, чинит его и начинает цикл заново со сбора.",
 })

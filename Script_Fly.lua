@@ -556,40 +556,83 @@ LocalPlayer.CharacterAdded:Connect(function(character)
     humanoid.JumpHeight = currentJumpHeight
 end)
 
--- Отдельная скорость плавания: применяется только в состоянии Swimming
-local currentSwimSpeed = 16
+local TeleportTab = Window:CreateTab({name = "Телепорт", icon = 6031075938})
 
-MovementTab:CreateSlider({
-    name = "Скорость плавания",
-    range = {16, 200},
-    increment = 1,
-    suffix = " ед.",
-    currentValue = currentSwimSpeed,
-    callback = function(value)
-        currentSwimSpeed = value
-        local character = LocalPlayer.Character
-        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-        if humanoid and humanoid:GetState() == Enum.HumanoidStateType.Swimming then
-            humanoid.WalkSpeed = value
+-- ТЕЛЕПОРТ НА СВОЙ КОРАБЛЬ — ЗА РУЛЬ
+
+local function findMyBigBoat()
+    local boatsFolder = workspace:FindFirstChild("Boats")
+    if not boatsFolder then
+        return nil
+    end
+
+    for _, boat in ipairs(boatsFolder:GetChildren()) do
+        if boat.Name == "BigBoat"
+            and tonumber(boat:GetAttribute("OwnerUserId")) == LocalPlayer.UserId then
+            return boat
         end
-    end,
+    end
+
+    return nil
+end
+
+TeleportTab:CreateSection({
+    name = "Мой корабль"
 })
 
-RunService.Heartbeat:Connect(function()
-    local character = LocalPlayer.Character
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    if not humanoid then return end
+TeleportTab:CreateButton({
+    name = "НА КОРАБЛЬ",
+    callback = function()
+        local boat = findMyBigBoat()
 
-    if humanoid:GetState() == Enum.HumanoidStateType.Swimming then
-        if humanoid.WalkSpeed ~= currentSwimSpeed then
-            humanoid.WalkSpeed = currentSwimSpeed
+        if not boat then
+            safeNotify({
+                Title = "Телепорт",
+                Content = "Твой корабль BigBoat не найден.",
+                Duration = 4,
+            })
+            return
         end
-    elseif humanoid.WalkSpeed ~= currentWalkSpeed then
-        humanoid.WalkSpeed = currentWalkSpeed
-    end
-end)
 
-local TeleportTab = Window:CreateTab({name = "Телепорт", icon = 6031075938})
+        local vehicleSeat = boat:FindFirstChildWhichIsA("VehicleSeat", true)
+
+        if not vehicleSeat then
+            safeNotify({
+                Title = "Телепорт",
+                Content = "Водительское сиденье не найдено.",
+                Duration = 4,
+            })
+            return
+        end
+
+        local character = LocalPlayer.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+
+        if not humanoid or not root then
+            safeNotify({
+                Title = "Телепорт",
+                Content = "Персонаж не найден.",
+                Duration = 4,
+            })
+            return
+        end
+
+        root.CFrame = vehicleSeat.CFrame * CFrame.new(0, 3, 0)
+
+        task.wait(0.25)
+
+        pcall(function()
+            vehicleSeat:Sit(humanoid)
+        end)
+
+        safeNotify({
+            Title = "Телепорт",
+            Content = "Перемещение к водительскому месту.",
+            Duration = 3,
+        })
+    end,
+})
 
 local DeleteTab = Window:CreateTab({
     name = "Удаление",

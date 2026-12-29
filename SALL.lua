@@ -2380,14 +2380,32 @@ local function applyFPSBoost(level)
                 lighting.Technology = Enum.Technology.Compatibility
             end)
 
-        else -- Макс (очень жёстко)
+            -- Упрощаем меши и частицы (средний уровень)
+            task.spawn(function()
+                local count = 0
+                for _, obj in ipairs(Workspace:GetDescendants()) do
+                    if count > 800 then break end
+                    if obj:IsA("MeshPart") then
+                        pcall(function()
+                            obj.RenderFidelity = Enum.RenderFidelity.Performance
+                        end)
+                        count = count + 1
+                    elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") then
+                        pcall(function() obj.Enabled = false end)
+                        count = count + 1
+                    end
+                end
+            end)
+
+        else -- Макс (очень жёстко под слабые телефоны)
             settings().Rendering.QualityLevel = 1
             lighting.Brightness = 1
-            lighting.Ambient = Color3.fromRGB(80, 80, 80)
-            lighting.OutdoorAmbient = Color3.fromRGB(80, 80, 80)
+            lighting.Ambient = Color3.fromRGB(70, 70, 70)
+            lighting.OutdoorAmbient = Color3.fromRGB(70, 70, 70)
             pcall(function()
                 lighting.Technology = Enum.Technology.Compatibility
             end)
+
             pcall(function()
                 local terrain = Workspace:FindFirstChildOfClass("Terrain")
                 if terrain then
@@ -2398,9 +2416,44 @@ local function applyFPSBoost(level)
                     terrain.WaterTransparency = 1
                 end
             end)
-            -- Дополнительно пытаемся снизить нагрузку
-            pcall(function()
-                settings().Rendering.QualityLevel = 1
+
+            -- Жёстко по текстурам и мешам
+            task.spawn(function()
+                local count = 0
+                for _, obj in ipairs(Workspace:GetDescendants()) do
+                    if count > 1200 then break end
+
+                    if obj:IsA("MeshPart") then
+                        pcall(function()
+                            obj.RenderFidelity = Enum.RenderFidelity.Performance
+                            -- Убираем текстуру меша (даёт большой прирост на слабых телефонах)
+                            if obj.TextureID and obj.TextureID ~= "" then
+                                obj.TextureID = ""
+                            end
+                        end)
+                        count = count + 1
+
+                    elseif obj:IsA("SpecialMesh") then
+                        pcall(function()
+                            if obj.TextureId and obj.TextureId ~= "" then
+                                obj.TextureId = ""
+                            end
+                        end)
+                        count = count + 1
+
+                    elseif obj:IsA("Decal") or obj:IsA("Texture") then
+                        pcall(function()
+                            obj.Transparency = 1
+                        end)
+                        count = count + 1
+
+                    elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
+                        pcall(function()
+                            obj.Enabled = false
+                        end)
+                        count = count + 1
+                    end
+                end
             end)
         end
     end)
@@ -2486,7 +2539,7 @@ makeLevelButton("ЛЕГКИЙ", 1, 0)
 makeLevelButton("СРЕДНИЙ", 2, 0.34)
 makeLevelButton("МАКС", 3, 0.68)
 
-local desc = label(Content, "Нажми = включить (зелёный)\nЕщё раз = выключить (серый)\nМакс — самый жёсткий режим для слабых телефонов", UDim2.new(1,-8,0,48), UDim2.fromOffset(3,0), C.Gray)
+local desc = label(Content, "Нажми = включить (зелёный)\nЕщё раз = выключить (серый)\nМакс — убирает текстуры мешей + частицы (для слабых телефонов)", UDim2.new(1,-8,0,48), UDim2.fromOffset(3,0), C.Gray)
 desc.TextSize = 10
 desc.TextWrapped = true
 

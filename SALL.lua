@@ -21,6 +21,8 @@ local Connections = {}
 
 local TelemetryEnabled = false
 local CoordinatesEnabled = false
+local FPSBoostEnabled = false
+local FPSBoostLevel = 2
 
 local function connect(signal, fn)
 local c = signal:Connect(fn)
@@ -102,7 +104,9 @@ local function saveSettings()
         Settings = Settings,
         PlayerSettings = PlayerSettings,
         TelemetryEnabled = TelemetryEnabled,
-        CoordinatesEnabled = CoordinatesEnabled
+        CoordinatesEnabled = CoordinatesEnabled,
+        FPSBoostEnabled = FPSBoostEnabled,
+        FPSBoostLevel = FPSBoostLevel
     }
 
     local ok, err = pcall(function()
@@ -147,6 +151,12 @@ local function loadSettings()
     end
     if type(data.CoordinatesEnabled) == "boolean" then
         CoordinatesEnabled = data.CoordinatesEnabled
+    end
+    if type(data.FPSBoostEnabled) == "boolean" then
+        FPSBoostEnabled = data.FPSBoostEnabled
+    end
+    if type(data.FPSBoostLevel) == "number" then
+        FPSBoostLevel = math.clamp(math.floor(data.FPSBoostLevel + 0.5), 1, 3)
     end
     print("[WS Save] Настройки загружены для PlaceId " .. tostring(PlaceId))
 end
@@ -2280,6 +2290,116 @@ renderWaypointList()
 end
 
 --========================================================
+-- FPS BOOST
+--========================================================
+
+local FPSBoostOriginals = nil
+
+local function captureFPSBoostOriginals()
+    if FPSBoostOriginals then return end
+    local lighting = game:GetService("Lighting")
+    FPSBoostOriginals = {
+        GlobalShadows = lighting.GlobalShadows,
+        FogEnd = lighting.FogEnd,
+        FogStart = lighting.FogStart,
+        Brightness = lighting.Brightness,
+        Ambient = lighting.Ambient,
+        OutdoorAmbient = lighting.OutdoorAmbient,
+        Technology = lighting.Technology,
+        Effects = {},
+    }
+    for _, effect in ipairs(lighting:GetChildren()) do
+        if effect:IsA("PostEffect") or effect:IsA("Atmosphere") then
+            FPSBoostOriginals.Effects[effect] = effect.Enabled
+        end
+    end
+    pcall(function()
+        FPSBoostOriginals.QualityLevel = settings().Rendering.QualityLevel
+    end)
+end
+
+local function restoreFPSBoost()
+    if not FPSBoostOriginals then return end
+    local lighting = game:GetService("Lighting")
+    local o = FPSBoostOriginals
+    pcall(function()
+        lighting.GlobalShadows = o.GlobalShadows
+        lighting.FogEnd = o.FogEnd
+        lighting.FogStart = o.FogStart
+        lighting.Brightness = o.Brightness
+        lighting.Ambient = o.Ambient
+        lighting.OutdoorAmbient = o.OutdoorAmbient
+        if o.Technology then
+            lighting.Technology = o.Technology
+        end
+        for effect, enabled in pairs(o.Effects) do
+            if effect and effect.Parent then
+                effect.Enabled = enabled
+            end
+        end
+        if o.QualityLevel ~= nil then
+            settings().Rendering.QualityLevel = o.QualityLevel
+        end
+    end)
+end
+
+local function applyFPSBoost(level)
+    if not level then return end
+    captureFPSBoostOriginals()
+    local lighting = game:GetService("Lighting")
+    pcall(function()
+        lighting.GlobalShadows = false
+        lighting.FogEnd = 9e9
+        lighting.FogStart = 0
+        for _, effect in ipairs(lighting:GetChildren()) do
+            if effect:IsA("PostEffect") then
+                effect.Enabled = false
+            elseif effect:IsA("Atmosphere") then
+                effect.Density = 0
+                effect.Haze = 0
+                effect.Glare = 0
+            end
+        end
+        if level == 1 then
+            settings().Rendering.QualityLevel = 5
+        elseif level == 2 then
+            settings().Rendering.QualityLevel = 1
+            lighting.Brightness = 1
+            lighting.Technology = Enum.Technology.Compatibility
+        else
+            settings().Rendering.QualityLevel = 1
+            lighting.Brightness = 1
+            lighting.Ambient = Color3.fromRGB(120, 120, 120)
+            lighting.OutdoorAmbient = Color3.fromRGB(120, 120, 120)
+            lighting.Technology = Enum.Technology.Compatibility
+            pcall(function()
+                local terrain = Workspace:FindFirstChildOfClass("Terrain")
+                if terrain then
+                    terrain.Decoration = false
+                    terrain.WaterWaveSize = 0
+                    terrain.WaterWaveSpeed = 0
+                    terrain.WaterReflectance = 0
+                    terrain.WaterTransparency = 1
+                end
+            end)
+        end
+    end)
+end
+
+local function setFPSBoost(state, level)
+    FPSBoostEnabled = state
+    if level then
+        FPSBoostLevel = math.clamp(math.floor(level + 0.5), 1, 3)
+    end
+    if FPSBoostEnabled then
+        applyFPSBoost(FPSBoostLevel)
+    else
+        restoreFPSBoost()
+    end
+    saveSettings()
+end
+
+--========================================================
 -- ТЕЛЕМЕТРИЯ
 --========================================================
 
@@ -2302,57 +2422,6 @@ pad.Parent=Content
 
 addSection("ТЕЛЕМЕТРИЯ",Content)  
 
--- FPS BOOST: три режима в одной строке, выбор только одного режима.
-local fpsModeFrame=Instance.new("Frame")
-fpsModeFrame.Name="FPSBoostModes"
-fpsModeFrame.Size=UDim2.new(1,-5,0,66)
-fpsModeFrame.BackgroundTransparency=1
-fpsModeFrame.BorderSizePixel=0
-fpsModeFrame.ZIndex=4
-fpsModeFrame.Parent=Content
-
-local fpsTitle=label(
-    fpsModeFrame,
-    "FPS BOOST",
-    UDim2.new(1,0,0,22),
-    UDim2.fromOffset(2,0),
-    C.Green
-)
-fpsTitle.TextSize=13
-
-local selectedFPSMode=""
-local fpsModeButtons={}
-local fpsModeNames={"Лёгкий","Средний","Макс"}
-
-local function refreshFPSModeButtons()
-    for mode,modeButton in pairs(fpsModeButtons) do
-        local selected=(mode==selectedFPSMode)
-        modeButton.BackgroundColor3=selected and C.Green or C.Panel2
-        modeButton.TextColor3=selected and C.Black or C.White
-    end
-end
-
-for i,mode in ipairs(fpsModeNames) do
-    local xScale=(i-1)/3
-    local modeButton=button(
-        fpsModeFrame,
-        mode,
-        UDim2.new(1/3,-5,0,34),
-        UDim2.new(xScale, i==1 and 0 or 3, 0, 27)
-    )
-    modeButton.TextSize=12
-    modeButton.AutoButtonColor=false
-    fpsModeButtons[mode]=modeButton
-    connect(modeButton.Activated,function()
-        if shuttingDown then return end
-        selectedFPSMode=mode
-        refreshFPSModeButtons()
-        print("[WS FPS TEST] Выбран режим: "..mode)
-    end)
-end
-
-refreshFPSModeButtons()
-
 addToggle("FPS и PING",TelemetryEnabled,function(v)  
     TelemetryEnabled=v  
     updateHUDVisibility()  
@@ -2365,6 +2434,50 @@ addToggle("FPS и PING",TelemetryEnabled,function(v)
         pingElapsed=0  
     end  
 end,Content)
+
+addSection("FPS BOOST",Content)
+
+addToggle("FPS BOOST",FPSBoostEnabled,function(v)
+    setFPSBoost(v, FPSBoostLevel)
+end,Content)
+
+local levelRow = Instance.new("Frame")
+levelRow.Size = UDim2.new(1, -5, 0, 36)
+levelRow.BackgroundTransparency = 1
+levelRow.ZIndex = 4
+levelRow.Parent = Content
+
+local function makeLevelButton(text, level, xScale)
+    local b = button(levelRow, text, UDim2.new(0.32, -4, 1, 0), UDim2.new(xScale, 0, 0, 0))
+    b.TextSize = 12
+    if FPSBoostLevel == level then
+        b.BackgroundColor3 = C.Green
+        b.TextColor3 = C.Black
+    else
+        b.BackgroundColor3 = C.Gray
+        b.TextColor3 = C.White
+    end
+    connect(b.Activated, function()
+        if shuttingDown then return end
+        if FPSBoostEnabled and FPSBoostLevel == level then
+            -- Повторное нажатие на активную кнопку — выключаем FPS BOOST
+            setFPSBoost(false, level)
+        else
+            FPSBoostLevel = level
+            setFPSBoost(true, level)
+        end
+        buildTelemetryPage()
+    end)
+    return b
+end
+
+makeLevelButton("ЛЕГКИЙ", 1, 0)
+makeLevelButton("СРЕДНИЙ", 2, 0.34)
+makeLevelButton("МАКС", 3, 0.68)
+
+local desc = label(Content, "Лёгкий — качество 5\nСредний — качество 1 + Compatibility\nМакс — всё выше + серый свет + террейн", UDim2.new(1,-8,0,48), UDim2.fromOffset(3,0), C.Gray)
+desc.TextSize = 10
+desc.TextWrapped = true
 
 end
 
@@ -2415,6 +2528,7 @@ shuttingDown=true
 
 stopFly()  
 stopNoclip()  
+restoreFPSBoost()
 
 PlayerSettings.Sprint=false  
 PlayerSettings.Jump=false  
@@ -2564,6 +2678,10 @@ task.spawn(function()
     if PlayerSettings.Jump then setJump(true) end
     if PlayerSettings.Noclip then setNoclip(true) end
     if PlayerSettings.Fly then setFly(true) end
+
+    if FPSBoostEnabled then
+        applyFPSBoost(FPSBoostLevel)
+    end
 
     if Settings.Players or Settings.NPCs or Settings.Vehicles
         or Settings.Prompts or Settings.Interior or Settings.Objects then

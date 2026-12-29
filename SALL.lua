@@ -2037,12 +2037,6 @@ addToggle("Noclip",PlayerSettings.Noclip,function(v)
 end,extra,true)  
 
 if IsMobile then  
-    addAction("КНОПКИ ПОЛЁТА",function()  
-        if PlayerSettings.Fly then  
-            FlightGui.Enabled=true  
-        end  
-    end,extra)  
-
     local hint=label(  
         Content,  
         "Удерживай ▲ / ▼ для движения вверх и вниз.",  
@@ -2351,10 +2345,11 @@ local function applyFPSBoost(level)
     local lighting = game:GetService("Lighting")
 
     pcall(function()
-        -- Общее для всех уровней
+        -- Общее для ВСЕХ уровней (уже жёстко)
         lighting.GlobalShadows = false
         lighting.FogEnd = 9e9
         lighting.FogStart = 0
+        lighting.Brightness = 1
 
         for _, effect in ipairs(lighting:GetChildren()) do
             if effect:IsA("PostEffect") then
@@ -2367,28 +2362,32 @@ local function applyFPSBoost(level)
             end
         end
 
-        if level == 1 then -- Лёгкий
-            settings().Rendering.QualityLevel = 3
-            lighting.Brightness = 1.5
+        pcall(function()
+            lighting.Technology = Enum.Technology.Compatibility
+        end)
 
-        elseif level == 2 then -- Средний (жёстко)
-            settings().Rendering.QualityLevel = 1
-            lighting.Brightness = 1
-            lighting.Ambient = Color3.fromRGB(100, 100, 100)
-            lighting.OutdoorAmbient = Color3.fromRGB(100, 100, 100)
-            pcall(function()
-                lighting.Technology = Enum.Technology.Compatibility
-            end)
+        pcall(function()
+            local terrain = Workspace:FindFirstChildOfClass("Terrain")
+            if terrain then
+                terrain.Decoration = false
+                terrain.WaterWaveSize = 0
+                terrain.WaterWaveSpeed = 0
+                terrain.WaterReflectance = 0
+                terrain.WaterTransparency = 1
+            end
+        end)
 
-            -- Упрощаем меши и частицы (средний уровень)
+        if level == 1 then -- Лёгкий (уже жёстче обычного)
+            settings().Rendering.QualityLevel = 2
+            lighting.Ambient = Color3.fromRGB(110, 110, 110)
+            lighting.OutdoorAmbient = Color3.fromRGB(110, 110, 110)
+
             task.spawn(function()
                 local count = 0
                 for _, obj in ipairs(Workspace:GetDescendants()) do
-                    if count > 800 then break end
+                    if count > 600 then break end
                     if obj:IsA("MeshPart") then
-                        pcall(function()
-                            obj.RenderFidelity = Enum.RenderFidelity.Performance
-                        end)
+                        pcall(function() obj.RenderFidelity = Enum.RenderFidelity.Performance end)
                         count = count + 1
                     elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") then
                         pcall(function() obj.Enabled = false end)
@@ -2397,36 +2396,50 @@ local function applyFPSBoost(level)
                 end
             end)
 
-        else -- Макс (очень жёстко под слабые телефоны)
+        elseif level == 2 then -- Средний
             settings().Rendering.QualityLevel = 1
-            lighting.Brightness = 1
-            lighting.Ambient = Color3.fromRGB(70, 70, 70)
-            lighting.OutdoorAmbient = Color3.fromRGB(70, 70, 70)
-            pcall(function()
-                lighting.Technology = Enum.Technology.Compatibility
-            end)
+            lighting.Ambient = Color3.fromRGB(90, 90, 90)
+            lighting.OutdoorAmbient = Color3.fromRGB(90, 90, 90)
 
-            pcall(function()
-                local terrain = Workspace:FindFirstChildOfClass("Terrain")
-                if terrain then
-                    terrain.Decoration = false
-                    terrain.WaterWaveSize = 0
-                    terrain.WaterWaveSpeed = 0
-                    terrain.WaterReflectance = 0
-                    terrain.WaterTransparency = 1
-                end
-            end)
-
-            -- Жёстко по текстурам и мешам
             task.spawn(function()
                 local count = 0
                 for _, obj in ipairs(Workspace:GetDescendants()) do
-                    if count > 1200 then break end
+                    if count > 1000 then break end
+                    if obj:IsA("MeshPart") then
+                        pcall(function()
+                            obj.RenderFidelity = Enum.RenderFidelity.Performance
+                            if obj.TextureID and obj.TextureID ~= "" then
+                                obj.TextureID = ""
+                            end
+                        end)
+                        count = count + 1
+                    elseif obj:IsA("SpecialMesh") then
+                        pcall(function()
+                            if obj.TextureId and obj.TextureId ~= "" then
+                                obj.TextureId = ""
+                            end
+                        end)
+                        count = count + 1
+                    elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Smoke") or obj:IsA("Fire") then
+                        pcall(function() obj.Enabled = false end)
+                        count = count + 1
+                    end
+                end
+            end)
+
+        else -- Макс (максимально жёстко)
+            settings().Rendering.QualityLevel = 1
+            lighting.Ambient = Color3.fromRGB(60, 60, 60)
+            lighting.OutdoorAmbient = Color3.fromRGB(60, 60, 60)
+
+            task.spawn(function()
+                local count = 0
+                for _, obj in ipairs(Workspace:GetDescendants()) do
+                    if count > 2000 then break end
 
                     if obj:IsA("MeshPart") then
                         pcall(function()
                             obj.RenderFidelity = Enum.RenderFidelity.Performance
-                            -- Убираем текстуру меша (даёт большой прирост на слабых телефонах)
                             if obj.TextureID and obj.TextureID ~= "" then
                                 obj.TextureID = ""
                             end
@@ -2442,15 +2455,17 @@ local function applyFPSBoost(level)
                         count = count + 1
 
                     elseif obj:IsA("Decal") or obj:IsA("Texture") then
-                        pcall(function()
-                            obj.Transparency = 1
-                        end)
+                        pcall(function() obj.Transparency = 1 end)
                         count = count + 1
 
-                    elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
-                        pcall(function()
-                            obj.Enabled = false
-                        end)
+                    elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") 
+                        or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
+                        pcall(function() obj.Enabled = false end)
+                        count = count + 1
+
+                    elseif obj:IsA("Shirt") or obj:IsA("Pants") or obj:IsA("ShirtGraphic") then
+                        -- Убираем одежду с NPC/игроков для снижения нагрузки
+                        pcall(function() obj:Destroy() end)
                         count = count + 1
                     end
                 end
@@ -2539,7 +2554,7 @@ makeLevelButton("ЛЕГКИЙ", 1, 0)
 makeLevelButton("СРЕДНИЙ", 2, 0.34)
 makeLevelButton("МАКС", 3, 0.68)
 
-local desc = label(Content, "Нажми = включить (зелёный)\nЕщё раз = выключить (серый)\nМакс — убирает текстуры мешей + частицы (для слабых телефонов)", UDim2.new(1,-8,0,48), UDim2.fromOffset(3,0), C.Gray)
+local desc = label(Content, "Нажми = включить (зелёный)\nЕщё раз = выключить (серый)\nВсе режимы теперь жёсткие. Макс — убирает текстуры, частицы и одежду NPC", UDim2.new(1,-8,0,48), UDim2.fromOffset(3,0), C.Gray)
 desc.TextSize = 10
 desc.TextWrapped = true
 

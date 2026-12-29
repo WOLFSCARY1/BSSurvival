@@ -22,7 +22,7 @@ local Connections = {}
 local TelemetryEnabled = false
 local CoordinatesEnabled = false
 local FPSBoostEnabled = false
-local FPSBoostLevel = 2
+local FPSBoostLevel = 0
 
 local function connect(signal, fn)
 local c = signal:Connect(fn)
@@ -156,7 +156,7 @@ local function loadSettings()
         FPSBoostEnabled = data.FPSBoostEnabled
     end
     if type(data.FPSBoostLevel) == "number" then
-        FPSBoostLevel = math.clamp(math.floor(data.FPSBoostLevel + 0.5), 1, 3)
+        FPSBoostLevel = math.clamp(math.floor(data.FPSBoostLevel + 0.5), 0, 3)
     end
     print("[WS Save] Настройки загружены для PlaceId " .. tostring(PlaceId))
 end
@@ -2290,7 +2290,7 @@ renderWaypointList()
 end
 
 --========================================================
--- FPS BOOST
+-- FPS BOOST (агрессивный, для слабых телефонов)
 --========================================================
 
 local FPSBoostOriginals = nil
@@ -2310,7 +2310,7 @@ local function captureFPSBoostOriginals()
     }
     for _, effect in ipairs(lighting:GetChildren()) do
         if effect:IsA("PostEffect") or effect:IsA("Atmosphere") then
-            FPSBoostOriginals.Effects[effect] = effect.Enabled
+            FPSBoostOriginals.Effects[effect] = true
         end
     end
     pcall(function()
@@ -2332,9 +2332,11 @@ local function restoreFPSBoost()
         if o.Technology then
             lighting.Technology = o.Technology
         end
-        for effect, enabled in pairs(o.Effects) do
+        for effect, _ in pairs(o.Effects) do
             if effect and effect.Parent then
-                effect.Enabled = enabled
+                if effect:IsA("PostEffect") then
+                    effect.Enabled = true
+                end
             end
         end
         if o.QualityLevel ~= nil then
@@ -2344,13 +2346,16 @@ local function restoreFPSBoost()
 end
 
 local function applyFPSBoost(level)
-    if not level then return end
+    if not level or level < 1 then return end
     captureFPSBoostOriginals()
     local lighting = game:GetService("Lighting")
+
     pcall(function()
+        -- Общее для всех уровней
         lighting.GlobalShadows = false
         lighting.FogEnd = 9e9
         lighting.FogStart = 0
+
         for _, effect in ipairs(lighting:GetChildren()) do
             if effect:IsA("PostEffect") then
                 effect.Enabled = false
@@ -2358,20 +2363,31 @@ local function applyFPSBoost(level)
                 effect.Density = 0
                 effect.Haze = 0
                 effect.Glare = 0
+                effect.Offset = 0
             end
         end
-        if level == 1 then
-            settings().Rendering.QualityLevel = 5
-        elseif level == 2 then
+
+        if level == 1 then -- Лёгкий
+            settings().Rendering.QualityLevel = 3
+            lighting.Brightness = 1.5
+
+        elseif level == 2 then -- Средний (жёстко)
             settings().Rendering.QualityLevel = 1
             lighting.Brightness = 1
-            lighting.Technology = Enum.Technology.Compatibility
-        else
+            lighting.Ambient = Color3.fromRGB(100, 100, 100)
+            lighting.OutdoorAmbient = Color3.fromRGB(100, 100, 100)
+            pcall(function()
+                lighting.Technology = Enum.Technology.Compatibility
+            end)
+
+        else -- Макс (очень жёстко)
             settings().Rendering.QualityLevel = 1
             lighting.Brightness = 1
-            lighting.Ambient = Color3.fromRGB(120, 120, 120)
-            lighting.OutdoorAmbient = Color3.fromRGB(120, 120, 120)
-            lighting.Technology = Enum.Technology.Compatibility
+            lighting.Ambient = Color3.fromRGB(80, 80, 80)
+            lighting.OutdoorAmbient = Color3.fromRGB(80, 80, 80)
+            pcall(function()
+                lighting.Technology = Enum.Technology.Compatibility
+            end)
             pcall(function()
                 local terrain = Workspace:FindFirstChildOfClass("Terrain")
                 if terrain then
@@ -2382,19 +2398,24 @@ local function applyFPSBoost(level)
                     terrain.WaterTransparency = 1
                 end
             end)
+            -- Дополнительно пытаемся снизить нагрузку
+            pcall(function()
+                settings().Rendering.QualityLevel = 1
+            end)
         end
     end)
 end
 
-local function setFPSBoost(state, level)
-    FPSBoostEnabled = state
-    if level then
-        FPSBoostLevel = math.clamp(math.floor(level + 0.5), 1, 3)
-    end
-    if FPSBoostEnabled then
-        applyFPSBoost(FPSBoostLevel)
-    else
+local function setFPSBoostLevel(level)
+    if FPSBoostEnabled and FPSBoostLevel == level then
+        -- Повторное нажатие — выключаем
+        FPSBoostEnabled = false
+        FPSBoostLevel = 0
         restoreFPSBoost()
+    else
+        FPSBoostEnabled = true
+        FPSBoostLevel = level
+        applyFPSBoost(level)
     end
     saveSettings()
 end
@@ -2437,20 +2458,16 @@ end,Content)
 
 addSection("FPS BOOST",Content)
 
-addToggle("FPS BOOST",FPSBoostEnabled,function(v)
-    setFPSBoost(v, FPSBoostLevel)
-end,Content)
-
 local levelRow = Instance.new("Frame")
-levelRow.Size = UDim2.new(1, -5, 0, 36)
+levelRow.Size = UDim2.new(1, -5, 0, 38)
 levelRow.BackgroundTransparency = 1
 levelRow.ZIndex = 4
 levelRow.Parent = Content
 
 local function makeLevelButton(text, level, xScale)
     local b = button(levelRow, text, UDim2.new(0.32, -4, 1, 0), UDim2.new(xScale, 0, 0, 0))
-    b.TextSize = 12
-    if FPSBoostLevel == level then
+    b.TextSize = 13
+    if FPSBoostEnabled and FPSBoostLevel == level then
         b.BackgroundColor3 = C.Green
         b.TextColor3 = C.Black
     else
@@ -2459,13 +2476,7 @@ local function makeLevelButton(text, level, xScale)
     end
     connect(b.Activated, function()
         if shuttingDown then return end
-        if FPSBoostEnabled and FPSBoostLevel == level then
-            -- Повторное нажатие на активную кнопку — выключаем FPS BOOST
-            setFPSBoost(false, level)
-        else
-            FPSBoostLevel = level
-            setFPSBoost(true, level)
-        end
+        setFPSBoostLevel(level)
         buildTelemetryPage()
     end)
     return b
@@ -2475,7 +2486,7 @@ makeLevelButton("ЛЕГКИЙ", 1, 0)
 makeLevelButton("СРЕДНИЙ", 2, 0.34)
 makeLevelButton("МАКС", 3, 0.68)
 
-local desc = label(Content, "Лёгкий — качество 5\nСредний — качество 1 + Compatibility\nМакс — всё выше + серый свет + террейн", UDim2.new(1,-8,0,48), UDim2.fromOffset(3,0), C.Gray)
+local desc = label(Content, "Нажми = включить (зелёный)\nЕщё раз = выключить (серый)\nМакс — самый жёсткий режим для слабых телефонов", UDim2.new(1,-8,0,48), UDim2.fromOffset(3,0), C.Gray)
 desc.TextSize = 10
 desc.TextWrapped = true
 
@@ -2679,7 +2690,7 @@ task.spawn(function()
     if PlayerSettings.Noclip then setNoclip(true) end
     if PlayerSettings.Fly then setFly(true) end
 
-    if FPSBoostEnabled then
+    if FPSBoostEnabled and FPSBoostLevel > 0 then
         applyFPSBoost(FPSBoostLevel)
     end
 

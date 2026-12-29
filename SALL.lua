@@ -2300,79 +2300,60 @@ pad.PaddingRight=UDim.new(0,5)
 pad.PaddingBottom=UDim.new(0,8)  
 pad.Parent=Content  
 
-local telemetryTitle=addSection("ТЕЛЕМЕТРИЯ",Content)
-telemetryTitle.LayoutOrder=1
+addSection("ТЕЛЕМЕТРИЯ",Content)  
 
--- FPS BOOST: сначала только раскрытие выбора режимов, без изменения графики.
-local fpsOptions=nil
-local fpsToggleRow=addToggle("FPS BOOST",false,function(v)
-    print("[WS FPS TEST] FPS BOOST: " .. (v and "ON" or "OFF"))
-    if fpsOptions then
-        fpsOptions.Visible=v
-        fpsOptions.Size=v and UDim2.new(1,-5,0,36) or UDim2.new(1,-5,0,0)
+-- FPS BOOST: три режима в одной строке, выбор только одного режима.
+local fpsModeFrame=Instance.new("Frame")
+fpsModeFrame.Name="FPSBoostModes"
+fpsModeFrame.Size=UDim2.new(1,-5,0,66)
+fpsModeFrame.BackgroundTransparency=1
+fpsModeFrame.BorderSizePixel=0
+fpsModeFrame.ZIndex=4
+fpsModeFrame.Parent=Content
+
+local fpsTitle=label(
+    fpsModeFrame,
+    "FPS BOOST",
+    UDim2.new(1,0,0,22),
+    UDim2.fromOffset(2,0),
+    C.Green
+)
+fpsTitle.TextSize=13
+
+local selectedFPSMode=""
+local fpsModeButtons={}
+local fpsModeNames={"Лёгкий","Средний","Макс"}
+
+local function refreshFPSModeButtons()
+    for mode,modeButton in pairs(fpsModeButtons) do
+        local selected=(mode==selectedFPSMode)
+        modeButton.BackgroundColor3=selected and C.Green or C.Panel2
+        modeButton.TextColor3=selected and C.Black or C.White
     end
-end,Content)
-fpsToggleRow.LayoutOrder=2
-
--- Контейнер создаётся после переключателя и занимает нулевую высоту,
--- пока FPS BOOST выключен. Для кнопок используется штатный helper button().
-fpsOptions=Instance.new("Frame")
-fpsOptions.Name="FPSBoostOptions"
-fpsOptions.Size=UDim2.new(1,-5,0,0)
-fpsOptions.BackgroundTransparency=1
-fpsOptions.BorderSizePixel=0
-fpsOptions.ClipsDescendants=true
-fpsOptions.ZIndex=4
-fpsOptions.LayoutOrder=3
-fpsOptions.Visible=false
-fpsOptions.Parent=Content
-
-local fpsLightButton=button(
-    fpsOptions,"Лёгкий",
-    UDim2.new(1/3,-4,1,0),
-    UDim2.new(0,0,0,0)
-)
-local fpsMediumButton=button(
-    fpsOptions,"Средний",
-    UDim2.new(1/3,-4,1,0),
-    UDim2.new(1/3,2,0,0)
-)
-local fpsMaximumButton=button(
-    fpsOptions,"Максимальный",
-    UDim2.new(1/3,-4,1,0),
-    UDim2.new(2/3,4,0,0)
-)
-
-fpsLightButton.TextSize=12
-fpsMediumButton.TextSize=12
-fpsMaximumButton.TextSize=11
-
-local fpsModeButtons={
-    ["Лёгкий"]=fpsLightButton,
-    ["Средний"]=fpsMediumButton,
-    ["Максимальный"]=fpsMaximumButton,
-}
-
-local function selectFPSMode(mode)
-    for name,control in pairs(fpsModeButtons) do
-        local selected=(name==mode)
-        control.BackgroundColor3=selected and C.Green or C.Panel2
-        control.TextColor3=selected and C.Black or C.White
-    end
-    print("[WS FPS TEST] Выбран режим: " .. mode)
 end
 
-connect(fpsLightButton.Activated,function()
-    if not shuttingDown then selectFPSMode("Лёгкий") end
-end)
-connect(fpsMediumButton.Activated,function()
-    if not shuttingDown then selectFPSMode("Средний") end
-end)
-connect(fpsMaximumButton.Activated,function()
-    if not shuttingDown then selectFPSMode("Максимальный") end
-end)
+for i,mode in ipairs(fpsModeNames) do
+    local xScale=(i-1)/3
+    local modeButton=button(
+        fpsModeFrame,
+        mode,
+        UDim2.new(1/3,-5,0,34),
+        UDim2.new(xScale, i==1 and 0 or 3, 0, 27)
+    )
+    modeButton.TextSize=12
+    modeButton.AutoButtonColor=false
+    fpsModeButtons[mode]=modeButton
+    connect(modeButton.Activated,function()
+        if shuttingDown then return end
+        selectedFPSMode=mode
+        refreshFPSModeButtons()
+        print("[WS FPS TEST] Выбран режим: "..mode)
+    end)
+end
 
-local telemetryToggleRow=addToggle("FPS и PING",TelemetryEnabled,function(v)  
+refreshFPSModeButtons()
+
+addToggle("FPS и PING",TelemetryEnabled,function(v)  
     TelemetryEnabled=v  
     updateHUDVisibility()  
 
@@ -2384,7 +2365,6 @@ local telemetryToggleRow=addToggle("FPS и PING",TelemetryEnabled,function(v)
         pingElapsed=0  
     end  
 end,Content)
-telemetryToggleRow.LayoutOrder=4
 
 end
 

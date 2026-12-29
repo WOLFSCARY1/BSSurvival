@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Stats = game:GetService("Stats")
+local TeleportService = game:GetService("TeleportService")
 
 local IsMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
@@ -799,10 +800,11 @@ TabBar.BorderSizePixel=0
 TabBar.ZIndex=3
 TabBar.Parent=Main
 
-local ESPButton=button(TabBar,"◎  ESP",UDim2.new(1,0,0,42),UDim2.new(0,0,0,0))
-local PlayerButton=button(TabBar,"♟  ИГРОК",UDim2.new(1,0,0,42),UDim2.new(0,0,0,48))
-local TeleportButton=button(TabBar,"⌖  ТЕЛЕПОРТ",UDim2.new(1,0,0,42),UDim2.new(0,0,0,96))
-local TelemetryButton=button(TabBar,"◉  ТЕЛЕМЕТРИЯ",UDim2.new(1,0,0,42),UDim2.new(0,0,0,144))
+local ESPButton=button(TabBar,"◎  ESP",UDim2.new(1,0,0,36),UDim2.new(0,0,0,0))
+local PlayerButton=button(TabBar,"♟  ИГРОК",UDim2.new(1,0,0,36),UDim2.new(0,0,0,40))
+local TeleportButton=button(TabBar,"⌖  ТЕЛЕПОРТ",UDim2.new(1,0,0,36),UDim2.new(0,0,0,80))
+local TelemetryButton=button(TabBar,"◉  ТЕЛЕМЕТРИЯ",UDim2.new(1,0,0,36),UDim2.new(0,0,0,120))
+local AccountButton=button(TabBar,"👤  АККАУНТ",UDim2.new(1,0,0,36),UDim2.new(0,0,0,160))
 
 local function applyTabFont(tabButton)
 tabButton.Font=Enum.Font.GothamSemibold
@@ -816,6 +818,7 @@ applyTabFont(ESPButton)
 applyTabFont(PlayerButton)
 applyTabFont(TeleportButton)
 applyTabFont(TelemetryButton)
+applyTabFont(AccountButton)
 
 local Content=Instance.new("ScrollingFrame")
 Content.Name="PageContent"
@@ -854,6 +857,9 @@ TeleportButton.TextColor3=CurrentTab=="Телепорт" and C.Black or C.White
 
 TelemetryButton.BackgroundColor3=CurrentTab=="Телеметрия" and C.Green or C.Panel2  
 TelemetryButton.TextColor3=CurrentTab=="Телеметрия" and C.Black or C.White
+
+AccountButton.BackgroundColor3=CurrentTab=="Аккаунт" and C.Green or C.Panel2
+AccountButton.TextColor3=CurrentTab=="Аккаунт" and C.Black or C.White
 
 end
 
@@ -2748,6 +2754,311 @@ desc.TextWrapped = true
 end
 
 --========================================================
+-- АККАУНТ
+--========================================================
+
+local AccountMonitorLabels = {}
+local ServerListData = {}
+local AccountServerStatusLabel = nil
+local AccountAutoRefreshToken = 0
+
+local function fetchServers(sortOrder)
+    -- sortOrder: "Asc" = меньше игроков, "Desc" = больше игроков
+    local url = "https://games.roblox.com/v1/games/" .. tostring(PlaceId) .. "/servers/Public?sortOrder=" .. (sortOrder or "Desc") .. "&limit=25"
+    local ok, result = pcall(function()
+        return HttpService:JSONDecode(game:HttpGet(url))
+    end)
+    if ok and type(result) == "table" and type(result.data) == "table" then
+        return result.data
+    end
+    return {}
+end
+
+local function renderServerList(list, parentContent, statusLabel)
+    local old = parentContent:FindFirstChild("ServerListFrame")
+    if old then old:Destroy() end
+
+    local listFrame = Instance.new("Frame")
+    listFrame.Name = "ServerListFrame"
+    listFrame.Size = UDim2.new(1, -5, 0, 0)
+    listFrame.BackgroundTransparency = 1
+    listFrame.AutomaticSize = Enum.AutomaticSize.Y
+    listFrame.ZIndex = 4
+    listFrame.Parent = parentContent
+
+    local listLayout = Instance.new("UIListLayout")
+    listLayout.Padding = UDim.new(0, 4)
+    listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    listLayout.Parent = listFrame
+
+    if not list or #list == 0 then
+        if statusLabel then
+            statusLabel.Text = "Серверы не найдены / API недоступен"
+            statusLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
+        end
+        return
+    end
+
+    if statusLabel then
+        statusLabel.Text = "Серверов: " .. #list .. "  |  автообновление каждые 15 сек"
+        statusLabel.TextColor3 = C.Green
+    end
+
+    for i, s in ipairs(list) do
+        if i > 12 then break end
+        local row = Instance.new("Frame")
+        row.Size = UDim2.new(1, 0, 0, 36)
+        row.BackgroundColor3 = C.Panel2
+        row.BackgroundTransparency = 0.15
+        row.BorderSizePixel = 0
+        row.ZIndex = 4
+        row.Parent = listFrame
+        corner(row, 4)
+
+        local playing = s.playing or 0
+        local maxp = s.maxPlayers or "?"
+        local isCurrent = (s.id == game.JobId)
+
+        local info = label(row, (isCurrent and "[ВЫ ЗДЕСЬ] " or "") .. playing .. " / " .. maxp .. " игроков", UDim2.new(1, -90, 1, 0), UDim2.fromOffset(8, 0), isCurrent and C.Green or C.White)
+        info.TextSize = 12
+
+        if not isCurrent and s.id then
+            local joinBtn = button(row, "ВОЙТИ", UDim2.fromOffset(70, 28), UDim2.new(1, -78, 0.5, -14))
+            joinBtn.TextSize = 11
+            connect(joinBtn.Activated, function()
+                if not shuttingDown then
+                    teleportToServer(s.id)
+                end
+            end)
+        end
+    end
+end
+
+local function teleportToServer(jobId)
+    if not jobId then return end
+    pcall(function()
+        TeleportService:TeleportToPlaceInstance(PlaceId, jobId, LocalPlayer)
+    end)
+end
+
+local function rejoinServer()
+    pcall(function()
+        TeleportService:Teleport(PlaceId, LocalPlayer)
+    end)
+end
+
+local function buildAccountPage()
+    clearPage()
+    Content.CanvasPosition = Vector2.zero
+
+    local layout = Instance.new("UIListLayout")
+    layout.Padding = UDim.new(0, 6)
+    layout.SortOrder = Enum.SortOrder.LayoutOrder
+    layout.Parent = Content
+
+    local pad = Instance.new("UIPadding")
+    pad.PaddingTop = UDim.new(0, 5)
+    pad.PaddingLeft = UDim.new(0, 5)
+    pad.PaddingRight = UDim.new(0, 5)
+    pad.PaddingBottom = UDim.new(0, 8)
+    pad.Parent = Content
+
+    -- ===== ПРОФИЛЬ =====
+    addSection("ПРОФИЛЬ", Content)
+
+    local profileFrame = Instance.new("Frame")
+    profileFrame.Size = UDim2.new(1, -5, 0, 90)
+    profileFrame.BackgroundColor3 = C.Panel2
+    profileFrame.BackgroundTransparency = 0.12
+    profileFrame.BorderSizePixel = 0
+    profileFrame.ZIndex = 4
+    profileFrame.Parent = Content
+    corner(profileFrame, 5)
+    stroke(profileFrame, C.Green, 1)
+
+    -- Аватар в кружке
+    local avatar = Instance.new("ImageLabel")
+    avatar.Size = UDim2.fromOffset(70, 70)
+    avatar.Position = UDim2.fromOffset(10, 10)
+    avatar.BackgroundColor3 = C.Black
+    avatar.BorderSizePixel = 0
+    avatar.ZIndex = 5
+    avatar.Parent = profileFrame
+    corner(avatar, 35)
+    stroke(avatar, C.Green, 2)
+
+    pcall(function()
+        avatar.Image = "https://www.roblox.com/headshot-thumbnail/image?userId=" .. LocalPlayer.UserId .. "&width=150&height=150&format=png"
+    end)
+
+    local nameLabel = label(profileFrame, LocalPlayer.DisplayName, UDim2.new(1, -95, 0, 22), UDim2.fromOffset(90, 12), C.Green)
+    nameLabel.TextSize = 15
+    nameLabel.Font = Enum.Font.GothamBold
+    nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
+
+    local userLabel = label(profileFrame, "@" .. LocalPlayer.Name, UDim2.new(1, -95, 0, 18), UDim2.fromOffset(90, 34), C.White)
+    userLabel.TextSize = 12
+    userLabel.TextTruncate = Enum.TextTruncate.AtEnd
+
+    local idLabel = label(profileFrame, "ID: " .. LocalPlayer.UserId .. "  |  Аккаунт: " .. LocalPlayer.AccountAge .. " дн.", UDim2.new(1, -95, 0, 18), UDim2.fromOffset(90, 56), C.Gray)
+    idLabel.TextSize = 11
+    idLabel.TextTruncate = Enum.TextTruncate.AtEnd
+
+    -- ===== МОНИТОРИНГ =====
+    addSection("МОНИТОРИНГ", Content)
+
+    local monFrame = Instance.new("Frame")
+    monFrame.Size = UDim2.new(1, -5, 0, 70)
+    monFrame.BackgroundColor3 = C.Panel2
+    monFrame.BackgroundTransparency = 0.12
+    monFrame.BorderSizePixel = 0
+    monFrame.ZIndex = 4
+    monFrame.Parent = Content
+    corner(monFrame, 5)
+    stroke(monFrame, C.Green, 1)
+
+    AccountMonitorLabels.FPS = label(monFrame, "FPS: --", UDim2.new(0.5, -8, 0, 20), UDim2.fromOffset(8, 6), C.Green)
+    AccountMonitorLabels.FPS.TextSize = 12
+    AccountMonitorLabels.FPS.Font = Enum.Font.Code
+
+    AccountMonitorLabels.Ping = label(monFrame, "PING: --", UDim2.new(0.5, -8, 0, 20), UDim2.fromOffset(8, 28), C.Green)
+    AccountMonitorLabels.Ping.TextSize = 12
+    AccountMonitorLabels.Ping.Font = Enum.Font.Code
+
+    AccountMonitorLabels.Coords = label(monFrame, "XYZ: --", UDim2.new(1, -16, 0, 20), UDim2.fromOffset(8, 48), C.Green)
+    AccountMonitorLabels.Coords.TextSize = 11
+    AccountMonitorLabels.Coords.Font = Enum.Font.Code
+
+    AccountMonitorLabels.Players = label(monFrame, "Игроков: " .. #Players:GetPlayers(), UDim2.new(0.5, -8, 0, 20), UDim2.new(0.5, 0, 0, 6), C.White)
+    AccountMonitorLabels.Players.TextSize = 12
+
+    AccountMonitorLabels.Server = label(monFrame, "Сервер: " .. string.sub(tostring(game.JobId), 1, 12) .. "...", UDim2.new(0.5, -8, 0, 20), UDim2.new(0.5, 0, 0, 28), C.Gray)
+    AccountMonitorLabels.Server.TextSize = 10
+    AccountMonitorLabels.Server.TextTruncate = Enum.TextTruncate.AtEnd
+
+    -- ===== СЕРВЕРЫ =====
+    addSection("СЕРВЕРЫ", Content)
+
+    local serverStatus = label(Content, "Автозагрузка серверов...", UDim2.new(1, -8, 0, 20), UDim2.fromOffset(3, 0), C.Gray)
+    serverStatus.TextSize = 11
+    serverStatus.TextWrapped = true
+    AccountServerStatusLabel = serverStatus
+
+    local btnRow = Instance.new("Frame")
+    btnRow.Size = UDim2.new(1, -5, 0, 36)
+    btnRow.BackgroundTransparency = 1
+    btnRow.ZIndex = 4
+    btnRow.Parent = Content
+
+    local function makeSrvBtn(text, xScale, callback)
+        local b = button(btnRow, text, UDim2.new(0.32, -4, 1, 0), UDim2.new(xScale, 0, 0, 0))
+        b.TextSize = 11
+        connect(b.Activated, function()
+            if not shuttingDown then callback() end
+        end)
+        return b
+    end
+
+    makeSrvBtn("БОЛЬШЕ ИГРОКОВ", 0, function()
+        serverStatus.Text = "Поиск сервера..."
+        serverStatus.TextColor3 = C.Green
+        task.spawn(function()
+            local list = fetchServers("Desc")
+            ServerListData = list
+            renderServerList(list, Content, serverStatus)
+            for _, s in ipairs(list) do
+                if s.id and s.id ~= game.JobId and (s.playing or 0) < (s.maxPlayers or 100) then
+                    serverStatus.Text = "Переход: " .. (s.playing or "?") .. "/" .. (s.maxPlayers or "?")
+                    teleportToServer(s.id)
+                    return
+                end
+            end
+            serverStatus.Text = "Подходящий сервер не найден"
+            serverStatus.TextColor3 = Color3.fromRGB(255, 190, 80)
+        end)
+    end)
+
+    makeSrvBtn("МЕНЬШЕ ИГРОКОВ", 0.34, function()
+        serverStatus.Text = "Поиск сервера..."
+        serverStatus.TextColor3 = C.Green
+        task.spawn(function()
+            local list = fetchServers("Asc")
+            ServerListData = list
+            renderServerList(list, Content, serverStatus)
+            for _, s in ipairs(list) do
+                if s.id and s.id ~= game.JobId and (s.playing or 0) > 0 then
+                    serverStatus.Text = "Переход: " .. (s.playing or "?") .. "/" .. (s.maxPlayers or "?")
+                    teleportToServer(s.id)
+                    return
+                end
+            end
+            serverStatus.Text = "Подходящий сервер не найден"
+            serverStatus.TextColor3 = Color3.fromRGB(255, 190, 80)
+        end)
+    end)
+
+    makeSrvBtn("ПЕРЕЗАХОД", 0.68, function()
+        serverStatus.Text = "Перезаход..."
+        serverStatus.TextColor3 = C.Green
+        rejoinServer()
+    end)
+
+    -- Первая загрузка + автообновление списка серверов
+    AccountAutoRefreshToken = AccountAutoRefreshToken + 1
+    local myToken = AccountAutoRefreshToken
+    task.spawn(function()
+        while not shuttingDown and CurrentTab == "Аккаунт" and myToken == AccountAutoRefreshToken do
+            local list = fetchServers("Desc")
+            ServerListData = list
+            if CurrentTab == "Аккаунт" and myToken == AccountAutoRefreshToken and Content and Content.Parent then
+                renderServerList(list, Content, serverStatus)
+            end
+            task.wait(15)
+        end
+    end)
+end
+
+-- Обновление мониторинга на вкладке Аккаунт
+connect(RunService.RenderStepped, function()
+    if shuttingDown or CurrentTab ~= "Аккаунт" then return end
+    if not AccountMonitorLabels.FPS or not AccountMonitorLabels.FPS.Parent then return end
+
+    -- FPS берём из того же счётчика что и HUD если возможно
+    local character = LocalPlayer.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+
+    if AccountMonitorLabels.Ping then
+        AccountMonitorLabels.Ping.Text = "PING: " .. getPingText()
+    end
+    if AccountMonitorLabels.Players then
+        AccountMonitorLabels.Players.Text = "Игроков: " .. #Players:GetPlayers()
+    end
+    if AccountMonitorLabels.Server then
+        local jid = tostring(game.JobId)
+        AccountMonitorLabels.Server.Text = "Сервер: " .. (string.len(jid) > 12 and (string.sub(jid, 1, 12) .. "...") or jid)
+    end
+    if AccountMonitorLabels.Coords and root then
+        local p = root.Position
+        AccountMonitorLabels.Coords.Text = string.format("XYZ: %.0f  %.0f  %.0f", p.X, p.Y, p.Z)
+    end
+end)
+
+-- Небольшой отдельный счётчик FPS для вкладки
+local accFrameCount, accFpsElapsed = 0, 0
+connect(RunService.RenderStepped, function(dt)
+    if shuttingDown or CurrentTab ~= "Аккаунт" then return end
+    if not AccountMonitorLabels.FPS or not AccountMonitorLabels.FPS.Parent then return end
+    accFrameCount = accFrameCount + 1
+    accFpsElapsed = accFpsElapsed + dt
+    if accFpsElapsed >= 0.5 then
+        local fps = math.floor(accFrameCount / math.max(accFpsElapsed, 0.001) + 0.5)
+        AccountMonitorLabels.FPS.Text = "FPS: " .. tostring(fps)
+        accFrameCount = 0
+        accFpsElapsed = 0
+    end
+end)
+
+--========================================================
 -- ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК
 --========================================================
 
@@ -2763,6 +3074,8 @@ elseif tab=="Телепорт" then
     buildTeleportPage()  
 elseif tab=="Телеметрия" then  
     buildTelemetryPage()  
+elseif tab=="Аккаунт" then
+    buildAccountPage()
 end
 
 end
@@ -2781,6 +3094,10 @@ end)
 
 connect(TelemetryButton.Activated,function()
 setTab("Телеметрия")
+end)
+
+connect(AccountButton.Activated,function()
+setTab("Аккаунт")
 end)
 
 --========================================================

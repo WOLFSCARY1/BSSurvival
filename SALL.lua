@@ -3143,6 +3143,45 @@ end)
 -- ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК
 --========================================================
 
+-- =========================================
+-- WS PAGE TEXT STYLE
+-- Оформление только содержимого вкладок
+-- =========================================
+
+local function WS_StylePageObject(obj)
+    if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
+        if obj:GetAttribute("WS_PageStyled") then return end
+        obj:SetAttribute("WS_PageStyled", true)
+
+        obj.TextColor3 = C.White
+        obj.TextSize = 13
+        obj.Font = Enum.Font.GothamMedium
+
+        connect(obj:GetPropertyChangedSignal("TextColor3"), function()
+            if obj.Parent and obj.TextColor3 ~= C.White then
+                obj.TextColor3 = C.White
+            end
+        end)
+
+    elseif obj:IsA("UIStroke") then
+        obj.Enabled = false
+    end
+end
+
+local function WS_StylePage()
+    for _, obj in ipairs(Content:GetDescendants()) do
+        WS_StylePageObject(obj)
+    end
+end
+
+connect(Content.DescendantAdded, function(obj)
+    task.defer(function()
+        if obj.Parent then
+            WS_StylePageObject(obj)
+        end
+    end)
+end)
+
 local function setTab(tab)
 CurrentTab=tab
 updateTab()
@@ -3322,61 +3361,6 @@ if shuttingDown or not Screen.Parent then break end
 end
 
 end)
--- =========================================
--- WS CLEAN DARK UI
--- =========================================
-
-local WS_DARK = Color3.fromRGB(15, 15, 15)
-local WS_BORDER = Color3.fromRGB(45, 45, 45)
-local WS_WHITE = Color3.fromRGB(245, 245, 245)
-
-local function WS_CleanObject(obj)
-    if obj:IsDescendantOf(TabBar) or obj == Logo then
-        return
-    end
-
-    if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
-        obj.TextColor3 = WS_WHITE
-    end
-
-    if obj:IsA("UIStroke") then
-        obj.Color = WS_BORDER
-        obj.Transparency = 0.35
-    end
-
-    if obj:IsA("Frame") or obj:IsA("ScrollingFrame") then
-        if obj.BackgroundColor3 == C.Green
-            or obj.BackgroundColor3 == C.GreenDark then
-            obj.BackgroundColor3 = WS_DARK
-        end
-    end
-end
-
-local function WS_CleanRoot(root)
-    if not root then return end
-
-    for _, obj in ipairs(root:GetDescendants()) do
-        WS_CleanObject(obj)
-    end
-
-    connect(root.DescendantAdded, function(obj)
-        task.defer(function()
-            if obj.Parent then
-                WS_CleanObject(obj)
-            end
-        end)
-    end)
-end
-
-WS_CleanRoot(Screen)
-
-if FlightGui then
-    WS_CleanRoot(FlightGui)
-end
-
--- =========================================
--- END CLEAN DARK UI
--- =========================================
 
 setTab("ESP")
 updateHUDVisibility()

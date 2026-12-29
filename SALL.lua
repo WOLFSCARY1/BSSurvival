@@ -800,11 +800,11 @@ TabBar.BorderSizePixel=0
 TabBar.ZIndex=3
 TabBar.Parent=Main
 
-local ESPButton=button(TabBar,"◎  ESP",UDim2.new(1,0,0,36),UDim2.new(0,0,0,0))
-local PlayerButton=button(TabBar,"♟  ИГРОК",UDim2.new(1,0,0,36),UDim2.new(0,0,0,40))
-local TeleportButton=button(TabBar,"⌖  ТЕЛЕПОРТ",UDim2.new(1,0,0,36),UDim2.new(0,0,0,80))
-local TelemetryButton=button(TabBar,"◉  ТЕЛЕМЕТРИЯ",UDim2.new(1,0,0,36),UDim2.new(0,0,0,120))
-local AccountButton=button(TabBar,"👤  АККАУНТ",UDim2.new(1,0,0,36),UDim2.new(0,0,0,160))
+local AccountButton=button(TabBar,"👤  АККАУНТ",UDim2.new(1,0,0,36),UDim2.new(0,0,0,0))
+local ESPButton=button(TabBar,"◎  ESP",UDim2.new(1,0,0,36),UDim2.new(0,0,0,40))
+local PlayerButton=button(TabBar,"♟  ИГРОК",UDim2.new(1,0,0,36),UDim2.new(0,0,0,80))
+local TeleportButton=button(TabBar,"⌖  ТЕЛЕПОРТ",UDim2.new(1,0,0,36),UDim2.new(0,0,0,120))
+local TelemetryButton=button(TabBar,"◉  ТЕЛЕМЕТРИЯ",UDim2.new(1,0,0,36),UDim2.new(0,0,0,160))
 
 local function applyTabFont(tabButton)
 tabButton.Font=Enum.Font.GothamSemibold
@@ -2761,7 +2761,7 @@ local AccountMonitorLabels = {}
 local ServerListData = {}
 local AccountServerStatusLabel = nil
 local AccountAutoRefreshToken = 0
-local ServerDropdownOpen = true
+local ServerDropdownOpen = false
 local ServerScrollFrame = nil
 local ServerArrowButton = nil
 local ServerDropdownFrame = nil
@@ -2963,6 +2963,8 @@ local function buildAccountPage()
     dropHeader.BorderSizePixel = 0
     dropHeader.Text = ""
     dropHeader.AutoButtonColor = true
+    dropHeader.Active = true
+    dropHeader.Selectable = true
     dropHeader.ZIndex = 5
     dropHeader.Parent = Content
     corner(dropHeader, 5)
@@ -2972,11 +2974,15 @@ local function buildAccountPage()
     dropTitle.TextSize = 13
     dropTitle.Font = Enum.Font.GothamBold
     dropTitle.ZIndex = 6
+    dropTitle.Active = false
+    dropTitle.Selectable = false
 
     local arrowLbl = label(dropHeader, "▼", UDim2.fromOffset(30, 36), UDim2.new(1, -36, 0, 0), C.Green)
     arrowLbl.TextSize = 16
     arrowLbl.TextXAlignment = Enum.TextXAlignment.Center
     arrowLbl.ZIndex = 6
+    arrowLbl.Active = false
+    arrowLbl.Selectable = false
     ServerArrowButton = arrowLbl
 
     -- Выезжающая область со скроллом
@@ -3037,7 +3043,6 @@ local function buildAccountPage()
     makeSrvBtn("БОЛЬШЕ ИГРОКОВ", 0, function()
         serverStatus.Text = "Поиск сервера..."
         serverStatus.TextColor3 = C.Green
-        setDropdownOpen(true)
         task.spawn(function()
             local list = fetchServers("Desc")
             ServerListData = list
@@ -3057,7 +3062,6 @@ local function buildAccountPage()
     makeSrvBtn("МЕНЬШЕ ИГРОКОВ", 0.34, function()
         serverStatus.Text = "Поиск сервера..."
         serverStatus.TextColor3 = C.Green
-        setDropdownOpen(true)
         task.spawn(function()
             local list = fetchServers("Asc")
             ServerListData = list

@@ -22,9 +22,6 @@ local Connections = {}
 local TelemetryEnabled = false
 local CoordinatesEnabled = false
 
-local FPSBoostEnabled = false
-local FPSBoostLevel = 1 -- 1 = Легкий, 2 = Средний, 3 = Макс
-
 local function connect(signal, fn)
 local c = signal:Connect(fn)
 table.insert(Connections, c)
@@ -105,9 +102,7 @@ local function saveSettings()
         Settings = Settings,
         PlayerSettings = PlayerSettings,
         TelemetryEnabled = TelemetryEnabled,
-        CoordinatesEnabled = CoordinatesEnabled,
-        FPSBoostEnabled = FPSBoostEnabled,
-        FPSBoostLevel = FPSBoostLevel
+        CoordinatesEnabled = CoordinatesEnabled
     }
 
     local ok, err = pcall(function()
@@ -152,12 +147,6 @@ local function loadSettings()
     end
     if type(data.CoordinatesEnabled) == "boolean" then
         CoordinatesEnabled = data.CoordinatesEnabled
-    end
-    if type(data.FPSBoostEnabled) == "boolean" then
-        FPSBoostEnabled = data.FPSBoostEnabled
-    end
-    if type(data.FPSBoostLevel) == "number" then
-        FPSBoostLevel = math.clamp(math.floor(data.FPSBoostLevel), 1, 3)
     end
     print("[WS Save] Настройки загружены для PlaceId " .. tostring(PlaceId))
 end
@@ -2291,151 +2280,6 @@ renderWaypointList()
 end
 
 --========================================================
--- FPS BOOST
---========================================================
-
-local FPSBoostOriginals = nil
-
-local function captureFPSBoostOriginals()
-    if FPSBoostOriginals then return end
-
-    local lighting = game:GetService("Lighting")
-    local terrain = Workspace:FindFirstChildOfClass("Terrain")
-
-    FPSBoostOriginals = {
-        GlobalShadows = lighting.GlobalShadows,
-        FogEnd = lighting.FogEnd,
-        FogStart = lighting.FogStart,
-        Brightness = lighting.Brightness,
-        Ambient = lighting.Ambient,
-        OutdoorAmbient = lighting.OutdoorAmbient,
-        Effects = {},
-        QualityLevel = nil,
-        TerrainDecoration = terrain and terrain.Decoration or nil,
-        WaterWaveSize = terrain and terrain.WaterWaveSize or nil,
-        WaterWaveSpeed = terrain and terrain.WaterWaveSpeed or nil,
-        WaterReflectance = terrain and terrain.WaterReflectance or nil,
-        WaterTransparency = terrain and terrain.WaterTransparency or nil,
-    }
-
-    for _, effect in ipairs(lighting:GetChildren()) do
-        if effect:IsA("PostEffect") then
-            FPSBoostOriginals.Effects[effect] = effect.Enabled
-        end
-    end
-
-    pcall(function()
-        FPSBoostOriginals.QualityLevel = settings().Rendering.QualityLevel
-    end)
-end
-
-local function restoreFPSBoost()
-    if not FPSBoostOriginals then return end
-
-    local lighting = game:GetService("Lighting")
-    local terrain = Workspace:FindFirstChildOfClass("Terrain")
-    local o = FPSBoostOriginals
-
-    pcall(function()
-        lighting.GlobalShadows = o.GlobalShadows
-        lighting.FogEnd = o.FogEnd
-        lighting.FogStart = o.FogStart
-        lighting.Brightness = o.Brightness
-        lighting.Ambient = o.Ambient
-        lighting.OutdoorAmbient = o.OutdoorAmbient
-
-        for effect, enabled in pairs(o.Effects) do
-            if effect and effect.Parent then
-                effect.Enabled = enabled
-            end
-        end
-
-        if o.QualityLevel ~= nil then
-            settings().Rendering.QualityLevel = o.QualityLevel
-        end
-
-        if terrain then
-            if o.TerrainDecoration ~= nil then terrain.Decoration = o.TerrainDecoration end
-            if o.WaterWaveSize ~= nil then terrain.WaterWaveSize = o.WaterWaveSize end
-            if o.WaterWaveSpeed ~= nil then terrain.WaterWaveSpeed = o.WaterWaveSpeed end
-            if o.WaterReflectance ~= nil then terrain.WaterReflectance = o.WaterReflectance end
-            if o.WaterTransparency ~= nil then terrain.WaterTransparency = o.WaterTransparency end
-        end
-    end)
-end
-
-local function applyFPSBoost(level)
-    if not level or level < 1 then return end
-    captureFPSBoostOriginals()
-
-    local lighting = game:GetService("Lighting")
-    local terrain = Workspace:FindFirstChildOfClass("Terrain")
-
-    pcall(function()
-        -- Общие настройки для всех уровней
-        lighting.GlobalShadows = false
-        lighting.FogEnd = 9e9
-        lighting.FogStart = 0
-
-        -- Отключаем пост-эффекты
-        for _, effect in ipairs(lighting:GetChildren()) do
-            if effect:IsA("PostEffect") then
-                effect.Enabled = false
-            end
-        end
-
-        if level == 1 then -- Лёгкий
-            pcall(function()
-                settings().Rendering.QualityLevel = 5
-            end)
-            if terrain then
-                terrain.Decoration = false
-            end
-
-        elseif level == 2 then -- Средний
-            pcall(function()
-                settings().Rendering.QualityLevel = 2
-            end)
-            lighting.Brightness = math.min(lighting.Brightness, 1)
-            if terrain then
-                terrain.Decoration = false
-                terrain.WaterWaveSize = 0
-                terrain.WaterWaveSpeed = 0
-            end
-
-        elseif level == 3 then -- Макс
-            pcall(function()
-                settings().Rendering.QualityLevel = 1
-            end)
-            lighting.Brightness = 1
-            lighting.Ambient = Color3.fromRGB(128, 128, 128)
-            lighting.OutdoorAmbient = Color3.fromRGB(128, 128, 128)
-            if terrain then
-                terrain.Decoration = false
-                terrain.WaterWaveSize = 0
-                terrain.WaterWaveSpeed = 0
-                terrain.WaterReflectance = 0
-                terrain.WaterTransparency = 1
-            end
-        end
-    end)
-end
-
-local function setFPSBoost(enabled, level)
-    FPSBoostEnabled = enabled
-    if level then
-        FPSBoostLevel = math.clamp(math.floor(level), 1, 3)
-    end
-
-    if FPSBoostEnabled then
-        applyFPSBoost(FPSBoostLevel)
-    else
-        restoreFPSBoost()
-    end
-    saveSettings()
-end
-
---========================================================
 -- ТЕЛЕМЕТРИЯ
 --========================================================
 
@@ -2456,9 +2300,79 @@ pad.PaddingRight=UDim.new(0,5)
 pad.PaddingBottom=UDim.new(0,8)  
 pad.Parent=Content  
 
-addSection("ТЕЛЕМЕТРИЯ",Content)  
+local telemetryTitle=addSection("ТЕЛЕМЕТРИЯ",Content)
+telemetryTitle.LayoutOrder=1
 
-addToggle("FPS и PING",TelemetryEnabled,function(v)  
+-- FPS BOOST: сначала только раскрытие выбора режимов, без изменения графики.
+local fpsOptions=nil
+local fpsToggleRow=addToggle("FPS BOOST",false,function(v)
+    print("[WS FPS TEST] FPS BOOST: " .. (v and "ON" or "OFF"))
+    if fpsOptions then
+        fpsOptions.Visible=v
+        fpsOptions.Size=v and UDim2.new(1,-5,0,36) or UDim2.new(1,-5,0,0)
+    end
+end,Content)
+fpsToggleRow.LayoutOrder=2
+
+-- Контейнер создаётся после переключателя и занимает нулевую высоту,
+-- пока FPS BOOST выключен. Для кнопок используется штатный helper button().
+fpsOptions=Instance.new("Frame")
+fpsOptions.Name="FPSBoostOptions"
+fpsOptions.Size=UDim2.new(1,-5,0,0)
+fpsOptions.BackgroundTransparency=1
+fpsOptions.BorderSizePixel=0
+fpsOptions.ClipsDescendants=true
+fpsOptions.ZIndex=4
+fpsOptions.LayoutOrder=3
+fpsOptions.Visible=false
+fpsOptions.Parent=Content
+
+local fpsLightButton=button(
+    fpsOptions,"Лёгкий",
+    UDim2.new(1/3,-4,1,0),
+    UDim2.new(0,0,0,0)
+)
+local fpsMediumButton=button(
+    fpsOptions,"Средний",
+    UDim2.new(1/3,-4,1,0),
+    UDim2.new(1/3,2,0,0)
+)
+local fpsMaximumButton=button(
+    fpsOptions,"Максимальный",
+    UDim2.new(1/3,-4,1,0),
+    UDim2.new(2/3,4,0,0)
+)
+
+fpsLightButton.TextSize=12
+fpsMediumButton.TextSize=12
+fpsMaximumButton.TextSize=11
+
+local fpsModeButtons={
+    ["Лёгкий"]=fpsLightButton,
+    ["Средний"]=fpsMediumButton,
+    ["Максимальный"]=fpsMaximumButton,
+}
+
+local function selectFPSMode(mode)
+    for name,control in pairs(fpsModeButtons) do
+        local selected=(name==mode)
+        control.BackgroundColor3=selected and C.Green or C.Panel2
+        control.TextColor3=selected and C.Black or C.White
+    end
+    print("[WS FPS TEST] Выбран режим: " .. mode)
+end
+
+connect(fpsLightButton.Activated,function()
+    if not shuttingDown then selectFPSMode("Лёгкий") end
+end)
+connect(fpsMediumButton.Activated,function()
+    if not shuttingDown then selectFPSMode("Средний") end
+end)
+connect(fpsMaximumButton.Activated,function()
+    if not shuttingDown then selectFPSMode("Максимальный") end
+end)
+
+local telemetryToggleRow=addToggle("FPS и PING",TelemetryEnabled,function(v)  
     TelemetryEnabled=v  
     updateHUDVisibility()  
 
@@ -2470,62 +2384,7 @@ addToggle("FPS и PING",TelemetryEnabled,function(v)
         pingElapsed=0  
     end  
 end,Content)
-
-addSection("FPS BOOST",Content)
-
-addToggle("FPS BOOST",FPSBoostEnabled,function(v)
-    setFPSBoost(v, FPSBoostLevel)
-end,Content)
-
-local levelHint=label(
-    Content,
-    "Выбери уровень (работает только при включённом FPS BOOST):",
-    UDim2.new(1,-8,0,22),
-    UDim2.fromOffset(3,0),
-    C.White
-)
-levelHint.TextSize=11
-levelHint.TextWrapped=true
-
-local levelRow=Instance.new("Frame")
-levelRow.Size=UDim2.new(1,-5,0,36)
-levelRow.BackgroundTransparency=1
-levelRow.ZIndex=4
-levelRow.Parent=Content
-
-local function makeLevelButton(text, level, xScale)
-    local b=button(levelRow, text, UDim2.new(0.32, -4, 1, 0), UDim2.new(xScale, 0, 0, 0))
-    b.TextSize=12
-    b.BackgroundColor3 = (FPSBoostLevel == level) and C.Green or C.Panel2
-    b.TextColor3 = (FPSBoostLevel == level) and C.Black or C.White
-
-    connect(b.Activated, function()
-        if shuttingDown then return end
-        FPSBoostLevel = level
-        if FPSBoostEnabled then
-            applyFPSBoost(level)
-        end
-        saveSettings()
-        buildTelemetryPage() -- обновить подсветку кнопок
-    end)
-
-    return b
-end
-
-makeLevelButton("ЛЕГКИЙ", 1, 0)
-makeLevelButton("СРЕДНИЙ", 2, 0.34)
-makeLevelButton("МАКС", 3, 0.68)
-
-local desc=label(
-    Content,
-    "Лёгкий — тени + качество\nСредний — + волны воды, ниже качество\nМакс — минимальная графика, максимум FPS",
-    UDim2.new(1,-8,0,48),
-    UDim2.fromOffset(3,0),
-    C.Gray
-)
-desc.TextSize=10
-desc.TextWrapped=true
-desc.TextYAlignment=Enum.TextYAlignment.Top
+telemetryToggleRow.LayoutOrder=4
 
 end
 
@@ -2576,7 +2435,6 @@ shuttingDown=true
 
 stopFly()  
 stopNoclip()  
-restoreFPSBoost()
 
 PlayerSettings.Sprint=false  
 PlayerSettings.Jump=false  
@@ -2726,10 +2584,6 @@ task.spawn(function()
     if PlayerSettings.Jump then setJump(true) end
     if PlayerSettings.Noclip then setNoclip(true) end
     if PlayerSettings.Fly then setFly(true) end
-
-    if FPSBoostEnabled then
-        applyFPSBoost(FPSBoostLevel)
-    end
 
     if Settings.Players or Settings.NPCs or Settings.Vehicles
         or Settings.Prompts or Settings.Interior or Settings.Objects then

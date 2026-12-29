@@ -2761,6 +2761,10 @@ local AccountMonitorLabels = {}
 local ServerListData = {}
 local AccountServerStatusLabel = nil
 local AccountAutoRefreshToken = 0
+local ServerDropdownOpen = true
+local ServerScrollFrame = nil
+local ServerArrowButton = nil
+local ServerDropdownFrame = nil
 
 local function fetchServers(sortOrder)
     -- sortOrder: "Asc" = меньше игроков, "Desc" = больше игроков
@@ -2774,22 +2778,14 @@ local function fetchServers(sortOrder)
     return {}
 end
 
-local function renderServerList(list, parentContent, statusLabel)
-    local old = parentContent:FindFirstChild("ServerListFrame")
-    if old then old:Destroy() end
+local function renderServerList(list, statusLabel)
+    if not ServerScrollFrame or not ServerScrollFrame.Parent then return end
 
-    local listFrame = Instance.new("Frame")
-    listFrame.Name = "ServerListFrame"
-    listFrame.Size = UDim2.new(1, -5, 0, 0)
-    listFrame.BackgroundTransparency = 1
-    listFrame.AutomaticSize = Enum.AutomaticSize.Y
-    listFrame.ZIndex = 4
-    listFrame.Parent = parentContent
-
-    local listLayout = Instance.new("UIListLayout")
-    listLayout.Padding = UDim.new(0, 4)
-    listLayout.SortOrder = Enum.SortOrder.LayoutOrder
-    listLayout.Parent = listFrame
+    for _, child in ipairs(ServerScrollFrame:GetChildren()) do
+        if not child:IsA("UIListLayout") and not child:IsA("UIPadding") then
+            child:Destroy()
+        end
+    end
 
     if not list or #list == 0 then
         if statusLabel then
@@ -2800,19 +2796,19 @@ local function renderServerList(list, parentContent, statusLabel)
     end
 
     if statusLabel then
-        statusLabel.Text = "Серверов: " .. #list .. "  |  автообновление каждые 15 сек"
+        statusLabel.Text = "Серверов: " .. #list .. "  |  автообновление 15 сек"
         statusLabel.TextColor3 = C.Green
     end
 
     for i, s in ipairs(list) do
-        if i > 12 then break end
+        if i > 20 then break end
         local row = Instance.new("Frame")
-        row.Size = UDim2.new(1, 0, 0, 36)
+        row.Size = UDim2.new(1, -4, 0, 34)
         row.BackgroundColor3 = C.Panel2
-        row.BackgroundTransparency = 0.15
+        row.BackgroundTransparency = 0.12
         row.BorderSizePixel = 0
-        row.ZIndex = 4
-        row.Parent = listFrame
+        row.ZIndex = 6
+        row.Parent = ServerScrollFrame
         corner(row, 4)
 
         local playing = s.playing or 0
@@ -2821,10 +2817,12 @@ local function renderServerList(list, parentContent, statusLabel)
 
         local info = label(row, (isCurrent and "[ВЫ ЗДЕСЬ] " or "") .. playing .. " / " .. maxp .. " игроков", UDim2.new(1, -90, 1, 0), UDim2.fromOffset(8, 0), isCurrent and C.Green or C.White)
         info.TextSize = 12
+        info.ZIndex = 7
 
         if not isCurrent and s.id then
-            local joinBtn = button(row, "ВОЙТИ", UDim2.fromOffset(70, 28), UDim2.new(1, -78, 0.5, -14))
+            local joinBtn = button(row, "ВОЙТИ", UDim2.fromOffset(68, 26), UDim2.new(1, -74, 0.5, -13))
             joinBtn.TextSize = 11
+            joinBtn.ZIndex = 8
             connect(joinBtn.Activated, function()
                 if not shuttingDown then
                     teleportToServer(s.id)
@@ -2939,11 +2937,6 @@ local function buildAccountPage()
     -- ===== СЕРВЕРЫ =====
     addSection("СЕРВЕРЫ", Content)
 
-    local serverStatus = label(Content, "Автозагрузка серверов...", UDim2.new(1, -8, 0, 20), UDim2.fromOffset(3, 0), C.Gray)
-    serverStatus.TextSize = 11
-    serverStatus.TextWrapped = true
-    AccountServerStatusLabel = serverStatus
-
     local btnRow = Instance.new("Frame")
     btnRow.Size = UDim2.new(1, -5, 0, 36)
     btnRow.BackgroundTransparency = 1
@@ -2959,13 +2952,96 @@ local function buildAccountPage()
         return b
     end
 
+    local serverStatus = label(Content, "Автозагрузка серверов...", UDim2.new(1, -8, 0, 18), UDim2.fromOffset(3, 0), C.Gray)
+    serverStatus.TextSize = 11
+    AccountServerStatusLabel = serverStatus
+
+    -- Шапка с стрелкой
+    local dropHeader = Instance.new("TextButton")
+    dropHeader.Size = UDim2.new(1, -5, 0, 36)
+    dropHeader.BackgroundColor3 = C.Panel2
+    dropHeader.BorderSizePixel = 0
+    dropHeader.Text = ""
+    dropHeader.AutoButtonColor = true
+    dropHeader.ZIndex = 5
+    dropHeader.Parent = Content
+    corner(dropHeader, 5)
+    stroke(dropHeader, C.Green, 1)
+
+    local dropTitle = label(dropHeader, "Список серверов", UDim2.new(1, -50, 1, 0), UDim2.fromOffset(12, 0), C.White)
+    dropTitle.TextSize = 13
+    dropTitle.Font = Enum.Font.GothamBold
+    dropTitle.ZIndex = 6
+
+    local arrowLbl = label(dropHeader, "▼", UDim2.fromOffset(30, 36), UDim2.new(1, -36, 0, 0), C.Green)
+    arrowLbl.TextSize = 16
+    arrowLbl.TextXAlignment = Enum.TextXAlignment.Center
+    arrowLbl.ZIndex = 6
+    ServerArrowButton = arrowLbl
+
+    -- Выезжающая область со скроллом
+    local dropBody = Instance.new("Frame")
+    dropBody.Name = "ServerDropdownBody"
+    dropBody.Size = UDim2.new(1, -5, 0, 180)
+    dropBody.BackgroundColor3 = C.Panel
+    dropBody.BackgroundTransparency = 0.2
+    dropBody.BorderSizePixel = 0
+    dropBody.ClipsDescendants = true
+    dropBody.Visible = ServerDropdownOpen
+    dropBody.ZIndex = 5
+    dropBody.Parent = Content
+    corner(dropBody, 5)
+    stroke(dropBody, C.GreenDark, 1)
+    ServerDropdownFrame = dropBody
+
+    local scroll = Instance.new("ScrollingFrame")
+    scroll.Size = UDim2.new(1, -8, 1, -8)
+    scroll.Position = UDim2.fromOffset(4, 4)
+    scroll.BackgroundTransparency = 1
+    scroll.BorderSizePixel = 0
+    scroll.ScrollBarThickness = 4
+    scroll.ScrollBarImageColor3 = C.Green
+    scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+    scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+    scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    scroll.ZIndex = 6
+    scroll.Parent = dropBody
+    ServerScrollFrame = scroll
+
+    local scrollLayout = Instance.new("UIListLayout")
+    scrollLayout.Padding = UDim.new(0, 4)
+    scrollLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    scrollLayout.Parent = scroll
+
+    local scrollPad = Instance.new("UIPadding")
+    scrollPad.PaddingTop = UDim.new(0, 2)
+    scrollPad.PaddingBottom = UDim.new(0, 2)
+    scrollPad.PaddingLeft = UDim.new(0, 2)
+    scrollPad.PaddingRight = UDim.new(0, 2)
+    scrollPad.Parent = scroll
+
+    local function setDropdownOpen(open)
+        ServerDropdownOpen = open
+        dropBody.Visible = open
+        dropBody.Size = open and UDim2.new(1, -5, 0, 180) or UDim2.new(1, -5, 0, 0)
+        arrowLbl.Text = open and "▼" or "▶"
+    end
+
+    setDropdownOpen(ServerDropdownOpen)
+
+    connect(dropHeader.Activated, function()
+        if shuttingDown then return end
+        setDropdownOpen(not ServerDropdownOpen)
+    end)
+
     makeSrvBtn("БОЛЬШЕ ИГРОКОВ", 0, function()
         serverStatus.Text = "Поиск сервера..."
         serverStatus.TextColor3 = C.Green
+        setDropdownOpen(true)
         task.spawn(function()
             local list = fetchServers("Desc")
             ServerListData = list
-            renderServerList(list, Content, serverStatus)
+            renderServerList(list, serverStatus)
             for _, s in ipairs(list) do
                 if s.id and s.id ~= game.JobId and (s.playing or 0) < (s.maxPlayers or 100) then
                     serverStatus.Text = "Переход: " .. (s.playing or "?") .. "/" .. (s.maxPlayers or "?")
@@ -2981,10 +3057,11 @@ local function buildAccountPage()
     makeSrvBtn("МЕНЬШЕ ИГРОКОВ", 0.34, function()
         serverStatus.Text = "Поиск сервера..."
         serverStatus.TextColor3 = C.Green
+        setDropdownOpen(true)
         task.spawn(function()
             local list = fetchServers("Asc")
             ServerListData = list
-            renderServerList(list, Content, serverStatus)
+            renderServerList(list, serverStatus)
             for _, s in ipairs(list) do
                 if s.id and s.id ~= game.JobId and (s.playing or 0) > 0 then
                     serverStatus.Text = "Переход: " .. (s.playing or "?") .. "/" .. (s.maxPlayers or "?")
@@ -3003,15 +3080,15 @@ local function buildAccountPage()
         rejoinServer()
     end)
 
-    -- Первая загрузка + автообновление списка серверов
+    -- Первая загрузка + автообновление
     AccountAutoRefreshToken = AccountAutoRefreshToken + 1
     local myToken = AccountAutoRefreshToken
     task.spawn(function()
         while not shuttingDown and CurrentTab == "Аккаунт" and myToken == AccountAutoRefreshToken do
             local list = fetchServers("Desc")
             ServerListData = list
-            if CurrentTab == "Аккаунт" and myToken == AccountAutoRefreshToken and Content and Content.Parent then
-                renderServerList(list, Content, serverStatus)
+            if CurrentTab == "Аккаунт" and myToken == AccountAutoRefreshToken then
+                renderServerList(list, serverStatus)
             end
             task.wait(15)
         end

@@ -3322,6 +3322,61 @@ if shuttingDown or not Screen.Parent then break end
 end
 
 end)
+-- =========================================
+-- WS CLEAN DARK UI
+-- =========================================
+
+local WS_DARK = Color3.fromRGB(15, 15, 15)
+local WS_BORDER = Color3.fromRGB(45, 45, 45)
+local WS_WHITE = Color3.fromRGB(245, 245, 245)
+
+local function WS_CleanObject(obj)
+    if obj:IsDescendantOf(TabBar) or obj == Logo then
+        return
+    end
+
+    if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
+        obj.TextColor3 = WS_WHITE
+    end
+
+    if obj:IsA("UIStroke") then
+        obj.Color = WS_BORDER
+        obj.Transparency = 0.35
+    end
+
+    if obj:IsA("Frame") or obj:IsA("ScrollingFrame") then
+        if obj.BackgroundColor3 == C.Green
+            or obj.BackgroundColor3 == C.GreenDark then
+            obj.BackgroundColor3 = WS_DARK
+        end
+    end
+end
+
+local function WS_CleanRoot(root)
+    if not root then return end
+
+    for _, obj in ipairs(root:GetDescendants()) do
+        WS_CleanObject(obj)
+    end
+
+    connect(root.DescendantAdded, function(obj)
+        task.defer(function()
+            if obj.Parent then
+                WS_CleanObject(obj)
+            end
+        end)
+    end)
+end
+
+WS_CleanRoot(Screen)
+
+if FlightGui then
+    WS_CleanRoot(FlightGui)
+end
+
+-- =========================================
+-- END CLEAN DARK UI
+-- =========================================
 
 setTab("ESP")
 updateHUDVisibility()

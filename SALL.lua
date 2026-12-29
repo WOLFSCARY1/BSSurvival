@@ -2288,6 +2288,7 @@ end
 --========================================================
 
 local FPSBoostOriginals = nil
+local FPSBoostModified = {} -- сюда сохраняем изменённые объекты, чтобы вернуть
 
 local function captureFPSBoostOriginals()
     if FPSBoostOriginals then return end
@@ -2303,8 +2304,15 @@ local function captureFPSBoostOriginals()
         Effects = {},
     }
     for _, effect in ipairs(lighting:GetChildren()) do
-        if effect:IsA("PostEffect") or effect:IsA("Atmosphere") then
-            FPSBoostOriginals.Effects[effect] = true
+        if effect:IsA("PostEffect") then
+            FPSBoostOriginals.Effects[effect] = effect.Enabled
+        elseif effect:IsA("Atmosphere") then
+            FPSBoostOriginals.Effects[effect] = {
+                Density = effect.Density,
+                Haze = effect.Haze,
+                Glare = effect.Glare,
+                Offset = effect.Offset,
+            }
         end
     end
     pcall(function()
@@ -2312,31 +2320,79 @@ local function captureFPSBoostOriginals()
     end)
 end
 
+local function saveModified(obj, data)
+    if not FPSBoostModified[obj] then
+        FPSBoostModified[obj] = data
+    end
+end
+
 local function restoreFPSBoost()
-    if not FPSBoostOriginals then return end
-    local lighting = game:GetService("Lighting")
-    local o = FPSBoostOriginals
-    pcall(function()
-        lighting.GlobalShadows = o.GlobalShadows
-        lighting.FogEnd = o.FogEnd
-        lighting.FogStart = o.FogStart
-        lighting.Brightness = o.Brightness
-        lighting.Ambient = o.Ambient
-        lighting.OutdoorAmbient = o.OutdoorAmbient
-        if o.Technology then
-            lighting.Technology = o.Technology
-        end
-        for effect, _ in pairs(o.Effects) do
-            if effect and effect.Parent then
-                if effect:IsA("PostEffect") then
-                    effect.Enabled = true
+    -- Восстанавливаем освещение
+    if FPSBoostOriginals then
+        local lighting = game:GetService("Lighting")
+        local o = FPSBoostOriginals
+        pcall(function()
+            lighting.GlobalShadows = o.GlobalShadows
+            lighting.FogEnd = o.FogEnd
+            lighting.FogStart = o.FogStart
+            lighting.Brightness = o.Brightness
+            lighting.Ambient = o.Ambient
+            lighting.OutdoorAmbient = o.OutdoorAmbient
+            if o.Technology then
+                lighting.Technology = o.Technology
+            end
+            for effect, data in pairs(o.Effects) do
+                if effect and effect.Parent then
+                    if type(data) == "table" then
+                        for k, v in pairs(data) do
+                            pcall(function() effect[k] = v end)
+                        end
+                    else
+                        pcall(function() effect.Enabled = data end)
+                    end
                 end
             end
+            if o.QualityLevel ~= nil then
+                settings().Rendering.QualityLevel = o.QualityLevel
+            end
+        end)
+    end
+
+    -- Восстанавливаем все изменённые объекты (текстуры, частицы и т.д.)
+    for obj, data in pairs(FPSBoostModified) do
+        if obj and obj.Parent then
+            pcall(function()
+                if data.TextureID ~= nil then
+                    obj.TextureID = data.TextureID
+                end
+                if data.TextureId ~= nil then
+                    obj.TextureId = data.TextureId
+                end
+                if data.RenderFidelity ~= nil then
+                    obj.RenderFidelity = data.RenderFidelity
+                end
+                if data.Transparency ~= nil then
+                    obj.Transparency = data.Transparency
+                end
+                if data.Enabled ~= nil then
+                    obj.Enabled = data.Enabled
+                end
+                if data.ShirtTemplate ~= nil then
+                    obj.ShirtTemplate = data.ShirtTemplate
+                end
+                if data.PantsTemplate ~= nil then
+                    obj.PantsTemplate = data.PantsTemplate
+                end
+                if data.CastShadow ~= nil then
+                    obj.CastShadow = data.CastShadow
+                end
+                if data.Material ~= nil then
+                    obj.Material = data.Material
+                end
+            end)
         end
-        if o.QualityLevel ~= nil then
-            settings().Rendering.QualityLevel = o.QualityLevel
-        end
-    end)
+    end
+    table.clear(FPSBoostModified)
 end
 
 local function applyFPSBoost(level)
@@ -2345,7 +2401,7 @@ local function applyFPSBoost(level)
     local lighting = game:GetService("Lighting")
 
     pcall(function()
-        -- Общее для ВСЕХ уровней (уже жёстко)
+        -- ========== ОБЩЕЕ ДЛЯ ВСЕХ УРОВНЕЙ ==========
         lighting.GlobalShadows = false
         lighting.FogEnd = 9e9
         lighting.FogStart = 0
@@ -2377,7 +2433,8 @@ local function applyFPSBoost(level)
             end
         end)
 
-        if level == 1 then -- Лёгкий (уже жёстче обычного)
+        -- ========== ЛЁГКИЙ ==========
+        if level == 1 then
             settings().Rendering.QualityLevel = 2
             lighting.Ambient = Color3.fromRGB(110, 110, 110)
             lighting.OutdoorAmbient = Color3.fromRGB(110, 110, 110)
@@ -2385,29 +2442,51 @@ local function applyFPSBoost(level)
             task.spawn(function()
                 local count = 0
                 for _, obj in ipairs(Workspace:GetDescendants()) do
-                    if count > 600 then break end
+                    if count > 800 then break end
                     if obj:IsA("MeshPart") then
-                        pcall(function() obj.RenderFidelity = Enum.RenderFidelity.Performance end)
+                        pcall(function()
+                            saveModified(obj, {RenderFidelity = obj.RenderFidelity, CastShadow = obj.CastShadow})
+                            obj.RenderFidelity = Enum.RenderFidelity.Performance
+                            obj.CastShadow = false
+                        end)
+                        count = count + 1
+                    elseif obj:IsA("BasePart") and not obj:IsA("MeshPart") then
+                        pcall(function()
+                            saveModified(obj, {CastShadow = obj.CastShadow})
+                            obj.CastShadow = false
+                        end)
                         count = count + 1
                     elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") then
-                        pcall(function() obj.Enabled = false end)
+                        pcall(function()
+                            saveModified(obj, {Enabled = obj.Enabled})
+                            obj.Enabled = false
+                        end)
                         count = count + 1
                     end
                 end
             end)
 
-        elseif level == 2 then -- Средний
+        -- ========== СРЕДНИЙ ==========
+        elseif level == 2 then
             settings().Rendering.QualityLevel = 1
-            lighting.Ambient = Color3.fromRGB(90, 90, 90)
-            lighting.OutdoorAmbient = Color3.fromRGB(90, 90, 90)
+            lighting.Ambient = Color3.fromRGB(85, 85, 85)
+            lighting.OutdoorAmbient = Color3.fromRGB(85, 85, 85)
+
+            simplifyCharacters(false)
 
             task.spawn(function()
                 local count = 0
                 for _, obj in ipairs(Workspace:GetDescendants()) do
-                    if count > 1000 then break end
+                    if count > 1500 then break end
                     if obj:IsA("MeshPart") then
                         pcall(function()
+                            saveModified(obj, {
+                                RenderFidelity = obj.RenderFidelity,
+                                TextureID = obj.TextureID,
+                                CastShadow = obj.CastShadow
+                            })
                             obj.RenderFidelity = Enum.RenderFidelity.Performance
+                            obj.CastShadow = false
                             if obj.TextureID and obj.TextureID ~= "" then
                                 obj.TextureID = ""
                             end
@@ -2415,31 +2494,53 @@ local function applyFPSBoost(level)
                         count = count + 1
                     elseif obj:IsA("SpecialMesh") then
                         pcall(function()
+                            saveModified(obj, {TextureId = obj.TextureId})
                             if obj.TextureId and obj.TextureId ~= "" then
                                 obj.TextureId = ""
                             end
                         end)
                         count = count + 1
-                    elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") or obj:IsA("Smoke") or obj:IsA("Fire") then
-                        pcall(function() obj.Enabled = false end)
+                    elseif obj:IsA("BasePart") then
+                        pcall(function()
+                            saveModified(obj, {CastShadow = obj.CastShadow})
+                            obj.CastShadow = false
+                        end)
+                        count = count + 1
+                    elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam")
+                        or obj:IsA("Smoke") or obj:IsA("Fire") then
+                        pcall(function()
+                            saveModified(obj, {Enabled = obj.Enabled})
+                            obj.Enabled = false
+                        end)
                         count = count + 1
                     end
                 end
             end)
 
-        else -- Макс (максимально жёстко)
+        -- ========== МАКС ==========
+        else
             settings().Rendering.QualityLevel = 1
-            lighting.Ambient = Color3.fromRGB(60, 60, 60)
-            lighting.OutdoorAmbient = Color3.fromRGB(60, 60, 60)
+            lighting.Ambient = Color3.fromRGB(55, 55, 55)
+            lighting.OutdoorAmbient = Color3.fromRGB(55, 55, 55)
+
+            simplifyCharacters(true)
 
             task.spawn(function()
                 local count = 0
                 for _, obj in ipairs(Workspace:GetDescendants()) do
-                    if count > 2000 then break end
+                    if count > 3000 then break end
 
                     if obj:IsA("MeshPart") then
                         pcall(function()
+                            saveModified(obj, {
+                                RenderFidelity = obj.RenderFidelity,
+                                TextureID = obj.TextureID,
+                                CastShadow = obj.CastShadow,
+                                Material = obj.Material
+                            })
                             obj.RenderFidelity = Enum.RenderFidelity.Performance
+                            obj.CastShadow = false
+                            obj.Material = Enum.Material.Plastic
                             if obj.TextureID and obj.TextureID ~= "" then
                                 obj.TextureID = ""
                             end
@@ -2448,28 +2549,110 @@ local function applyFPSBoost(level)
 
                     elseif obj:IsA("SpecialMesh") then
                         pcall(function()
+                            saveModified(obj, {TextureId = obj.TextureId})
                             if obj.TextureId and obj.TextureId ~= "" then
                                 obj.TextureId = ""
                             end
+                        end)
+                        count = count + 1
+
+                    elseif obj:IsA("BasePart") then
+                        pcall(function()
+                            saveModified(obj, {
+                                CastShadow = obj.CastShadow,
+                                Material = obj.Material
+                            })
+                            obj.CastShadow = false
+                            obj.Material = Enum.Material.Plastic
                         end)
                         count = count + 1
 
                     elseif obj:IsA("Decal") or obj:IsA("Texture") then
-                        pcall(function() obj.Transparency = 1 end)
+                        pcall(function()
+                            saveModified(obj, {Transparency = obj.Transparency})
+                            obj.Transparency = 1
+                        end)
                         count = count + 1
 
-                    elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") 
+                    elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam")
                         or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
-                        pcall(function() obj.Enabled = false end)
-                        count = count + 1
-
-                    elseif obj:IsA("Shirt") or obj:IsA("Pants") or obj:IsA("ShirtGraphic") then
-                        -- Убираем одежду с NPC/игроков для снижения нагрузки
-                        pcall(function() obj:Destroy() end)
+                        pcall(function()
+                            saveModified(obj, {Enabled = obj.Enabled})
+                            obj.Enabled = false
+                        end)
                         count = count + 1
                     end
                 end
             end)
+        end
+    end)
+end
+
+local function simplifyCharacters(aggressive)
+    -- Упрощает модели игроков и NPC
+    task.spawn(function()
+        local count = 0
+        for _, model in ipairs(Workspace:GetDescendants()) do
+            if count > 150 then break end
+            if model:IsA("Model") and model:FindFirstChildOfClass("Humanoid") then
+                -- Не трогаем своего персонажа слишком сильно на среднем уровне
+                local isLocal = (model == LocalPlayer.Character)
+
+                for _, obj in ipairs(model:GetDescendants()) do
+                    if obj:IsA("Accessory") or obj:IsA("Hat") then
+                        pcall(function()
+                            -- Прячем аксессуары
+                            for _, p in ipairs(obj:GetDescendants()) do
+                                if p:IsA("BasePart") then
+                                    saveModified(p, {Transparency = p.Transparency})
+                                    p.Transparency = 1
+                                end
+                            end
+                        end)
+                        count = count + 1
+
+                    elseif obj:IsA("MeshPart") then
+                        pcall(function()
+                            saveModified(obj, {
+                                RenderFidelity = obj.RenderFidelity,
+                                TextureID = obj.TextureID
+                            })
+                            obj.RenderFidelity = Enum.RenderFidelity.Performance
+                            if aggressive or not isLocal then
+                                if obj.TextureID and obj.TextureID ~= "" then
+                                    obj.TextureID = ""
+                                end
+                            end
+                        end)
+                        count = count + 1
+
+                    elseif obj:IsA("SpecialMesh") then
+                        pcall(function()
+                            saveModified(obj, {TextureId = obj.TextureId})
+                            if aggressive or not isLocal then
+                                if obj.TextureId and obj.TextureId ~= "" then
+                                    obj.TextureId = ""
+                                end
+                            end
+                        end)
+                        count = count + 1
+
+                    elseif aggressive and (obj:IsA("Shirt") or obj:IsA("Pants") or obj:IsA("ShirtGraphic")) then
+                        pcall(function()
+                            -- На максе прячем одежду (не удаляем)
+                            if obj:IsA("Shirt") or obj:IsA("Pants") then
+                                saveModified(obj, {
+                                    ShirtTemplate = obj:IsA("Shirt") and obj.ShirtTemplate or nil,
+                                    PantsTemplate = obj:IsA("Pants") and obj.PantsTemplate or nil
+                                })
+                                if obj:IsA("Shirt") then obj.ShirtTemplate = "" end
+                                if obj:IsA("Pants") then obj.PantsTemplate = "" end
+                            end
+                        end)
+                        count = count + 1
+                    end
+                end
+            end
         end
     end)
 end
@@ -2554,7 +2737,7 @@ makeLevelButton("ЛЕГКИЙ", 1, 0)
 makeLevelButton("СРЕДНИЙ", 2, 0.34)
 makeLevelButton("МАКС", 3, 0.68)
 
-local desc = label(Content, "Нажми = включить (зелёный)\nЕщё раз = выключить (серый)\nВсе режимы теперь жёсткие. Макс — убирает текстуры, частицы и одежду NPC", UDim2.new(1,-8,0,48), UDim2.fromOffset(3,0), C.Gray)
+local desc = label(Content, "Нажми = включить (зелёный)\nЕщё раз = выключить (серый)\nМакс: текстуры, тени, материалы, частицы, NPC — всё упрощено", UDim2.new(1,-8,0,48), UDim2.fromOffset(3,0), C.Gray)
 desc.TextSize = 10
 desc.TextWrapped = true
 

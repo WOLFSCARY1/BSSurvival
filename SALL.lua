@@ -3143,45 +3143,6 @@ end)
 -- ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК
 --========================================================
 
--- =========================================
--- WS PAGE TEXT STYLE
--- Оформление только содержимого вкладок
--- =========================================
-
-local function WS_StylePageObject(obj)
-    if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
-        if obj:GetAttribute("WS_PageStyled") then return end
-        obj:SetAttribute("WS_PageStyled", true)
-
-        obj.TextColor3 = C.White
-        obj.TextSize = 13
-        obj.Font = Enum.Font.GothamMedium
-
-        connect(obj:GetPropertyChangedSignal("TextColor3"), function()
-            if obj.Parent and obj.TextColor3 ~= C.White then
-                obj.TextColor3 = C.White
-            end
-        end)
-
-    elseif obj:IsA("UIStroke") then
-        obj.Enabled = false
-    end
-end
-
-local function WS_StylePage()
-    for _, obj in ipairs(Content:GetDescendants()) do
-        WS_StylePageObject(obj)
-    end
-end
-
-connect(Content.DescendantAdded, function(obj)
-    task.defer(function()
-        if obj.Parent then
-            WS_StylePageObject(obj)
-        end
-    end)
-end)
-
 local function setTab(tab)
 CurrentTab=tab
 updateTab()

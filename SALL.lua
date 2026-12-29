@@ -2403,8 +2403,6 @@ local function applyFPSBoost(level)
     pcall(function()
         -- ========== ОБЩЕЕ ДЛЯ ВСЕХ УРОВНЕЙ ==========
         lighting.GlobalShadows = false
-        lighting.FogEnd = 9e9
-        lighting.FogStart = 0
         lighting.Brightness = 1
 
         for _, effect in ipairs(lighting:GetChildren()) do
@@ -2436,6 +2434,8 @@ local function applyFPSBoost(level)
         -- ========== ЛЁГКИЙ ==========
         if level == 1 then
             settings().Rendering.QualityLevel = 2
+            lighting.FogStart = 80
+            lighting.FogEnd = 280
             lighting.Ambient = Color3.fromRGB(110, 110, 110)
             lighting.OutdoorAmbient = Color3.fromRGB(110, 110, 110)
 
@@ -2469,6 +2469,8 @@ local function applyFPSBoost(level)
         -- ========== СРЕДНИЙ ==========
         elseif level == 2 then
             settings().Rendering.QualityLevel = 1
+            lighting.FogStart = 40
+            lighting.FogEnd = 160
             lighting.Ambient = Color3.fromRGB(85, 85, 85)
             lighting.OutdoorAmbient = Color3.fromRGB(85, 85, 85)
 
@@ -2520,6 +2522,8 @@ local function applyFPSBoost(level)
         -- ========== МАКС ==========
         else
             settings().Rendering.QualityLevel = 1
+            lighting.FogStart = 20
+            lighting.FogEnd = 90
             lighting.Ambient = Color3.fromRGB(55, 55, 55)
             lighting.OutdoorAmbient = Color3.fromRGB(55, 55, 55)
 
@@ -2737,7 +2741,7 @@ makeLevelButton("ЛЕГКИЙ", 1, 0)
 makeLevelButton("СРЕДНИЙ", 2, 0.34)
 makeLevelButton("МАКС", 3, 0.68)
 
-local desc = label(Content, "Нажми = включить (зелёный)\nЕщё раз = выключить (серый)\nМакс: текстуры, тени, материалы, частицы, NPC — всё упрощено", UDim2.new(1,-8,0,48), UDim2.fromOffset(3,0), C.Gray)
+local desc = label(Content, "Нажми = включить (зелёный)\nЕщё раз = выключить (серый)\nМакс: короткая дальность (Fog 90), без текстур, теней и частиц", UDim2.new(1,-8,0,48), UDim2.fromOffset(3,0), C.Gray)
 desc.TextSize = 10
 desc.TextWrapped = true
 

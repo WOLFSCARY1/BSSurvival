@@ -332,7 +332,7 @@ local function saveRecording(name)
 		name = name,
 		points = ActionRecorder.Points,
 		interval = ActionRecorder.Interval,
-		time = (type(os) == "table" and type(os.time) == "function" and os.time()) or 0
+		time = os.time()
 	})
 
 	saveSavedList()
@@ -356,107 +356,97 @@ local function loadSavedRecording(index)
 end
 
 local function showNamePopup(onSave, onCancel)
-	-- Без corner/stroke — они объявлены ниже, иначе nil и чёрный квадрат
+	-- Всплывающее окно «Введите название»
 	local popupGui = Instance.new("ScreenGui")
 	popupGui.Name = "WS_NamePopup"
 	popupGui.ResetOnSpawn = false
 	popupGui.IgnoreGuiInset = true
-	popupGui.DisplayOrder = 5000
+	popupGui.DisplayOrder = 3000
 	popupGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	popupGui.Parent = PlayerGui
 
-	local overlay = Instance.new("TextButton")
+	local overlay = Instance.new("Frame")
 	overlay.Size = UDim2.fromScale(1, 1)
-	overlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-	overlay.BackgroundTransparency = 0.4
+	overlay.BackgroundColor3 = Color3.new(0, 0, 0)
+	overlay.BackgroundTransparency = 0.45
 	overlay.BorderSizePixel = 0
-	overlay.Text = ""
-	overlay.AutoButtonColor = false
 	overlay.ZIndex = 1
 	overlay.Parent = popupGui
 
 	local box = Instance.new("Frame")
-	box.Size = UDim2.fromOffset(300, 170)
+	box.Size = UDim2.fromOffset(280, 160)
 	box.AnchorPoint = Vector2.new(0.5, 0.5)
-	box.Position = UDim2.fromScale(0.5, 0.42)
-	box.BackgroundColor3 = Color3.fromRGB(18, 20, 16)
+	box.Position = UDim2.fromScale(0.5, 0.45)
+	box.BackgroundColor3 = Color3.fromRGB(25, 28, 32)
 	box.BorderSizePixel = 0
-	box.ZIndex = 10
+	box.ZIndex = 2
 	box.Parent = popupGui
-	local boxCorner = Instance.new("UICorner")
-	boxCorner.CornerRadius = UDim.new(0, 10)
-	boxCorner.Parent = box
-	local boxStroke = Instance.new("UIStroke")
-	boxStroke.Color = Color3.fromRGB(175, 245, 55)
-	boxStroke.Thickness = 2
-	boxStroke.Parent = box
+	corner(box, 10)
+	stroke(box, C.Green, 2)
 
 	local title = Instance.new("TextLabel")
-	title.Size = UDim2.new(1, -24, 0, 30)
-	title.Position = UDim2.fromOffset(12, 12)
+	title.Size = UDim2.new(1, -20, 0, 28)
+	title.Position = UDim2.fromOffset(10, 12)
 	title.BackgroundTransparency = 1
 	title.Text = "Название записи"
-	title.TextColor3 = Color3.fromRGB(235, 240, 230)
+	title.TextColor3 = C.White
 	title.TextSize = 16
 	title.Font = Enum.Font.GothamBold
 	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.ZIndex = 11
+	title.ZIndex = 3
 	title.Parent = box
 
 	local nameBox = Instance.new("TextBox")
-	nameBox.Size = UDim2.new(1, -24, 0, 38)
+	nameBox.Size = UDim2.new(1, -24, 0, 36)
 	nameBox.Position = UDim2.fromOffset(12, 48)
-	nameBox.BackgroundColor3 = Color3.fromRGB(30, 34, 28)
+	nameBox.BackgroundColor3 = C.Panel2
 	nameBox.BorderSizePixel = 0
 	nameBox.Text = ""
 	nameBox.PlaceholderText = "Введите название..."
-	nameBox.PlaceholderColor3 = Color3.fromRGB(120, 125, 115)
-	nameBox.TextColor3 = Color3.fromRGB(235, 240, 230)
+	nameBox.PlaceholderColor3 = C.Gray
+	nameBox.TextColor3 = C.White
 	nameBox.TextSize = 14
 	nameBox.Font = Enum.Font.Gotham
 	nameBox.ClearTextOnFocus = false
-	nameBox.ZIndex = 11
+	nameBox.ZIndex = 3
 	nameBox.Parent = box
-	local nbCorner = Instance.new("UICorner")
-	nbCorner.CornerRadius = UDim.new(0, 6)
-	nbCorner.Parent = nameBox
+	corner(nameBox, 6)
+	stroke(nameBox, C.GreenDark, 1)
+
+	local btnRow = Instance.new("Frame")
+	btnRow.Size = UDim2.new(1, -24, 0, 36)
+	btnRow.Position = UDim2.fromOffset(12, 100)
+	btnRow.BackgroundTransparency = 1
+	btnRow.ZIndex = 3
+	btnRow.Parent = box
 
 	local saveBtn = Instance.new("TextButton")
-	saveBtn.Size = UDim2.new(0.46, 0, 0, 38)
-	saveBtn.Position = UDim2.new(0, 12, 0, 100)
-	saveBtn.BackgroundColor3 = Color3.fromRGB(175, 245, 55)
-	saveBtn.BorderSizePixel = 0
+	saveBtn.Size = UDim2.new(0.48, 0, 1, 0)
+	saveBtn.Position = UDim2.new(0, 0, 0, 0)
+	saveBtn.BackgroundColor3 = C.Green
 	saveBtn.Text = "СОХРАНИТЬ"
-	saveBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+	saveBtn.TextColor3 = C.Black
 	saveBtn.TextSize = 13
 	saveBtn.Font = Enum.Font.GothamBold
 	saveBtn.AutoButtonColor = true
-	saveBtn.ZIndex = 11
-	saveBtn.Parent = box
-	local sbCorner = Instance.new("UICorner")
-	sbCorner.CornerRadius = UDim.new(0, 6)
-	sbCorner.Parent = saveBtn
+	saveBtn.ZIndex = 4
+	saveBtn.Parent = btnRow
+	corner(saveBtn, 6)
 
 	local cancelBtn = Instance.new("TextButton")
-	cancelBtn.Size = UDim2.new(0.46, 0, 0, 38)
-	cancelBtn.Position = UDim2.new(0.54, -4, 0, 100)
-	cancelBtn.BackgroundColor3 = Color3.fromRGB(55, 58, 52)
-	cancelBtn.BorderSizePixel = 0
+	cancelBtn.Size = UDim2.new(0.48, 0, 1, 0)
+	cancelBtn.Position = UDim2.new(0.52, 0, 0, 0)
+	cancelBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 65)
 	cancelBtn.Text = "ОТМЕНА"
-	cancelBtn.TextColor3 = Color3.fromRGB(235, 240, 230)
+	cancelBtn.TextColor3 = C.White
 	cancelBtn.TextSize = 13
 	cancelBtn.Font = Enum.Font.GothamBold
 	cancelBtn.AutoButtonColor = true
-	cancelBtn.ZIndex = 11
-	cancelBtn.Parent = box
-	local cbCorner = Instance.new("UICorner")
-	cbCorner.CornerRadius = UDim.new(0, 6)
-	cbCorner.Parent = cancelBtn
+	cancelBtn.ZIndex = 4
+	cancelBtn.Parent = btnRow
+	corner(cancelBtn, 6)
 
-	local closed = false
 	local function close()
-		if closed then return end
-		closed = true
 		pcall(function() popupGui:Destroy() end)
 	end
 
@@ -465,26 +455,23 @@ local function showNamePopup(onSave, onCancel)
 		close()
 		if onSave then onSave(name) end
 	end)
+
 	cancelBtn.Activated:Connect(function()
 		close()
 		if onCancel then onCancel() end
 	end)
-	overlay.Activated:Connect(function()
-		close()
-		if onCancel then onCancel() end
-	end)
+
+	-- Enter = сохранить
 	nameBox.FocusLost:Connect(function(enter)
-		if enter and not closed then
+		if enter then
 			local name = nameBox.Text
 			close()
 			if onSave then onSave(name) end
 		end
 	end)
 
-	task.delay(0.05, function()
-		if not closed and nameBox.Parent then
-			pcall(function() nameBox:CaptureFocus() end)
-		end
+	task.defer(function()
+		nameBox:CaptureFocus()
 	end)
 end
 

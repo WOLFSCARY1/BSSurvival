@@ -809,6 +809,7 @@ local PlayerButton=button(TabBar,"♟  ИГРОК",UDim2.new(1,0,0,36),UDim2.new
 local TeleportButton=button(TabBar,"⌖  ТЕЛЕПОРТ",UDim2.new(1,0,0,36),UDim2.new(0,0,0,120))
 local TelemetryButton=button(TabBar,"◉  ТЕЛЕМЕТРИЯ",UDim2.new(1,0,0,36),UDim2.new(0,0,0,160))
 local GraphicsButton=button(TabBar,"▧  ГРАФИКА",UDim2.new(1,0,0,36),UDim2.new(0,0,0,200))
+local RecorderButton=button(TabBar,"●  ЗАПИСЬ",UDim2.new(1,0,0,36),UDim2.new(0,0,0,240))
 
 local function applyTabFont(tabButton)
 tabButton.Font=Enum.Font.GothamSemibold
@@ -824,6 +825,7 @@ applyTabFont(TeleportButton)
 applyTabFont(TelemetryButton)
 applyTabFont(AccountButton)
 applyTabFont(GraphicsButton)
+applyTabFont(RecorderButton)
 
 local Content=Instance.new("ScrollingFrame")
 Content.Name="PageContent"
@@ -867,6 +869,8 @@ AccountButton.BackgroundColor3=CurrentTab=="Аккаунт" and C.Green or C.Pan
 AccountButton.TextColor3=CurrentTab=="Аккаунт" and C.Black or C.White
 GraphicsButton.BackgroundColor3=CurrentTab=="Графика" and C.Green or C.Panel2
 GraphicsButton.TextColor3=CurrentTab=="Графика" and C.Black or C.White
+RecorderButton.BackgroundColor3=CurrentTab=="Запись" and C.Green or C.Panel2
+RecorderButton.TextColor3=CurrentTab=="Запись" and C.Black or C.White
 
 end
 
@@ -2817,6 +2821,267 @@ local function buildGraphicsPage()
 end
 
 --========================================================
+-- ЗАПИСЬ И ПОВТОР ДЕЙСТВИЙ ИГРОКА
+--========================================================
+local RecorderFile = "WS_Recording_" .. tostring(PlaceId) .. ".json"
+local RecordingData = nil
+local RecorderMode = "idle" -- idle / recording / playing
+local RecorderStartedAt = 0
+local RecorderLastSample = 0
+local RecorderHeartbeat = nil
+local RecorderToolConnections = {}
+local RecorderPlaybackToken = 0
+local RecorderStatusLabel = nil
+local RecorderInfoLabel = nil
+local RecorderSampleRate = 0.10 -- 10 кадров в секунду
+local RecorderMaxSamples = 18000
+
+local function disconnectRecorderTools()
+    for _, c in ipairs(RecorderToolConnections) do pcall(function() c:Disconnect() end) end
+    table.clear(RecorderToolConnections)
+end
+
+local function getRecorderRoot()
+    local character = LocalPlayer.Character
+    local hum = character and character:FindFirstChildOfClass("Humanoid")
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not character or not hum or not root or hum.Health <= 0 then return nil end
+    return character, hum, root
+end
+
+local function recorderStatus(message)
+    if RecorderStatusLabel and RecorderStatusLabel.Parent then
+        RecorderStatusLabel.Text = "СТАТУС: " .. message
+    end
+end
+
+local function recorderInfo()
+    if not RecorderInfoLabel or not RecorderInfoLabel.Parent then return end
+    local count = RecordingData and #(RecordingData.samples or {}) or 0
+    local duration = RecordingData and (RecordingData.duration or 0) or 0
+    RecorderInfoLabel.Text = string.format("Кадров: %d   |   Длительность: %.1f сек", count, duration)
+end
+
+local function stopRecording()
+    if RecorderMode ~= "recording" then return end
+    RecorderMode = "idle"
+    if RecorderHeartbeat then RecorderHeartbeat:Disconnect(); RecorderHeartbeat=nil end
+    disconnectRecorderTools()
+    if RecordingData then
+        RecordingData.duration = math.max(0, os.clock() - RecorderStartedAt)
+        RecordingData.placeId = PlaceId
+        RecordingData.version = 1
+    end
+    recorderStatus("ЗАПИСЬ ОСТАНОВЛЕНА")
+    recorderInfo()
+end
+
+local function recordTool(tool)
+    if not tool or not tool:IsA("Tool") then return end
+    local c = tool.Activated:Connect(function()
+        if RecorderMode == "recording" and RecordingData then
+            table.insert(RecordingData.actions, {
+                t = os.clock() - RecorderStartedAt,
+                kind = "tool",
+                name = tool.Name
+            })
+        end
+    end)
+    table.insert(RecorderToolConnections, c)
+end
+
+local function startRecording()
+    if RecorderMode == "playing" then
+        recorderStatus("СНАЧАЛА ОСТАНОВИ ПОВТОР")
+        return
+    end
+    if RecorderMode == "recording" then return end
+    local character, hum, root = getRecorderRoot()
+    if not root then recorderStatus("ПЕРСОНАЖ НЕ НАЙДЕН"); return end
+
+    RecordingData = {version=1, placeId=PlaceId, samples={}, actions={}, duration=0}
+    RecorderMode = "recording"
+    RecorderStartedAt = os.clock()
+    RecorderLastSample = 0
+    recorderStatus("ИДЁТ ЗАПИСЬ")
+
+    local function watchContainer(container)
+        if not container then return end
+        for _, child in ipairs(container:GetChildren()) do if child:IsA("Tool") then recordTool(child) end end
+        table.insert(RecorderToolConnections, container.ChildAdded:Connect(function(child)
+            if child:IsA("Tool") then recordTool(child) end
+        end))
+    end
+    watchContainer(character)
+    watchContainer(LocalPlayer:FindFirstChildOfClass("Backpack"))
+
+    RecorderHeartbeat = RunService.Heartbeat:Connect(function()
+        if RecorderMode ~= "recording" then return end
+        local now = os.clock()
+        if now - RecorderLastSample < RecorderSampleRate then return end
+        RecorderLastSample = now
+        local ch, h, r = getRecorderRoot()
+        if not r then stopRecording(); return end
+        if #RecordingData.samples >= RecorderMaxSamples then
+            stopRecording()
+            recorderStatus("ЛИМИТ ЗАПИСИ ДОСТИГНУТ")
+            return
+        end
+        local state = h:GetState()
+        table.insert(RecordingData.samples, {
+            t = now - RecorderStartedAt,
+            cf = {r.CFrame:GetComponents()},
+            state = state.Name
+        })
+        RecordingData.duration = now - RecorderStartedAt
+        recorderInfo()
+    end)
+end
+
+local function stopPlayback()
+    if RecorderMode ~= "playing" then return end
+    RecorderMode = "idle"
+    RecorderPlaybackToken = RecorderPlaybackToken + 1
+    recorderStatus("ПОВТОР ОСТАНОВЛЕН")
+end
+
+local function findToolByName(name)
+    local character = LocalPlayer.Character
+    local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
+    local tool = character and character:FindFirstChild(name)
+    if tool and tool:IsA("Tool") then return tool end
+    tool = backpack and backpack:FindFirstChild(name)
+    if tool and tool:IsA("Tool") then return tool end
+    return nil
+end
+
+local function playRecording()
+    if RecorderMode == "recording" then stopRecording() end
+    if RecorderMode == "playing" then return end
+    if not RecordingData or type(RecordingData.samples) ~= "table" or #RecordingData.samples < 2 then
+        recorderStatus("НЕТ ЗАПИСИ ДЛЯ ПОВТОРА")
+        return
+    end
+    if tonumber(RecordingData.placeId) ~= PlaceId then
+        recorderStatus("ЗАПИСЬ СДЕЛАНА В ДРУГОЙ ИГРЕ")
+        return
+    end
+    local character, hum, root = getRecorderRoot()
+    if not root then recorderStatus("ПЕРСОНАЖ НЕ НАЙДЕН"); return end
+
+    RecorderMode = "playing"
+    RecorderPlaybackToken = RecorderPlaybackToken + 1
+    local token = RecorderPlaybackToken
+    recorderStatus("ПОВТОРЯЕТ ДЕЙСТВИЯ")
+
+    task.spawn(function()
+        local samples = RecordingData.samples
+        local actions = RecordingData.actions or {}
+        local actionIndex = 1
+        local startAt = os.clock()
+        local lastState = ""
+        for i, sample in ipairs(samples) do
+            if RecorderMode ~= "playing" or token ~= RecorderPlaybackToken or shuttingDown then break end
+            local targetTime = tonumber(sample.t) or 0
+            while os.clock() - startAt < targetTime do
+                if RecorderMode ~= "playing" or token ~= RecorderPlaybackToken or shuttingDown then break end
+                RunService.Heartbeat:Wait()
+            end
+            if RecorderMode ~= "playing" or token ~= RecorderPlaybackToken or shuttingDown then break end
+
+            local ch, currentHum, currentRoot = getRecorderRoot()
+            if not currentRoot then recorderStatus("ПЕРСОНАЖ ПОТЕРЯН"); break end
+            if type(sample.cf) == "table" and #sample.cf >= 12 then
+                local ok, cf = pcall(function() return CFrame.new(table.unpack(sample.cf)) end)
+                if ok then
+                    currentRoot.CFrame = cf
+                    currentRoot.AssemblyLinearVelocity = Vector3.zero
+                    currentRoot.AssemblyAngularVelocity = Vector3.zero
+                end
+            end
+            local stateName = tostring(sample.state or "")
+            if stateName == "Jumping" and lastState ~= "Jumping" then
+                currentHum.Jump = true
+            end
+            lastState = stateName
+
+            while actionIndex <= #actions and (tonumber(actions[actionIndex].t) or math.huge) <= targetTime do
+                local action = actions[actionIndex]
+                if action.kind == "tool" then
+                    local tool = findToolByName(tostring(action.name or ""))
+                    if tool then pcall(function() tool:Activate() end) end
+                end
+                actionIndex = actionIndex + 1
+            end
+        end
+        if RecorderMode == "playing" and token == RecorderPlaybackToken then
+            RecorderMode = "idle"
+            recorderStatus("ПОВТОР ЗАВЕРШЁН")
+        end
+    end)
+end
+
+local function saveRecording()
+    if RecorderMode == "recording" then stopRecording() end
+    if not RecordingData or #RecordingData.samples == 0 then recorderStatus("НЕЧЕГО СОХРАНЯТЬ"); return end
+    if not FileAPI then recorderStatus("EXECUTOR НЕ ПОДДЕРЖИВАЕТ СОХРАНЕНИЕ ФАЙЛОВ"); return end
+    local ok, err = pcall(function() writefile(RecorderFile, HttpService:JSONEncode(RecordingData)) end)
+    recorderStatus(ok and "ЗАПИСЬ СОХРАНЕНА В ФАЙЛ" or ("ОШИБКА СОХРАНЕНИЯ: " .. tostring(err)))
+end
+
+local function loadRecording()
+    if not FileAPI or not isfile(RecorderFile) then recorderStatus("ФАЙЛ ЗАПИСИ НЕ НАЙДЕН"); return end
+    local ok, data = pcall(function() return HttpService:JSONDecode(readfile(RecorderFile)) end)
+    if not ok or type(data) ~= "table" or type(data.samples) ~= "table" then
+        recorderStatus("ФАЙЛ ЗАПИСИ ПОВРЕЖДЁН")
+        return
+    end
+    if tonumber(data.placeId) ~= PlaceId then recorderStatus("ЗАПИСЬ ОТ ДРУГОЙ ИГРЫ"); return end
+    RecordingData = data
+    recorderStatus("ЗАПИСЬ ЗАГРУЖЕНА")
+    recorderInfo()
+end
+
+local function buildRecorderPage()
+    clearPage()
+    Content.CanvasPosition = Vector2.zero
+    local layout = Instance.new("UIListLayout")
+    layout.Padding = UDim.new(0,6)
+    layout.SortOrder = Enum.SortOrder.LayoutOrder
+    layout.Parent = Content
+    local pad = Instance.new("UIPadding")
+    pad.PaddingTop=UDim.new(0,5); pad.PaddingLeft=UDim.new(0,5)
+    pad.PaddingRight=UDim.new(0,5); pad.PaddingBottom=UDim.new(0,8)
+    pad.Parent=Content
+
+    addSection("ЗАПИСЬ МАРШРУТА И ДЕЙСТВИЙ",Content)
+    RecorderStatusLabel = label(Content,"СТАТУС: ГОТОВ",UDim2.new(1,-8,0,24),UDim2.fromOffset(4,0),C.Green)
+    RecorderStatusLabel.TextSize=11
+    RecorderInfoLabel = label(Content,"Кадров: 0   |   Длительность: 0.0 сек",UDim2.new(1,-8,0,22),UDim2.fromOffset(4,0),C.White)
+    RecorderInfoLabel.TextSize=11
+
+    addAction("●  НАЧАТЬ ЗАПИСЬ",startRecording,Content)
+    addAction("■  ОСТАНОВИТЬ ЗАПИСЬ",stopRecording,Content)
+    addAction("▶  ПОВТОРИТЬ ЗАПИСЬ",playRecording,Content)
+    addAction("■  ОСТАНОВИТЬ ПОВТОР",stopPlayback,Content)
+    addSection("СОХРАНЕНИЕ",Content)
+    addAction("СОХРАНИТЬ В ФАЙЛ",saveRecording,Content)
+    addAction("ЗАГРУЗИТЬ ИЗ ФАЙЛА",loadRecording,Content)
+    addAction("УДАЛИТЬ ТЕКУЩУЮ ЗАПИСЬ",function()
+        if RecorderMode == "recording" then stopRecording() end
+        if RecorderMode == "playing" then stopPlayback() end
+        RecordingData=nil
+        recorderStatus("ТЕКУЩАЯ ЗАПИСЬ УДАЛЕНА")
+        recorderInfo()
+    end,Content)
+    local note = label(Content,
+        "Записывается положение и поворот персонажа примерно 10 раз в секунду, прыжки и активация Tool. Повтор воспроизводится в этой же игре. Для точного повтора нужны те же предметы и условия; действия, зависящие от сервера, могут отличаться.",
+        UDim2.new(1,-8,0,66),UDim2.fromOffset(4,0),C.Gray)
+    note.TextSize=10; note.TextWrapped=true
+    recorderInfo()
+end
+
+--========================================================
 -- ТЕЛЕМЕТРИЯ
 --========================================================
 
@@ -3292,6 +3557,8 @@ elseif tab=="Телеметрия" then
     buildTelemetryPage()  
 elseif tab=="Графика" then
     buildGraphicsPage()
+elseif tab=="Запись" then
+    buildRecorderPage()
 elseif tab=="Аккаунт" then
     buildAccountPage()
 end
@@ -3322,6 +3589,10 @@ connect(GraphicsButton.Activated,function()
 setTab("Графика")
 end)
 
+connect(RecorderButton.Activated,function()
+setTab("Запись")
+end)
+
 --========================================================
 -- ОЧИСТКА
 --========================================================
@@ -3329,6 +3600,8 @@ end)
 local function cleanup()
 if shuttingDown then return end
 saveSettings()
+if RecorderMode == "recording" then stopRecording() end
+if RecorderMode == "playing" then stopPlayback() end
 shuttingDown=true
 
 stopFly()  

@@ -2825,255 +2825,26 @@ end
 --========================================================
 -- ЗАПИСЬ И ПОВТОР ДЕЙСТВИЙ ИГРОКА
 --========================================================
-local ActionListFile = "WS_ActionsList_" .. tostring(PlaceId) .. ".json"
-local ActionRecorder = {
-	Recording = false,
-	Playing = false,
-	Interval = 0.04,
-	Points = {},
-	MaxPoints = 6000,
-	PlaybackSpeed = 1,
-	Connection = nil,
-	PlayConnection = nil,
-	StartTime = 0,
-	SavedList = {},
-}
-local FloatingStopBtn = nil
-local FloatingGui = nil
-local RecorderMode = "idle" -- для cleanup
-
-local function getRootSafe()
-	local ch = LocalPlayer.Character
-	return ch and ch:FindFirstChild("HumanoidRootPart")
-end
-
-local function getHumanoidSafe()
-	local ch = LocalPlayer.Character
-	return ch and ch:FindFirstChildOfClass("Humanoid")
-end
+local RecorderFile = "WS_Recording_" .. tostring(PlaceId) .. ".json"
+local RecordingData = nil
+local RecorderMode = "idle" -- idle / recording / playing
+local RecorderStartedAt = 0
+local RecorderLastSample = 0
+local RecorderHeartbeat = nil
+local RecorderToolConnections = {}
+local RecorderPlaybackToken = 0
+local RecorderStatusLabel = nil
+local RecorderInfoLabel = nil
+local RecorderSampleRate = 0.10 -- 10 кадров в секунду
+local RecorderMaxSamples = 18000
+local RecorderSavedList = {}
+local RecorderListFile = "WS_ActionsList_" .. tostring(PlaceId) .. ".json"
+local stopRecording, stopPlayback, playRecording, startRecording
+local FloatingGui, FloatingStopBtn = nil, nil
 
 local function destroyFloatingButton()
 	if FloatingStopBtn then pcall(function() FloatingStopBtn:Destroy() end) FloatingStopBtn = nil end
 	if FloatingGui then pcall(function() FloatingGui:Destroy() end) FloatingGui = nil end
-end
-
-local function stopPlaying()
-	ActionRecorder.Playing = false
-	RecorderMode = "idle"
-	if ActionRecorder.PlayConnection then
-		pcall(function() ActionRecorder.PlayConnection:Disconnect() end)
-		ActionRecorder.PlayConnection = nil
-	end
-	if not ActionRecorder.Recording then
-		destroyFloatingButton()
-	end
-end
-
-local function stopPlayback()
-	stopPlaying()
-end
-
-local function loadSavedList()
-	ActionRecorder.SavedList = {}
-	if not FileAPI or not isfile(ActionListFile) then return end
-	local ok, data = pcall(function()
-		return HttpService:JSONDecode(readfile(ActionListFile))
-	end)
-	if ok and type(data) == "table" then
-		ActionRecorder.SavedList = data
-	end
-end
-
-local function saveSavedList()
-	if not FileAPI then return false end
-	local ok = pcall(function()
-		writefile(ActionListFile, HttpService:JSONEncode(ActionRecorder.SavedList))
-	end)
-	return ok
-end
-
-loadSavedList()
-
-local function saveRecording(name)
-	name = tostring(name or ""):match("^%s*(.-)%s*$")
-	if name == "" then name = "Запись " .. tostring(#ActionRecorder.SavedList + 1) end
-	if #ActionRecorder.Points < 2 then return false, "Мало точек" end
-	for i = #ActionRecorder.SavedList, 1, -1 do
-		if ActionRecorder.SavedList[i].name == name then
-			table.remove(ActionRecorder.SavedList, i)
-		end
-	end
-	table.insert(ActionRecorder.SavedList, {
-		name = name,
-		points = ActionRecorder.Points,
-		interval = ActionRecorder.Interval,
-		time = (os and os.time and os.time()) or 0
-	})
-	saveSavedList()
-	return true, name
-end
-
-local function deleteSavedRecording(index)
-	if not ActionRecorder.SavedList[index] then return end
-	table.remove(ActionRecorder.SavedList, index)
-	saveSavedList()
-end
-
-local function loadSavedRecording(index)
-	local rec = ActionRecorder.SavedList[index]
-	if not rec or type(rec.points) ~= "table" then return false end
-	ActionRecorder.Points = rec.points
-	if type(rec.interval) == "number" then
-		ActionRecorder.Interval = rec.interval
-	end
-	return true
-end
-
-local function showNamePopup(onSave, onCancel)
-	local popupGui = Instance.new("ScreenGui")
-	popupGui.Name = "WS_NamePopup"
-	popupGui.ResetOnSpawn = false
-	popupGui.IgnoreGuiInset = true
-	popupGui.DisplayOrder = 5000
-	popupGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	popupGui.Parent = PlayerGui
-
-	local overlay = Instance.new("TextButton")
-	overlay.Size = UDim2.fromScale(1, 1)
-	overlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-	overlay.BackgroundTransparency = 0.4
-	overlay.BorderSizePixel = 0
-	overlay.Text = ""
-	overlay.AutoButtonColor = false
-	overlay.ZIndex = 1
-	overlay.Parent = popupGui
-
-	local box = Instance.new("Frame")
-	box.Size = UDim2.fromOffset(300, 170)
-	box.AnchorPoint = Vector2.new(0.5, 0.5)
-	box.Position = UDim2.fromScale(0.5, 0.42)
-	box.BackgroundColor3 = Color3.fromRGB(18, 20, 16)
-	box.BorderSizePixel = 0
-	box.ZIndex = 10
-	box.Parent = popupGui
-	local boxCorner = Instance.new("UICorner")
-	boxCorner.CornerRadius = UDim.new(0, 10)
-	boxCorner.Parent = box
-	local boxStroke = Instance.new("UIStroke")
-	boxStroke.Color = Color3.fromRGB(175, 245, 55)
-	boxStroke.Thickness = 2
-	boxStroke.Parent = box
-
-	local title = Instance.new("TextLabel")
-	title.Size = UDim2.new(1, -24, 0, 30)
-	title.Position = UDim2.fromOffset(12, 12)
-	title.BackgroundTransparency = 1
-	title.Text = "Название записи"
-	title.TextColor3 = Color3.fromRGB(235, 240, 230)
-	title.TextSize = 16
-	title.Font = Enum.Font.GothamBold
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.ZIndex = 11
-	title.Parent = box
-
-	local nameBox = Instance.new("TextBox")
-	nameBox.Size = UDim2.new(1, -24, 0, 38)
-	nameBox.Position = UDim2.fromOffset(12, 48)
-	nameBox.BackgroundColor3 = Color3.fromRGB(30, 34, 28)
-	nameBox.BorderSizePixel = 0
-	nameBox.Text = ""
-	nameBox.PlaceholderText = "Введите название..."
-	nameBox.PlaceholderColor3 = Color3.fromRGB(120, 125, 115)
-	nameBox.TextColor3 = Color3.fromRGB(235, 240, 230)
-	nameBox.TextSize = 14
-	nameBox.Font = Enum.Font.Gotham
-	nameBox.ClearTextOnFocus = false
-	nameBox.ZIndex = 11
-	nameBox.Parent = box
-	local nbCorner = Instance.new("UICorner")
-	nbCorner.CornerRadius = UDim.new(0, 6)
-	nbCorner.Parent = nameBox
-
-	local saveBtn = Instance.new("TextButton")
-	saveBtn.Size = UDim2.new(0.46, 0, 0, 38)
-	saveBtn.Position = UDim2.new(0, 12, 0, 100)
-	saveBtn.BackgroundColor3 = Color3.fromRGB(175, 245, 55)
-	saveBtn.BorderSizePixel = 0
-	saveBtn.Text = "СОХРАНИТЬ"
-	saveBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
-	saveBtn.TextSize = 13
-	saveBtn.Font = Enum.Font.GothamBold
-	saveBtn.AutoButtonColor = true
-	saveBtn.ZIndex = 11
-	saveBtn.Parent = box
-	local sbCorner = Instance.new("UICorner")
-	sbCorner.CornerRadius = UDim.new(0, 6)
-	sbCorner.Parent = saveBtn
-
-	local cancelBtn = Instance.new("TextButton")
-	cancelBtn.Size = UDim2.new(0.46, 0, 0, 38)
-	cancelBtn.Position = UDim2.new(0.54, -4, 0, 100)
-	cancelBtn.BackgroundColor3 = Color3.fromRGB(55, 58, 52)
-	cancelBtn.BorderSizePixel = 0
-	cancelBtn.Text = "ОТМЕНА"
-	cancelBtn.TextColor3 = Color3.fromRGB(235, 240, 230)
-	cancelBtn.TextSize = 13
-	cancelBtn.Font = Enum.Font.GothamBold
-	cancelBtn.AutoButtonColor = true
-	cancelBtn.ZIndex = 11
-	cancelBtn.Parent = box
-	local cbCorner = Instance.new("UICorner")
-	cbCorner.CornerRadius = UDim.new(0, 6)
-	cbCorner.Parent = cancelBtn
-
-	local closed = false
-	local function close()
-		if closed then return end
-		closed = true
-		pcall(function() popupGui:Destroy() end)
-	end
-
-	saveBtn.Activated:Connect(function()
-		local name = nameBox.Text
-		close()
-		if onSave then onSave(name) end
-	end)
-	cancelBtn.Activated:Connect(function()
-		close()
-		if onCancel then onCancel() end
-	end)
-	overlay.Activated:Connect(function()
-		close()
-		if onCancel then onCancel() end
-	end)
-	nameBox.FocusLost:Connect(function(enterPressed)
-		if enterPressed and not closed then
-			local name = nameBox.Text
-			close()
-			if onSave then onSave(name) end
-		end
-	end)
-	task.delay(0.05, function()
-		if not closed and nameBox.Parent then
-			pcall(function() nameBox:CaptureFocus() end)
-		end
-	end)
-end
-
-local function stopRecording()
-	if not ActionRecorder.Recording then return end
-	ActionRecorder.Recording = false
-	RecorderMode = "idle"
-	if ActionRecorder.Connection then
-		pcall(function() ActionRecorder.Connection:Disconnect() end)
-		ActionRecorder.Connection = nil
-	end
-	destroyFloatingButton()
-	if #ActionRecorder.Points >= 2 then
-		showNamePopup(function(name)
-			saveRecording(name)
-		end)
-	end
 end
 
 local function createFloatingStopButton()
@@ -3083,280 +2854,389 @@ local function createFloatingStopButton()
 	FloatingGui.ResetOnSpawn = false
 	FloatingGui.IgnoreGuiInset = true
 	FloatingGui.DisplayOrder = 2000
-	FloatingGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	FloatingGui.Parent = PlayerGui
-
 	local btn = Instance.new("TextButton")
-	btn.Name = "StopBtn"
 	btn.Size = UDim2.fromOffset(52, 52)
 	btn.AnchorPoint = Vector2.new(0.5, 0.5)
 	btn.Position = UDim2.new(0.85, 0, 0.75, 0)
 	btn.BackgroundColor3 = Color3.fromRGB(190, 40, 40)
 	btn.BackgroundTransparency = 0.08
 	btn.Text = "■"
-	btn.TextColor3 = Color3.new(1, 1, 1)
+	btn.TextColor3 = Color3.new(1,1,1)
 	btn.TextSize = 20
 	btn.Font = Enum.Font.GothamBlack
-	btn.AutoButtonColor = true
-	btn.Active = true
-	btn.ZIndex = 10
 	btn.Parent = FloatingGui
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(1, 0)
-	c.Parent = btn
-	local s = Instance.new("UIStroke")
-	s.Color = Color3.fromRGB(255, 80, 80)
-	s.Thickness = 1.5
-	s.Parent = btn
-
+	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(1,0); c.Parent = btn
+	local s = Instance.new("UIStroke"); s.Color = Color3.fromRGB(255,80,80); s.Thickness = 1.5; s.Parent = btn
 	local dragging, dragStart, startPos
 	btn.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-			dragging = true
-			dragStart = input.Position
-			startPos = btn.Position
+			dragging = true; dragStart = input.Position; startPos = btn.Position
 		end
 	end)
 	UserInputService.InputChanged:Connect(function(input)
 		if not dragging then return end
 		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-			local delta = input.Position - dragStart
-			btn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+			local d = input.Position - dragStart
+			btn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			dragging = false
-		end
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = false end
 	end)
 	btn.Activated:Connect(function()
-		if ActionRecorder.Recording then
-			stopRecording()
-		elseif ActionRecorder.Playing then
-			stopPlaying()
-			destroyFloatingButton()
-		end
+		if RecorderMode == "recording" then stopRecording()
+		elseif RecorderMode == "playing" then stopPlayback() end
 	end)
 	FloatingStopBtn = btn
 end
 
-local function startRecording()
-	stopRecording()
-	stopPlaying()
-	ActionRecorder.Points = {}
-	ActionRecorder.Recording = true
-	RecorderMode = "recording"
-	ActionRecorder.StartTime = tick()
-	createFloatingStopButton()
-
-	local lastTime = 0
-	ActionRecorder.Connection = RunService.Heartbeat:Connect(function()
-		if not ActionRecorder.Recording or shuttingDown then stopRecording() return end
-		local now = tick()
-		if now - lastTime < ActionRecorder.Interval then return end
-		lastTime = now
-		local root = getRootSafe()
-		local hum = getHumanoidSafe()
-		if not root then return end
-		if #ActionRecorder.Points >= ActionRecorder.MaxPoints then stopRecording() return end
-		local cf = root.CFrame
-		local jump = false
-		if hum then
-			local state = hum:GetState()
-			jump = hum.Jump or state == Enum.HumanoidStateType.Jumping or state == Enum.HumanoidStateType.Freefall
-		end
-		table.insert(ActionRecorder.Points, {
-			t = now - ActionRecorder.StartTime,
-			x = cf.X, y = cf.Y, z = cf.Z,
-			r00 = cf.XVector.X, r01 = cf.YVector.X, r02 = cf.ZVector.X,
-			r10 = cf.XVector.Y, r11 = cf.YVector.Y, r12 = cf.ZVector.Y,
-			r20 = cf.XVector.Z, r21 = cf.YVector.Z, r22 = cf.ZVector.Z,
-			jump = jump
-		})
-	end)
+local function loadRecorderList()
+	RecorderSavedList = {}
+	if not FileAPI or not isfile(RecorderListFile) then return end
+	local ok, data = pcall(function() return HttpService:JSONDecode(readfile(RecorderListFile)) end)
+	if ok and type(data) == "table" then RecorderSavedList = data end
 end
 
-local function playRecording()
-	stopRecording()
-	stopPlaying()
-	if #ActionRecorder.Points < 2 then
-		warn("[WS Recorder] Нет точек для воспроизведения")
-		return
+local function saveRecorderList()
+	if not FileAPI then return end
+	pcall(function() writefile(RecorderListFile, HttpService:JSONEncode(RecorderSavedList)) end)
+end
+
+loadRecorderList()
+
+local function showNamePopup(onSave, onCancel)
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "WS_NamePopup"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 5000
+	gui.Parent = PlayerGui
+	local overlay = Instance.new("TextButton")
+	overlay.Size = UDim2.fromScale(1,1)
+	overlay.BackgroundColor3 = Color3.new(0,0,0)
+	overlay.BackgroundTransparency = 0.4
+	overlay.Text = ""
+	overlay.AutoButtonColor = false
+	overlay.Parent = gui
+	local box = Instance.new("Frame")
+	box.Size = UDim2.fromOffset(300, 170)
+	box.AnchorPoint = Vector2.new(0.5, 0.5)
+	box.Position = UDim2.fromScale(0.5, 0.42)
+	box.BackgroundColor3 = Color3.fromRGB(18, 20, 16)
+	box.Parent = gui
+	local bc = Instance.new("UICorner"); bc.CornerRadius = UDim.new(0,10); bc.Parent = box
+	local bs = Instance.new("UIStroke"); bs.Color = Color3.fromRGB(175,245,55); bs.Thickness = 2; bs.Parent = box
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1,-24,0,30); title.Position = UDim2.fromOffset(12,12)
+	title.BackgroundTransparency = 1; title.Text = "Название записи"
+	title.TextColor3 = Color3.fromRGB(235,240,230); title.TextSize = 16
+	title.Font = Enum.Font.GothamBold; title.TextXAlignment = Enum.TextXAlignment.Left; title.Parent = box
+	local nameBox = Instance.new("TextBox")
+	nameBox.Size = UDim2.new(1,-24,0,38); nameBox.Position = UDim2.fromOffset(12,48)
+	nameBox.BackgroundColor3 = Color3.fromRGB(30,34,28); nameBox.Text = ""
+	nameBox.PlaceholderText = "Введите название..."; nameBox.PlaceholderColor3 = Color3.fromRGB(120,125,115)
+	nameBox.TextColor3 = Color3.fromRGB(235,240,230); nameBox.TextSize = 14; nameBox.Font = Enum.Font.Gotham
+	nameBox.ClearTextOnFocus = false; nameBox.Parent = box
+	local nc = Instance.new("UICorner"); nc.CornerRadius = UDim.new(0,6); nc.Parent = nameBox
+	local saveBtn = Instance.new("TextButton")
+	saveBtn.Size = UDim2.new(0.46,0,0,38); saveBtn.Position = UDim2.new(0,12,0,100)
+	saveBtn.BackgroundColor3 = Color3.fromRGB(175,245,55); saveBtn.Text = "СОХРАНИТЬ"
+	saveBtn.TextColor3 = Color3.new(0,0,0); saveBtn.TextSize = 13; saveBtn.Font = Enum.Font.GothamBold; saveBtn.Parent = box
+	local sc = Instance.new("UICorner"); sc.CornerRadius = UDim.new(0,6); sc.Parent = saveBtn
+	local cancelBtn = Instance.new("TextButton")
+	cancelBtn.Size = UDim2.new(0.46,0,0,38); cancelBtn.Position = UDim2.new(0.54,-4,0,100)
+	cancelBtn.BackgroundColor3 = Color3.fromRGB(55,58,52); cancelBtn.Text = "ОТМЕНА"
+	cancelBtn.TextColor3 = Color3.fromRGB(235,240,230); cancelBtn.TextSize = 13; cancelBtn.Font = Enum.Font.GothamBold; cancelBtn.Parent = box
+	local cc = Instance.new("UICorner"); cc.CornerRadius = UDim.new(0,6); cc.Parent = cancelBtn
+	local closed = false
+	local function close()
+		if closed then return end
+		closed = true
+		pcall(function() gui:Destroy() end)
 	end
-	ActionRecorder.Playing = true
-	RecorderMode = "playing"
-	createFloatingStopButton()
-	local index = 1
-	local startPlay = tick()
-	ActionRecorder.PlayConnection = RunService.Heartbeat:Connect(function()
-		if not ActionRecorder.Playing or shuttingDown then stopPlaying() return end
-		local root = getRootSafe()
-		local hum = getHumanoidSafe()
-		if not root then stopPlaying() return end
-		local elapsed = (tick() - startPlay) * ActionRecorder.PlaybackSpeed
-		while index < #ActionRecorder.Points and (ActionRecorder.Points[index].t or 0) < elapsed do
-			index = index + 1
-		end
-		if index > #ActionRecorder.Points then
-			index = 1
-			startPlay = tick()
-			return
-		end
-		local p = ActionRecorder.Points[index]
-		local cf = CFrame.new(p.x, p.y, p.z, p.r00, p.r01, p.r02, p.r10, p.r11, p.r12, p.r20, p.r21, p.r22)
-		pcall(function()
-			root.CFrame = cf
-			root.AssemblyLinearVelocity = Vector3.zero
-			root.AssemblyAngularVelocity = Vector3.zero
-			if hum and p.jump then hum.Jump = true end
-		end)
+	saveBtn.Activated:Connect(function() local n = nameBox.Text; close(); if onSave then onSave(n) end end)
+	cancelBtn.Activated:Connect(function() close(); if onCancel then onCancel() end end)
+	overlay.Activated:Connect(function() close(); if onCancel then onCancel() end end)
+	nameBox.FocusLost:Connect(function(enter)
+		if enter and not closed then local n = nameBox.Text; close(); if onSave then onSave(n) end end
 	end)
+	task.delay(0.05, function() if not closed and nameBox.Parent then pcall(function() nameBox:CaptureFocus() end) end end)
+end
+
+local function saveNamedRecording(name)
+	name = tostring(name or ""):match("^%s*(.-)%s*$")
+	if name == "" then name = "Запись " .. tostring(#RecorderSavedList + 1) end
+	if not RecordingData or not RecordingData.samples or #RecordingData.samples < 2 then return false end
+	for i = #RecorderSavedList, 1, -1 do
+		if RecorderSavedList[i].name == name then table.remove(RecorderSavedList, i) end
+	end
+	table.insert(RecorderSavedList, {name = name, data = RecordingData})
+	saveRecorderList()
+	return true, name
+end
+
+
+local function disconnectRecorderTools()
+    for _, c in ipairs(RecorderToolConnections) do pcall(function() c:Disconnect() end) end
+    table.clear(RecorderToolConnections)
+end
+
+local function getRecorderRoot()
+    local character = LocalPlayer.Character
+    local hum = character and character:FindFirstChildOfClass("Humanoid")
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not character or not hum or not root or hum.Health <= 0 then return nil end
+    return character, hum, root
+end
+
+local function recorderStatus(message)
+    if RecorderStatusLabel and RecorderStatusLabel.Parent then
+        RecorderStatusLabel.Text = "СТАТУС: " .. message
+    end
+end
+
+local function recorderInfo()
+    if not RecorderInfoLabel or not RecorderInfoLabel.Parent then return end
+    local count = RecordingData and #(RecordingData.samples or {}) or 0
+    local duration = RecordingData and (RecordingData.duration or 0) or 0
+    RecorderInfoLabel.Text = string.format("Кадров: %d   |   Длительность: %.1f сек", count, duration)
+end
+
+stopRecording = function()
+    if RecorderMode ~= "recording" then return end
+    RecorderMode = "idle"
+    if RecorderHeartbeat then RecorderHeartbeat:Disconnect(); RecorderHeartbeat=nil end
+    disconnectRecorderTools()
+    destroyFloatingButton()
+    if RecordingData then
+        RecordingData.duration = math.max(0, os.clock() - RecorderStartedAt)
+        RecordingData.placeId = PlaceId
+        RecordingData.version = 1
+    end
+    recorderStatus("ЗАПИСЬ ОСТАНОВЛЕНА")
+    recorderInfo()
+    if RecordingData and RecordingData.samples and #RecordingData.samples >= 2 then
+        showNamePopup(function(name)
+            local ok, n = saveNamedRecording(name)
+            if ok then recorderStatus("СОХРАНЕНО: " .. tostring(n)) end
+        end)
+    end
+end
+
+local function recordTool(tool)
+    if not tool or not tool:IsA("Tool") then return end
+    local c = tool.Activated:Connect(function()
+        if RecorderMode == "recording" and RecordingData then
+            table.insert(RecordingData.actions, {
+                t = os.clock() - RecorderStartedAt,
+                kind = "tool",
+                name = tool.Name
+            })
+        end
+    end)
+    table.insert(RecorderToolConnections, c)
+end
+
+startRecording = function()
+    if RecorderMode == "playing" then
+        recorderStatus("СНАЧАЛА ОСТАНОВИ ПОВТОР")
+        return
+    end
+    if RecorderMode == "recording" then return end
+    local character, hum, root = getRecorderRoot()
+    if not root then recorderStatus("ПЕРСОНАЖ НЕ НАЙДЕН"); return end
+
+    RecordingData = {version=1, placeId=PlaceId, samples={}, actions={}, duration=0}
+    RecorderMode = "recording"
+    RecorderStartedAt = os.clock()
+    RecorderLastSample = 0
+    recorderStatus("ИДЁТ ЗАПИСЬ")
+    createFloatingStopButton()
+
+    local function watchContainer(container)
+        if not container then return end
+        for _, child in ipairs(container:GetChildren()) do if child:IsA("Tool") then recordTool(child) end end
+        table.insert(RecorderToolConnections, container.ChildAdded:Connect(function(child)
+            if child:IsA("Tool") then recordTool(child) end
+        end))
+    end
+    watchContainer(character)
+    watchContainer(LocalPlayer:FindFirstChildOfClass("Backpack"))
+
+    RecorderHeartbeat = RunService.Heartbeat:Connect(function()
+        if RecorderMode ~= "recording" then return end
+        local now = os.clock()
+        if now - RecorderLastSample < RecorderSampleRate then return end
+        RecorderLastSample = now
+        local ch, h, r = getRecorderRoot()
+        if not r then stopRecording(); return end
+        if #RecordingData.samples >= RecorderMaxSamples then
+            stopRecording()
+            recorderStatus("ЛИМИТ ЗАПИСИ ДОСТИГНУТ")
+            return
+        end
+        local state = h:GetState()
+        table.insert(RecordingData.samples, {
+            t = now - RecorderStartedAt,
+            cf = {r.CFrame:GetComponents()},
+            state = state.Name
+        })
+        RecordingData.duration = now - RecorderStartedAt
+        recorderInfo()
+    end)
+end
+
+stopPlayback = function()
+    if RecorderMode ~= "playing" then return end
+    RecorderMode = "idle"
+    destroyFloatingButton()
+    RecorderPlaybackToken = RecorderPlaybackToken + 1
+    recorderStatus("ПОВТОР ОСТАНОВЛЕН")
+end
+
+local function findToolByName(name)
+    local character = LocalPlayer.Character
+    local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
+    local tool = character and character:FindFirstChild(name)
+    if tool and tool:IsA("Tool") then return tool end
+    tool = backpack and backpack:FindFirstChild(name)
+    if tool and tool:IsA("Tool") then return tool end
+    return nil
+end
+
+playRecording = function()
+    if RecorderMode == "recording" then stopRecording() end
+    if RecorderMode == "playing" then return end
+    if not RecordingData or type(RecordingData.samples) ~= "table" or #RecordingData.samples < 2 then
+        recorderStatus("НЕТ ЗАПИСИ ДЛЯ ПОВТОРА")
+        return
+    end
+    if tonumber(RecordingData.placeId) ~= PlaceId then
+        recorderStatus("ЗАПИСЬ СДЕЛАНА В ДРУГОЙ ИГРЕ")
+        return
+    end
+    local character, hum, root = getRecorderRoot()
+    if not root then recorderStatus("ПЕРСОНАЖ НЕ НАЙДЕН"); return end
+
+    RecorderMode = "playing"
+    RecorderPlaybackToken = RecorderPlaybackToken + 1
+    local token = RecorderPlaybackToken
+    recorderStatus("ПОВТОРЯЕТ ДЕЙСТВИЯ")
+    createFloatingStopButton()
+
+    task.spawn(function()
+        local samples = RecordingData.samples
+        local actions = RecordingData.actions or {}
+        local actionIndex = 1
+        local startAt = os.clock()
+        local lastState = ""
+        for i, sample in ipairs(samples) do
+            if RecorderMode ~= "playing" or token ~= RecorderPlaybackToken or shuttingDown then break end
+            local targetTime = tonumber(sample.t) or 0
+            while os.clock() - startAt < targetTime do
+                if RecorderMode ~= "playing" or token ~= RecorderPlaybackToken or shuttingDown then break end
+                RunService.Heartbeat:Wait()
+            end
+            if RecorderMode ~= "playing" or token ~= RecorderPlaybackToken or shuttingDown then break end
+
+            local ch, currentHum, currentRoot = getRecorderRoot()
+            if not currentRoot then recorderStatus("ПЕРСОНАЖ ПОТЕРЯН"); break end
+            if type(sample.cf) == "table" and #sample.cf >= 12 then
+                local ok, cf = pcall(function() return CFrame.new(table.unpack(sample.cf)) end)
+                if ok then
+                    currentRoot.CFrame = cf
+                    currentRoot.AssemblyLinearVelocity = Vector3.zero
+                    currentRoot.AssemblyAngularVelocity = Vector3.zero
+                end
+            end
+            local stateName = tostring(sample.state or "")
+            if stateName == "Jumping" and lastState ~= "Jumping" then
+                currentHum.Jump = true
+            end
+            lastState = stateName
+
+            while actionIndex <= #actions do
+                local action = actions[actionIndex]
+                if type(action) ~= "table" then
+                    actionIndex = actionIndex + 1
+                elseif (tonumber(action.t) or math.huge) <= targetTime then
+                    if action.kind == "tool" then
+                        local tool = findToolByName(tostring(action.name or ""))
+                        if tool then pcall(function() tool:Activate() end) end
+                    end
+                    actionIndex = actionIndex + 1
+                else
+                    break
+                end
+            end
+        end
+        -- цикл: если не остановили — запускаем снова
+        if RecorderMode == "playing" and token == RecorderPlaybackToken and not shuttingDown then
+            recorderStatus("ПОВТОР (ЦИКЛ)")
+            task.defer(playRecording)
+        end
+    end)
+end
+
+local function saveRecording()
+    if RecorderMode == "recording" then stopRecording() end
+    if not RecordingData or #RecordingData.samples == 0 then recorderStatus("НЕЧЕГО СОХРАНЯТЬ"); return end
+    if not FileAPI then recorderStatus("EXECUTOR НЕ ПОДДЕРЖИВАЕТ СОХРАНЕНИЕ ФАЙЛОВ"); return end
+    local ok, err = pcall(function() writefile(RecorderFile, HttpService:JSONEncode(RecordingData)) end)
+    recorderStatus(ok and "ЗАПИСЬ СОХРАНЕНА В ФАЙЛ" or ("ОШИБКА СОХРАНЕНИЯ: " .. tostring(err)))
+end
+
+local function loadRecording()
+    if not FileAPI or not isfile(RecorderFile) then recorderStatus("ФАЙЛ ЗАПИСИ НЕ НАЙДЕН"); return end
+    local ok, data = pcall(function() return HttpService:JSONDecode(readfile(RecorderFile)) end)
+    if not ok or type(data) ~= "table" or type(data.samples) ~= "table" then
+        recorderStatus("ФАЙЛ ЗАПИСИ ПОВРЕЖДЁН")
+        return
+    end
+    if tonumber(data.placeId) ~= PlaceId then recorderStatus("ЗАПИСЬ ОТ ДРУГОЙ ИГРЫ"); return end
+    RecordingData = data
+    recorderStatus("ЗАПИСЬ ЗАГРУЖЕНА")
+    recorderInfo()
 end
 
 local function buildRecorderPage()
-	clearPage()
-	Content.CanvasPosition = Vector2.zero
+    clearPage()
+    Content.CanvasPosition = Vector2.zero
+    local layout = Instance.new("UIListLayout")
+    layout.Padding = UDim.new(0,6)
+    layout.SortOrder = Enum.SortOrder.LayoutOrder
+    layout.Parent = Content
+    local pad = Instance.new("UIPadding")
+    pad.PaddingTop=UDim.new(0,5); pad.PaddingLeft=UDim.new(0,5)
+    pad.PaddingRight=UDim.new(0,5); pad.PaddingBottom=UDim.new(0,8)
+    pad.Parent=Content
 
-	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 7)
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Parent = Content
+    addSection("ЗАПИСЬ МАРШРУТА И ДЕЙСТВИЙ",Content)
+    RecorderStatusLabel = label(Content,"СТАТУС: ГОТОВ",UDim2.new(1,-8,0,24),UDim2.fromOffset(4,0),C.Green)
+    RecorderStatusLabel.TextSize=11
+    RecorderInfoLabel = label(Content,"Кадров: 0   |   Длительность: 0.0 сек",UDim2.new(1,-8,0,22),UDim2.fromOffset(4,0),C.White)
+    RecorderInfoLabel.TextSize=11
 
-	local pad = Instance.new("UIPadding")
-	pad.PaddingTop = UDim.new(0, 5)
-	pad.PaddingLeft = UDim.new(0, 5)
-	pad.PaddingRight = UDim.new(0, 5)
-	pad.PaddingBottom = UDim.new(0, 10)
-	pad.Parent = Content
-
-	addSection("ЗАПИСЬ ДЕЙСТВИЙ", Content)
-
-	local statusLabel = label(Content, "Точек: 0  |  ожидание", UDim2.new(1, -8, 0, 22), UDim2.fromOffset(3, 0), C.Gray)
-	statusLabel.TextSize = 13
-	statusLabel.Font = Enum.Font.Code
-
-	local recBtn, playBtn
-
-	local function updateStatus()
-		local state = "ожидание"
-		local color = C.Gray
-		if ActionRecorder.Recording then
-			state = "ЗАПИСЫВАЮ..."
-			color = Color3.fromRGB(255, 70, 70)
-		elseif ActionRecorder.Playing then
-			state = "ВОСПРОИЗВОЖУ (ЦИКЛ)..."
-			color = C.Green
-		end
-		statusLabel.Text = string.format("Точек: %d  |  %s", #ActionRecorder.Points, state)
-		statusLabel.TextColor3 = color
-		if recBtn then
-			if ActionRecorder.Recording then
-				recBtn.Text = "■  СТОП ЗАПИСИ"
-				recBtn.BackgroundColor3 = Color3.fromRGB(180, 45, 45)
-				recBtn.TextColor3 = C.White
-			else
-				recBtn.Text = "●  ЗАПИСЬ"
-				recBtn.BackgroundColor3 = C.Green
-				recBtn.TextColor3 = C.Black
-			end
-		end
-		if playBtn then
-			if ActionRecorder.Playing then
-				playBtn.Text = "■  СТОП"
-				playBtn.BackgroundColor3 = Color3.fromRGB(180, 45, 45)
-				playBtn.TextColor3 = C.White
-			else
-				playBtn.Text = "▶  ЗАПУСК"
-				playBtn.BackgroundColor3 = C.Panel2
-				playBtn.TextColor3 = C.White
-			end
-		end
-	end
-
-	recBtn = button(Content, "●  ЗАПИСЬ", UDim2.new(1, -5, 0, 46), UDim2.new())
-	recBtn.TextSize = 16
-	recBtn.BackgroundColor3 = C.Green
-	recBtn.TextColor3 = C.Black
-	connect(recBtn.Activated, function()
-		if shuttingDown then return end
-		if ActionRecorder.Recording then
-			stopRecording()
-		else
-			stopPlaying()
-			startRecording()
-		end
-		updateStatus()
-	end)
-
-	playBtn = button(Content, "▶  ЗАПУСК", UDim2.new(1, -5, 0, 42), UDim2.new())
-	playBtn.TextSize = 15
-	connect(playBtn.Activated, function()
-		if shuttingDown then return end
-		if ActionRecorder.Playing then
-			stopPlaying()
-		else
-			playRecording()
-		end
-		updateStatus()
-	end)
-
-	addSlider("Скорость воспроизведения", 0.3, 2.5, 0.1, ActionRecorder.PlaybackSpeed, function(v)
-		ActionRecorder.PlaybackSpeed = v
-	end, Content)
-
-	addSection("СОХРАНЁННЫЕ ЗАПИСИ", Content)
-
-	if #ActionRecorder.SavedList == 0 then
-		local empty = label(Content, "Нет сохранённых записей. После стопа появится окно названия.", UDim2.new(1, -8, 0, 36), UDim2.fromOffset(3, 0), C.Gray)
-		empty.TextSize = 12
-		empty.TextWrapped = true
-	else
-		for i, rec in ipairs(ActionRecorder.SavedList) do
-			local row = Instance.new("Frame")
-			row.Size = UDim2.new(1, -5, 0, 42)
-			row.BackgroundColor3 = C.Panel2
-			row.BackgroundTransparency = 0.1
-			row.BorderSizePixel = 0
-			row.ZIndex = 4
-			row.Parent = Content
-			corner(row, 5)
-			stroke(row, C.GreenDark, 1)
-
-			local nameLbl = label(row, tostring(rec.name or ("Запись " .. i)), UDim2.new(1, -100, 1, 0), UDim2.fromOffset(10, 0), C.White)
-			nameLbl.TextSize = 13
-			nameLbl.TextTruncate = Enum.TextTruncate.AtEnd
-
-			local loadBtn = button(row, "▶", UDim2.fromOffset(36, 30), UDim2.new(1, -86, 0.5, -15))
-			loadBtn.TextSize = 14
-			loadBtn.ZIndex = 6
-			connect(loadBtn.Activated, function()
-				if shuttingDown then return end
-				if loadSavedRecording(i) then
-					stopPlaying()
-					playRecording()
-					updateStatus()
-				end
-			end)
-
-			local delBtn = button(row, "×", UDim2.fromOffset(36, 30), UDim2.new(1, -44, 0.5, -15))
-			delBtn.TextSize = 18
-			delBtn.TextColor3 = Color3.fromRGB(255, 100, 100)
-			delBtn.ZIndex = 6
-			connect(delBtn.Activated, function()
-				if shuttingDown then return end
-				deleteSavedRecording(i)
-				buildRecorderPage()
-			end)
-		end
-	end
-
-	task.spawn(function()
-		while Screen.Parent and not shuttingDown and CurrentTab == "Запись" do
-			updateStatus()
-			task.wait(0.25)
-		end
-	end)
-	updateStatus()
+    addAction("●  НАЧАТЬ ЗАПИСЬ",startRecording,Content)
+    addAction("■  ОСТАНОВИТЬ ЗАПИСЬ",stopRecording,Content)
+    addAction("▶  ПОВТОРИТЬ ЗАПИСЬ",playRecording,Content)
+    addAction("■  ОСТАНОВИТЬ ПОВТОР",stopPlayback,Content)
+    addSection("СОХРАНЕНИЕ",Content)
+    addAction("СОХРАНИТЬ В ФАЙЛ",saveRecording,Content)
+    addAction("ЗАГРУЗИТЬ ИЗ ФАЙЛА",loadRecording,Content)
+    addAction("УДАЛИТЬ ТЕКУЩУЮ ЗАПИСЬ",function()
+        if RecorderMode == "recording" then stopRecording() end
+        if RecorderMode == "playing" then stopPlayback() end
+        RecordingData=nil
+        recorderStatus("ТЕКУЩАЯ ЗАПИСЬ УДАЛЕНА")
+        recorderInfo()
+    end,Content)
+    local note = label(Content,
+        "Записывается положение и поворот персонажа примерно 10 раз в секунду, прыжки и активация Tool. Повтор воспроизводится в этой же игре. Для точного повтора нужны те же предметы и условия; действия, зависящие от сервера, могут отличаться.",
+        UDim2.new(1,-8,0,66),UDim2.fromOffset(4,0),C.Gray)
+    note.TextSize=10; note.TextWrapped=true
+    recorderInfo()
 end
 
 --========================================================
@@ -3448,16 +3328,7 @@ local function fetchServers(sortOrder)
     -- sortOrder: "Asc" = меньше игроков, "Desc" = больше игроков
     local url = "https://games.roblox.com/v1/games/" .. tostring(PlaceId) .. "/servers/Public?sortOrder=" .. (sortOrder or "Desc") .. "&limit=25"
     local ok, result = pcall(function()
-        local body
-        if type(game.HttpGet) == "function" then
-            body = game:HttpGet(url)
-        elseif type(request) == "function" then
-            local resp = request({Url = url, Method = "GET"})
-            body = type(resp) == "table" and (resp.Body or resp.body) or tostring(resp)
-        else
-            error("no http")
-        end
-        return HttpService:JSONDecode(body)
+        return HttpService:JSONDecode(game:HttpGet(url))
     end)
     if ok and type(result) == "table" and type(result.data) == "table" then
         return result.data

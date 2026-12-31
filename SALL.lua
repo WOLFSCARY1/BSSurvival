@@ -1744,111 +1744,112 @@ local function setNoclip(state)
 	if state then startNoclip() else stopNoclip() end
 end
 
-local playerGrid
-
-local function makePlayerCard(title, enabled, toggleCallback, sliderTitle, minValue, maxValue, stepValue, currentValue, sliderCallback)
-	local card = Instance.new("Frame")
-	card.Size = UDim2.new(1, 0, 0, 86)
-	card.BackgroundColor3 = C.Panel2
-	card.BorderSizePixel = 0
-	card.ZIndex = 4
-	card.Parent = playerGrid
-	corner(card, 5)
-	stroke(card, C.Gray, 1)
-
-	local toggle = addToggle(title, enabled, toggleCallback, card, true)
-	toggle.Position = UDim2.new(0, 3, 0, 3)
-	toggle.Size = UDim2.new(1, -6, 0, 30)
-
-	local slider
-	if sliderTitle then
-		slider = addSlider(sliderTitle, minValue, maxValue, stepValue, currentValue, sliderCallback, card)
-		slider.Position = UDim2.new(0, 3, 0, 37)
-		slider.Size = UDim2.new(1, -6, 0, 45)
-	end
-	return card, slider
-end
-
 local function buildPlayerPage()
 	clearPage()
 
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 4)
+	layout.Padding = UDim.new(0, 6)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = Content
 
 	local pad = Instance.new("UIPadding")
-	pad.PaddingTop = UDim.new(0, 3)
+	pad.PaddingTop = UDim.new(0, 4)
 	pad.PaddingLeft = UDim.new(0, 5)
 	pad.PaddingRight = UDim.new(0, 5)
+	pad.PaddingBottom = UDim.new(0, 8)
 	pad.Parent = Content
 
 	addSection("ПЕРЕДВИЖЕНИЕ", Content)
 
-	playerGrid = makeGrid(Content, 3, 86, 4)
+	-- ===== Ряд из 3 карточек =====
+	local cardsRow = Instance.new("Frame")
+	cardsRow.Size = UDim2.new(1, -5, 0, 110)
+	cardsRow.BackgroundTransparency = 1
+	cardsRow.Parent = Content
 
-	local flySlider
-	local _, fs = makePlayerCard(
-		"ПОЛЁТ",
+	local function makeCard(title, xScale, enabled, onToggle, sliderName, minV, maxV, stepV, curV, onSlide)
+		local card = Instance.new("Frame")
+		card.Size = UDim2.new(0.333, -4, 1, 0)
+		card.Position = UDim2.new(xScale, 0, 0, 0)
+		card.BackgroundColor3 = C.Panel2
+		card.BorderSizePixel = 0
+		card.ZIndex = 4
+		card.Parent = cardsRow
+		corner(card, 6)
+		stroke(card, C.GreenDark, 1)
+
+		local toggle = addToggle(title, enabled, onToggle, card, true)
+		toggle.Position = UDim2.new(0, 4, 0, 4)
+		toggle.Size = UDim2.new(1, -8, 0, 28)
+
+		local slider = addSlider(sliderName, minV, maxV, stepV, curV, onSlide, card)
+		slider.Position = UDim2.new(0, 4, 0, 36)
+		slider.Size = UDim2.new(1, -8, 0, 68)
+		slider.Visible = enabled
+
+		return slider
+	end
+
+	local flySlider = makeCard(
+		"ПОЛЁТ", 0,
 		PlayerSettings.Fly,
 		function(v)
 			setFly(v)
 			if flySlider then flySlider.Visible = v end
 		end,
-		"СКОРОСТЬ ПОЛЁТА", 10, 250, 5, PlayerSettings.FlySpeed,
+		"Скорость", 10, 250, 5, PlayerSettings.FlySpeed,
 		function(v) PlayerSettings.FlySpeed = v end
 	)
-	flySlider = fs
-	flySlider.Visible = PlayerSettings.Fly
 
-	local sprintSlider
-	local _, ss = makePlayerCard(
-		"БЕГ",
+	local sprintSlider = makeCard(
+		"БЕГ", 0.333,
 		PlayerSettings.Sprint,
 		function(v)
 			setSprint(v)
 			if sprintSlider then sprintSlider.Visible = v end
 		end,
-		"СКОРОСТЬ БЕГА", 16, 200, 1, PlayerSettings.SprintSpeed,
+		"Скорость", 16, 200, 1, PlayerSettings.SprintSpeed,
 		function(v)
 			PlayerSettings.SprintSpeed = v
 			if PlayerSettings.Sprint then applySprint() end
 		end
 	)
-	sprintSlider = ss
-	sprintSlider.Visible = PlayerSettings.Sprint
 
-	local jumpSlider
-	local _, js = makePlayerCard(
-		"ПРЫЖОК",
+	local jumpSlider = makeCard(
+		"ПРЫЖОК", 0.666,
 		PlayerSettings.Jump,
 		function(v)
 			setJump(v)
 			if jumpSlider then jumpSlider.Visible = v end
 		end,
-		"ВЫСОТА ПРЫЖКА", 25, 250, 5, PlayerSettings.JumpPower,
+		"Высота", 25, 250, 5, PlayerSettings.JumpPower,
 		function(v)
 			PlayerSettings.JumpPower = v
 			if PlayerSettings.Jump then applyJump() end
 		end
 	)
-	jumpSlider = js
-	jumpSlider.Visible = PlayerSettings.Jump
 
+	-- ===== Noclip =====
 	addSection("ПРОХОЖДЕНИЕ СКВОЗЬ ОБЪЕКТЫ", Content)
 
-	local extra = makeGrid(Content, 3, 34, 4)
-	addToggle("Noclip", PlayerSettings.Noclip, function(v) setNoclip(v) end, extra, true)
+	local noclipRow = Instance.new("Frame")
+	noclipRow.Size = UDim2.new(1, -5, 0, 36)
+	noclipRow.BackgroundTransparency = 1
+	noclipRow.Parent = Content
+
+	addToggle("Noclip", PlayerSettings.Noclip, function(v) setNoclip(v) end, noclipRow, true)
 
 	if IsMobile then
-		addAction("КНОПКИ ПОЛЁТА", function()
+		local flyBtns = addAction("КНОПКИ ПОЛЁТА", function()
 			if PlayerSettings.Fly then FlightGui.Enabled = true end
-		end, extra)
-		local hint = label(Content, "Удерживай ▲ / ▼ для движения вверх и вниз.", UDim2.new(1, -8, 0, 32), UDim2.fromOffset(4, 0), C.White)
+		end, Content)
+		flyBtns.Size = UDim2.new(1, -5, 0, 36)
+
+		local hint = label(Content, "Удерживай ▲ / ▼ для движения вверх и вниз.", UDim2.new(1, -8, 0, 28), UDim2.fromOffset(3, 0), C.White)
 		hint.TextSize = 11
 		hint.TextWrapped = true
 	else
-		local hint = label(Content, "WASD — направление   |   Space — вверх   |   Ctrl — вниз", UDim2.new(1, -8, 0, 28), UDim2.fromOffset(4, 0), C.White)
+		local hint = label(Content, "WASD — направление  |  Space — вверх  |  Ctrl — вниз", UDim2.new(1, -8, 0, 26), UDim2.fromOffset(3, 0), C.White)
 		hint.TextSize = 11
 		hint.TextWrapped = true
 	end

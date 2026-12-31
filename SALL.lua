@@ -355,6 +355,126 @@ local function loadSavedRecording(index)
 	return true
 end
 
+local function showNamePopup(onSave, onCancel)
+	-- Всплывающее окно «Введите название»
+	local popupGui = Instance.new("ScreenGui")
+	popupGui.Name = "WS_NamePopup"
+	popupGui.ResetOnSpawn = false
+	popupGui.IgnoreGuiInset = true
+	popupGui.DisplayOrder = 3000
+	popupGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	popupGui.Parent = PlayerGui
+
+	local overlay = Instance.new("Frame")
+	overlay.Size = UDim2.fromScale(1, 1)
+	overlay.BackgroundColor3 = Color3.new(0, 0, 0)
+	overlay.BackgroundTransparency = 0.45
+	overlay.BorderSizePixel = 0
+	overlay.ZIndex = 1
+	overlay.Parent = popupGui
+
+	local box = Instance.new("Frame")
+	box.Size = UDim2.fromOffset(280, 160)
+	box.AnchorPoint = Vector2.new(0.5, 0.5)
+	box.Position = UDim2.fromScale(0.5, 0.45)
+	box.BackgroundColor3 = Color3.fromRGB(25, 28, 32)
+	box.BorderSizePixel = 0
+	box.ZIndex = 2
+	box.Parent = popupGui
+	corner(box, 10)
+	stroke(box, C.Green, 2)
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, -20, 0, 28)
+	title.Position = UDim2.fromOffset(10, 12)
+	title.BackgroundTransparency = 1
+	title.Text = "Название записи"
+	title.TextColor3 = C.White
+	title.TextSize = 16
+	title.Font = Enum.Font.GothamBold
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.ZIndex = 3
+	title.Parent = box
+
+	local nameBox = Instance.new("TextBox")
+	nameBox.Size = UDim2.new(1, -24, 0, 36)
+	nameBox.Position = UDim2.fromOffset(12, 48)
+	nameBox.BackgroundColor3 = C.Panel2
+	nameBox.BorderSizePixel = 0
+	nameBox.Text = ""
+	nameBox.PlaceholderText = "Введите название..."
+	nameBox.PlaceholderColor3 = C.Gray
+	nameBox.TextColor3 = C.White
+	nameBox.TextSize = 14
+	nameBox.Font = Enum.Font.Gotham
+	nameBox.ClearTextOnFocus = false
+	nameBox.ZIndex = 3
+	nameBox.Parent = box
+	corner(nameBox, 6)
+	stroke(nameBox, C.GreenDark, 1)
+
+	local btnRow = Instance.new("Frame")
+	btnRow.Size = UDim2.new(1, -24, 0, 36)
+	btnRow.Position = UDim2.fromOffset(12, 100)
+	btnRow.BackgroundTransparency = 1
+	btnRow.ZIndex = 3
+	btnRow.Parent = box
+
+	local saveBtn = Instance.new("TextButton")
+	saveBtn.Size = UDim2.new(0.48, 0, 1, 0)
+	saveBtn.Position = UDim2.new(0, 0, 0, 0)
+	saveBtn.BackgroundColor3 = C.Green
+	saveBtn.Text = "СОХРАНИТЬ"
+	saveBtn.TextColor3 = C.Black
+	saveBtn.TextSize = 13
+	saveBtn.Font = Enum.Font.GothamBold
+	saveBtn.AutoButtonColor = true
+	saveBtn.ZIndex = 4
+	saveBtn.Parent = btnRow
+	corner(saveBtn, 6)
+
+	local cancelBtn = Instance.new("TextButton")
+	cancelBtn.Size = UDim2.new(0.48, 0, 1, 0)
+	cancelBtn.Position = UDim2.new(0.52, 0, 0, 0)
+	cancelBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 65)
+	cancelBtn.Text = "ОТМЕНА"
+	cancelBtn.TextColor3 = C.White
+	cancelBtn.TextSize = 13
+	cancelBtn.Font = Enum.Font.GothamBold
+	cancelBtn.AutoButtonColor = true
+	cancelBtn.ZIndex = 4
+	cancelBtn.Parent = btnRow
+	corner(cancelBtn, 6)
+
+	local function close()
+		pcall(function() popupGui:Destroy() end)
+	end
+
+	saveBtn.Activated:Connect(function()
+		local name = nameBox.Text
+		close()
+		if onSave then onSave(name) end
+	end)
+
+	cancelBtn.Activated:Connect(function()
+		close()
+		if onCancel then onCancel() end
+	end)
+
+	-- Enter = сохранить
+	nameBox.FocusLost:Connect(function(enter)
+		if enter then
+			local name = nameBox.Text
+			close()
+			if onSave then onSave(name) end
+		end
+	end)
+
+	task.defer(function()
+		nameBox:CaptureFocus()
+	end)
+end
+
 local function stopRecording()
 	if not ActionRecorder.Recording then return end
 	ActionRecorder.Recording = false
@@ -363,6 +483,13 @@ local function stopRecording()
 		ActionRecorder.Connection = nil
 	end
 	destroyFloatingButton()
+
+	-- Если есть точки — спрашиваем название
+	if #ActionRecorder.Points >= 2 then
+		showNamePopup(function(name)
+			saveRecording(name)
+		end)
+	end
 end
 
 local function createFloatingStopButton(mode)
@@ -488,7 +615,9 @@ local function playRecording()
 			index = index + 1
 		end
 		if index > #ActionRecorder.Points then
-			stopPlaying()
+			-- зацикливание: начинаем сначала
+			index = 1
+			startPlay = tick()
 			return
 		end
 		local p = ActionRecorder.Points[index]
@@ -2467,44 +2596,6 @@ local function buildRecorderPage()
 			playRecording()
 		end
 		updateStatus()
-	end)
-
-	-- Сохранение с именем
-	addSection("СОХРАНИТЬ ЗАПИСЬ", Content)
-
-	local nameBox = Instance.new("TextBox")
-	nameBox.Size = UDim2.new(1, -5, 0, 36)
-	nameBox.BackgroundColor3 = C.Panel2
-	nameBox.BorderSizePixel = 0
-	nameBox.Text = ""
-	nameBox.PlaceholderText = "Название записи..."
-	nameBox.PlaceholderColor3 = C.Gray
-	nameBox.TextColor3 = C.White
-	nameBox.TextSize = 13
-	nameBox.Font = Enum.Font.Gotham
-	nameBox.ClearTextOnFocus = false
-	nameBox.ZIndex = 5
-	nameBox.Parent = Content
-	corner(nameBox, 5)
-	stroke(nameBox, C.Green, 1)
-
-	local saveStatus = label(Content, "", UDim2.new(1, -8, 0, 20), UDim2.fromOffset(3, 0), C.Green)
-	saveStatus.TextSize = 11
-
-	local saveBtn = button(Content, "СОХРАНИТЬ", UDim2.new(1, -5, 0, 38), UDim2.new())
-	saveBtn.TextSize = 14
-	connect(saveBtn.Activated, function()
-		if shuttingDown then return end
-		local ok, result = saveRecording(nameBox.Text)
-		if ok then
-			nameBox.Text = ""
-			saveStatus.Text = "Сохранено: " .. tostring(result)
-			saveStatus.TextColor3 = C.Green
-			buildRecorderPage()
-		else
-			saveStatus.Text = tostring(result or "Ошибка сохранения")
-			saveStatus.TextColor3 = Color3.fromRGB(255, 100, 100)
-		end
 	end)
 
 	addSlider("Скорость воспроизведения", 0.3, 2.5, 0.1, ActionRecorder.PlaybackSpeed, function(v)

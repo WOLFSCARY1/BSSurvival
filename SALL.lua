@@ -356,97 +356,111 @@ local function loadSavedRecording(index)
 end
 
 local function showNamePopup(onSave, onCancel)
-	-- Всплывающее окно «Введите название»
 	local popupGui = Instance.new("ScreenGui")
 	popupGui.Name = "WS_NamePopup"
 	popupGui.ResetOnSpawn = false
 	popupGui.IgnoreGuiInset = true
-	popupGui.DisplayOrder = 3000
+	popupGui.DisplayOrder = 5000
 	popupGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	popupGui.Parent = PlayerGui
 
-	local overlay = Instance.new("Frame")
+	local overlay = Instance.new("TextButton")
 	overlay.Size = UDim2.fromScale(1, 1)
-	overlay.BackgroundColor3 = Color3.new(0, 0, 0)
-	overlay.BackgroundTransparency = 0.45
+	overlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	overlay.BackgroundTransparency = 0.4
 	overlay.BorderSizePixel = 0
+	overlay.Text = ""
+	overlay.AutoButtonColor = false
 	overlay.ZIndex = 1
 	overlay.Parent = popupGui
 
 	local box = Instance.new("Frame")
-	box.Size = UDim2.fromOffset(280, 160)
+	box.Size = UDim2.fromOffset(300, 170)
 	box.AnchorPoint = Vector2.new(0.5, 0.5)
-	box.Position = UDim2.fromScale(0.5, 0.45)
-	box.BackgroundColor3 = Color3.fromRGB(25, 28, 32)
+	box.Position = UDim2.fromScale(0.5, 0.42)
+	box.BackgroundColor3 = Color3.fromRGB(18, 20, 16)
 	box.BorderSizePixel = 0
-	box.ZIndex = 2
+	box.ZIndex = 10
 	box.Parent = popupGui
-	corner(box, 10)
-	stroke(box, C.Green, 2)
+
+	local boxCorner = Instance.new("UICorner")
+	boxCorner.CornerRadius = UDim.new(0, 10)
+	boxCorner.Parent = box
+	local boxStroke = Instance.new("UIStroke")
+	boxStroke.Color = Color3.fromRGB(175, 245, 55)
+	boxStroke.Thickness = 2
+	boxStroke.Parent = box
 
 	local title = Instance.new("TextLabel")
-	title.Size = UDim2.new(1, -20, 0, 28)
-	title.Position = UDim2.fromOffset(10, 12)
+	title.Size = UDim2.new(1, -24, 0, 30)
+	title.Position = UDim2.fromOffset(12, 12)
 	title.BackgroundTransparency = 1
 	title.Text = "Название записи"
-	title.TextColor3 = C.White
+	title.TextColor3 = Color3.fromRGB(235, 240, 230)
 	title.TextSize = 16
 	title.Font = Enum.Font.GothamBold
 	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.ZIndex = 3
+	title.ZIndex = 11
 	title.Parent = box
 
 	local nameBox = Instance.new("TextBox")
-	nameBox.Size = UDim2.new(1, -24, 0, 36)
+	nameBox.Size = UDim2.new(1, -24, 0, 38)
 	nameBox.Position = UDim2.fromOffset(12, 48)
-	nameBox.BackgroundColor3 = C.Panel2
+	nameBox.BackgroundColor3 = Color3.fromRGB(30, 34, 28)
 	nameBox.BorderSizePixel = 0
 	nameBox.Text = ""
 	nameBox.PlaceholderText = "Введите название..."
-	nameBox.PlaceholderColor3 = C.Gray
-	nameBox.TextColor3 = C.White
+	nameBox.PlaceholderColor3 = Color3.fromRGB(120, 125, 115)
+	nameBox.TextColor3 = Color3.fromRGB(235, 240, 230)
 	nameBox.TextSize = 14
 	nameBox.Font = Enum.Font.Gotham
 	nameBox.ClearTextOnFocus = false
-	nameBox.ZIndex = 3
+	nameBox.ZIndex = 11
 	nameBox.Parent = box
-	corner(nameBox, 6)
-	stroke(nameBox, C.GreenDark, 1)
-
-	local btnRow = Instance.new("Frame")
-	btnRow.Size = UDim2.new(1, -24, 0, 36)
-	btnRow.Position = UDim2.fromOffset(12, 100)
-	btnRow.BackgroundTransparency = 1
-	btnRow.ZIndex = 3
-	btnRow.Parent = box
+	local nbCorner = Instance.new("UICorner")
+	nbCorner.CornerRadius = UDim.new(0, 6)
+	nbCorner.Parent = nameBox
+	local nbStroke = Instance.new("UIStroke")
+	nbStroke.Color = Color3.fromRGB(105, 165, 35)
+	nbStroke.Thickness = 1
+	nbStroke.Parent = nameBox
 
 	local saveBtn = Instance.new("TextButton")
-	saveBtn.Size = UDim2.new(0.48, 0, 1, 0)
-	saveBtn.Position = UDim2.new(0, 0, 0, 0)
-	saveBtn.BackgroundColor3 = C.Green
+	saveBtn.Size = UDim2.new(0.46, 0, 0, 38)
+	saveBtn.Position = UDim2.new(0, 12, 0, 100)
+	saveBtn.BackgroundColor3 = Color3.fromRGB(175, 245, 55)
+	saveBtn.BorderSizePixel = 0
 	saveBtn.Text = "СОХРАНИТЬ"
-	saveBtn.TextColor3 = C.Black
+	saveBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
 	saveBtn.TextSize = 13
 	saveBtn.Font = Enum.Font.GothamBold
 	saveBtn.AutoButtonColor = true
-	saveBtn.ZIndex = 4
-	saveBtn.Parent = btnRow
-	corner(saveBtn, 6)
+	saveBtn.ZIndex = 11
+	saveBtn.Parent = box
+	local sbCorner = Instance.new("UICorner")
+	sbCorner.CornerRadius = UDim.new(0, 6)
+	sbCorner.Parent = saveBtn
 
 	local cancelBtn = Instance.new("TextButton")
-	cancelBtn.Size = UDim2.new(0.48, 0, 1, 0)
-	cancelBtn.Position = UDim2.new(0.52, 0, 0, 0)
-	cancelBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 65)
+	cancelBtn.Size = UDim2.new(0.46, 0, 0, 38)
+	cancelBtn.Position = UDim2.new(0.54, -4, 0, 100)
+	cancelBtn.BackgroundColor3 = Color3.fromRGB(55, 58, 52)
+	cancelBtn.BorderSizePixel = 0
 	cancelBtn.Text = "ОТМЕНА"
-	cancelBtn.TextColor3 = C.White
+	cancelBtn.TextColor3 = Color3.fromRGB(235, 240, 230)
 	cancelBtn.TextSize = 13
 	cancelBtn.Font = Enum.Font.GothamBold
 	cancelBtn.AutoButtonColor = true
-	cancelBtn.ZIndex = 4
-	cancelBtn.Parent = btnRow
-	corner(cancelBtn, 6)
+	cancelBtn.ZIndex = 11
+	cancelBtn.Parent = box
+	local cbCorner = Instance.new("UICorner")
+	cbCorner.CornerRadius = UDim.new(0, 6)
+	cbCorner.Parent = cancelBtn
 
+	local closed = false
 	local function close()
+		if closed then return end
+		closed = true
 		pcall(function() popupGui:Destroy() end)
 	end
 
@@ -455,23 +469,26 @@ local function showNamePopup(onSave, onCancel)
 		close()
 		if onSave then onSave(name) end
 	end)
-
 	cancelBtn.Activated:Connect(function()
 		close()
 		if onCancel then onCancel() end
 	end)
-
-	-- Enter = сохранить
+	overlay.Activated:Connect(function()
+		close()
+		if onCancel then onCancel() end
+	end)
 	nameBox.FocusLost:Connect(function(enter)
-		if enter then
+		if enter and not closed then
 			local name = nameBox.Text
 			close()
 			if onSave then onSave(name) end
 		end
 	end)
 
-	task.defer(function()
-		nameBox:CaptureFocus()
+	task.delay(0.05, function()
+		if not closed and nameBox.Parent then
+			pcall(function() nameBox:CaptureFocus() end)
+		end
 	end)
 end
 
@@ -2662,13 +2679,96 @@ end
 -- АККАУНТ (упрощённо)
 --========================================================
 
+local AccountMonitorLabels = {}
+local ServerListData = {}
+local AccountServerStatusLabel = nil
+local AccountAutoRefreshToken = 0
+local ServerDropdownOpen = false
+local ServerScrollFrame = nil
+local ServerArrowButton = nil
+local ServerDropdownFrame = nil
+
+local function fetchServers(sortOrder)
+	local url = "https://games.roblox.com/v1/games/" .. tostring(PlaceId) .. "/servers/Public?sortOrder=" .. (sortOrder or "Desc") .. "&limit=25"
+	local ok, result = pcall(function()
+		return HttpService:JSONDecode(game:HttpGet(url))
+	end)
+	if ok and type(result) == "table" and type(result.data) == "table" then
+		return result.data
+	end
+	return {}
+end
+
+local function teleportToServer(jobId)
+	if not jobId then return end
+	pcall(function()
+		TeleportService:TeleportToPlaceInstance(PlaceId, jobId, LocalPlayer)
+	end)
+end
+
+local function rejoinServer()
+	pcall(function()
+		TeleportService:Teleport(PlaceId, LocalPlayer)
+	end)
+end
+
+local function renderServerList(list, statusLabel)
+	if not ServerScrollFrame or not ServerScrollFrame.Parent then return end
+	for _, child in ipairs(ServerScrollFrame:GetChildren()) do
+		if not child:IsA("UIListLayout") and not child:IsA("UIPadding") then
+			child:Destroy()
+		end
+	end
+	if not list or #list == 0 then
+		if statusLabel then
+			statusLabel.Text = "Серверы не найдены / API недоступен"
+			statusLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
+		end
+		return
+	end
+	if statusLabel then
+		statusLabel.Text = "Серверов: " .. #list .. "  |  автообновление 15 сек"
+		statusLabel.TextColor3 = C.Green
+	end
+	for i, s in ipairs(list) do
+		if i > 20 then break end
+		local row = Instance.new("Frame")
+		row.Size = UDim2.new(1, -4, 0, 34)
+		row.BackgroundColor3 = C.Panel2
+		row.BackgroundTransparency = 0.12
+		row.BorderSizePixel = 0
+		row.ZIndex = 6
+		row.Parent = ServerScrollFrame
+		corner(row, 4)
+
+		local playing = s.playing or 0
+		local maxp = s.maxPlayers or "?"
+		local isCurrent = (s.id == game.JobId)
+
+		local info = label(row, (isCurrent and "[ВЫ ЗДЕСЬ] " or "") .. playing .. " / " .. maxp .. " игроков", UDim2.new(1, -90, 1, 0), UDim2.fromOffset(8, 0), isCurrent and C.Green or C.White)
+		info.TextSize = 12
+		info.ZIndex = 7
+
+		if not isCurrent and s.id then
+			local joinBtn = button(row, "ВОЙТИ", UDim2.fromOffset(68, 26), UDim2.new(1, -74, 0.5, -13))
+			joinBtn.TextSize = 11
+			joinBtn.ZIndex = 8
+			connect(joinBtn.Activated, function()
+				if not shuttingDown then teleportToServer(s.id) end
+			end)
+		end
+	end
+end
+
 local function buildAccountPage()
 	clearPage()
 	Content.CanvasPosition = Vector2.zero
+
 	local layout = Instance.new("UIListLayout")
 	layout.Padding = UDim.new(0, 6)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = Content
+
 	local pad = Instance.new("UIPadding")
 	pad.PaddingTop = UDim.new(0, 5)
 	pad.PaddingLeft = UDim.new(0, 5)
@@ -2677,8 +2777,9 @@ local function buildAccountPage()
 	pad.Parent = Content
 
 	addSection("ПРОФИЛЬ", Content)
+
 	local profileFrame = Instance.new("Frame")
-	profileFrame.Size = UDim2.new(1, -5, 0, 70)
+	profileFrame.Size = UDim2.new(1, -5, 0, 90)
 	profileFrame.BackgroundColor3 = C.Panel2
 	profileFrame.BackgroundTransparency = 0.12
 	profileFrame.BorderSizePixel = 0
@@ -2687,18 +2788,254 @@ local function buildAccountPage()
 	corner(profileFrame, 5)
 	stroke(profileFrame, C.Green, 1)
 
-	local nameLabel = label(profileFrame, LocalPlayer.DisplayName, UDim2.new(1, -20, 0, 22), UDim2.fromOffset(10, 8), C.Green)
+	local avatar = Instance.new("ImageLabel")
+	avatar.Size = UDim2.fromOffset(70, 70)
+	avatar.Position = UDim2.fromOffset(10, 10)
+	avatar.BackgroundColor3 = C.Black
+	avatar.BorderSizePixel = 0
+	avatar.ZIndex = 5
+	avatar.Parent = profileFrame
+	corner(avatar, 35)
+	stroke(avatar, C.Green, 2)
+	pcall(function()
+		avatar.Image = "https://www.roblox.com/headshot-thumbnail/image?userId=" .. LocalPlayer.UserId .. "&width=150&height=150&format=png"
+	end)
+
+	local nameLabel = label(profileFrame, LocalPlayer.DisplayName, UDim2.new(1, -95, 0, 22), UDim2.fromOffset(90, 12), C.Green)
 	nameLabel.TextSize = 15
 	nameLabel.Font = Enum.Font.GothamBold
+	nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
 
-	local userLabel = label(profileFrame, "@" .. LocalPlayer.Name .. "  |  ID: " .. LocalPlayer.UserId, UDim2.new(1, -20, 0, 18), UDim2.fromOffset(10, 34), C.White)
+	local userLabel = label(profileFrame, "@" .. LocalPlayer.Name, UDim2.new(1, -95, 0, 18), UDim2.fromOffset(90, 34), C.White)
 	userLabel.TextSize = 12
+	userLabel.TextTruncate = Enum.TextTruncate.AtEnd
 
-	addSection("ИНФО", Content)
-	addAction("ПЕРЕЗАХОД НА СЕРВЕР", function()
-		pcall(function() TeleportService:Teleport(PlaceId, LocalPlayer) end)
-	end, Content)
+	local idLabel = label(profileFrame, "ID: " .. LocalPlayer.UserId .. "  |  Аккаунт: " .. LocalPlayer.AccountAge .. " дн.", UDim2.new(1, -95, 0, 18), UDim2.fromOffset(90, 56), C.Gray)
+	idLabel.TextSize = 11
+	idLabel.TextTruncate = Enum.TextTruncate.AtEnd
+
+	addSection("МОНИТОРИНГ", Content)
+
+	local monFrame = Instance.new("Frame")
+	monFrame.Size = UDim2.new(1, -5, 0, 70)
+	monFrame.BackgroundColor3 = C.Panel2
+	monFrame.BackgroundTransparency = 0.12
+	monFrame.BorderSizePixel = 0
+	monFrame.ZIndex = 4
+	monFrame.Parent = Content
+	corner(monFrame, 5)
+	stroke(monFrame, C.Green, 1)
+
+	AccountMonitorLabels.FPS = label(monFrame, "FPS: --", UDim2.new(0.5, -8, 0, 20), UDim2.fromOffset(8, 6), C.Green)
+	AccountMonitorLabels.FPS.TextSize = 12
+	AccountMonitorLabels.FPS.Font = Enum.Font.Code
+
+	AccountMonitorLabels.Ping = label(monFrame, "PING: --", UDim2.new(0.5, -8, 0, 20), UDim2.fromOffset(8, 28), C.Green)
+	AccountMonitorLabels.Ping.TextSize = 12
+	AccountMonitorLabels.Ping.Font = Enum.Font.Code
+
+	AccountMonitorLabels.Coords = label(monFrame, "XYZ: --", UDim2.new(1, -16, 0, 20), UDim2.fromOffset(8, 48), C.Green)
+	AccountMonitorLabels.Coords.TextSize = 11
+	AccountMonitorLabels.Coords.Font = Enum.Font.Code
+
+	AccountMonitorLabels.Players = label(monFrame, "Игроков: " .. #Players:GetPlayers(), UDim2.new(0.5, -8, 0, 20), UDim2.new(0.5, 0, 0, 6), C.White)
+	AccountMonitorLabels.Players.TextSize = 12
+
+	AccountMonitorLabels.Server = label(monFrame, "Сервер: " .. string.sub(tostring(game.JobId), 1, 12) .. "...", UDim2.new(0.5, -8, 0, 20), UDim2.new(0.5, 0, 0, 28), C.Gray)
+	AccountMonitorLabels.Server.TextSize = 10
+	AccountMonitorLabels.Server.TextTruncate = Enum.TextTruncate.AtEnd
+
+	addSection("СЕРВЕРЫ", Content)
+
+	local btnRow = Instance.new("Frame")
+	btnRow.Size = UDim2.new(1, -5, 0, 36)
+	btnRow.BackgroundTransparency = 1
+	btnRow.ZIndex = 4
+	btnRow.Parent = Content
+
+	local function makeSrvBtn(text, xScale, callback)
+		local b = button(btnRow, text, UDim2.new(0.32, -4, 1, 0), UDim2.new(xScale, 0, 0, 0))
+		b.TextSize = 11
+		connect(b.Activated, function()
+			if not shuttingDown then callback() end
+		end)
+		return b
+	end
+
+	local serverStatus = label(Content, "Автозагрузка серверов...", UDim2.new(1, -8, 0, 18), UDim2.fromOffset(3, 0), C.Gray)
+	serverStatus.TextSize = 11
+	AccountServerStatusLabel = serverStatus
+
+	local dropHeader = Instance.new("TextButton")
+	dropHeader.Size = UDim2.new(1, -5, 0, 36)
+	dropHeader.BackgroundColor3 = C.Panel2
+	dropHeader.BorderSizePixel = 0
+	dropHeader.Text = ""
+	dropHeader.AutoButtonColor = true
+	dropHeader.Active = true
+	dropHeader.Selectable = true
+	dropHeader.ZIndex = 5
+	dropHeader.Parent = Content
+	corner(dropHeader, 5)
+	stroke(dropHeader, C.Green, 1)
+
+	local dropTitle = label(dropHeader, "Список серверов", UDim2.new(1, -50, 1, 0), UDim2.fromOffset(12, 0), C.White)
+	dropTitle.TextSize = 13
+	dropTitle.Font = Enum.Font.GothamBold
+	dropTitle.ZIndex = 6
+	dropTitle.Active = false
+
+	local arrowLbl = label(dropHeader, "▼", UDim2.fromOffset(30, 36), UDim2.new(1, -36, 0, 0), C.Green)
+	arrowLbl.TextSize = 16
+	arrowLbl.TextXAlignment = Enum.TextXAlignment.Center
+	arrowLbl.ZIndex = 6
+	ServerArrowButton = arrowLbl
+
+	local dropBody = Instance.new("Frame")
+	dropBody.Name = "ServerDropdownBody"
+	dropBody.Size = UDim2.new(1, -5, 0, 180)
+	dropBody.BackgroundColor3 = C.Panel
+	dropBody.BackgroundTransparency = 0.2
+	dropBody.BorderSizePixel = 0
+	dropBody.ClipsDescendants = true
+	dropBody.Visible = ServerDropdownOpen
+	dropBody.ZIndex = 5
+	dropBody.Parent = Content
+	corner(dropBody, 5)
+	stroke(dropBody, C.GreenDark, 1)
+	ServerDropdownFrame = dropBody
+
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Size = UDim2.new(1, -8, 1, -8)
+	scroll.Position = UDim2.fromOffset(4, 4)
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.ScrollBarThickness = 4
+	scroll.ScrollBarImageColor3 = C.Green
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.ZIndex = 6
+	scroll.Parent = dropBody
+	ServerScrollFrame = scroll
+
+	local scrollLayout = Instance.new("UIListLayout")
+	scrollLayout.Padding = UDim.new(0, 4)
+	scrollLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	scrollLayout.Parent = scroll
+
+	local scrollPad = Instance.new("UIPadding")
+	scrollPad.PaddingTop = UDim.new(0, 2)
+	scrollPad.PaddingBottom = UDim.new(0, 2)
+	scrollPad.PaddingLeft = UDim.new(0, 2)
+	scrollPad.PaddingRight = UDim.new(0, 2)
+	scrollPad.Parent = scroll
+
+	local function setDropdownOpen(open)
+		ServerDropdownOpen = open
+		dropBody.Visible = open
+		dropBody.Size = open and UDim2.new(1, -5, 0, 180) or UDim2.new(1, -5, 0, 0)
+		arrowLbl.Text = open and "▼" or "▶"
+	end
+	setDropdownOpen(ServerDropdownOpen)
+
+	connect(dropHeader.Activated, function()
+		if shuttingDown then return end
+		setDropdownOpen(not ServerDropdownOpen)
+	end)
+
+	makeSrvBtn("БОЛЬШЕ ИГРОКОВ", 0, function()
+		serverStatus.Text = "Поиск сервера..."
+		serverStatus.TextColor3 = C.Green
+		task.spawn(function()
+			local list = fetchServers("Desc")
+			ServerListData = list
+			renderServerList(list, serverStatus)
+			for _, s in ipairs(list) do
+				if s.id and s.id ~= game.JobId and (s.playing or 0) < (s.maxPlayers or 100) then
+					serverStatus.Text = "Переход: " .. (s.playing or "?") .. "/" .. (s.maxPlayers or "?")
+					teleportToServer(s.id)
+					return
+				end
+			end
+			serverStatus.Text = "Подходящий сервер не найден"
+			serverStatus.TextColor3 = Color3.fromRGB(255, 190, 80)
+		end)
+	end)
+
+	makeSrvBtn("МЕНЬШЕ ИГРОКОВ", 0.34, function()
+		serverStatus.Text = "Поиск сервера..."
+		serverStatus.TextColor3 = C.Green
+		task.spawn(function()
+			local list = fetchServers("Asc")
+			ServerListData = list
+			renderServerList(list, serverStatus)
+			for _, s in ipairs(list) do
+				if s.id and s.id ~= game.JobId and (s.playing or 0) > 0 then
+					serverStatus.Text = "Переход: " .. (s.playing or "?") .. "/" .. (s.maxPlayers or "?")
+					teleportToServer(s.id)
+					return
+				end
+			end
+			serverStatus.Text = "Подходящий сервер не найден"
+			serverStatus.TextColor3 = Color3.fromRGB(255, 190, 80)
+		end)
+	end)
+
+	makeSrvBtn("ПЕРЕЗАХОД", 0.68, function()
+		serverStatus.Text = "Перезаход..."
+		serverStatus.TextColor3 = C.Green
+		rejoinServer()
+	end)
+
+	AccountAutoRefreshToken = AccountAutoRefreshToken + 1
+	local myToken = AccountAutoRefreshToken
+	task.spawn(function()
+		while not shuttingDown and CurrentTab == "Аккаунт" and myToken == AccountAutoRefreshToken do
+			local list = fetchServers("Desc")
+			ServerListData = list
+			if CurrentTab == "Аккаунт" and myToken == AccountAutoRefreshToken then
+				renderServerList(list, serverStatus)
+			end
+			task.wait(15)
+		end
+	end)
 end
+
+connect(RunService.RenderStepped, function()
+	if shuttingDown or CurrentTab ~= "Аккаунт" then return end
+	if not AccountMonitorLabels.FPS or not AccountMonitorLabels.FPS.Parent then return end
+	local character = LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if AccountMonitorLabels.Ping then
+		AccountMonitorLabels.Ping.Text = "PING: " .. getPingText()
+	end
+	if AccountMonitorLabels.Players then
+		AccountMonitorLabels.Players.Text = "Игроков: " .. #Players:GetPlayers()
+	end
+	if AccountMonitorLabels.Server then
+		local jid = tostring(game.JobId)
+		AccountMonitorLabels.Server.Text = "Сервер: " .. (string.len(jid) > 12 and (string.sub(jid, 1, 12) .. "...") or jid)
+	end
+	if AccountMonitorLabels.Coords and root then
+		local p = root.Position
+		AccountMonitorLabels.Coords.Text = string.format("XYZ: %.0f  %.0f  %.0f", p.X, p.Y, p.Z)
+	end
+end)
+
+local accFrameCount, accFpsElapsed = 0, 0
+connect(RunService.RenderStepped, function(dt)
+	if shuttingDown or CurrentTab ~= "Аккаунт" then return end
+	if not AccountMonitorLabels.FPS or not AccountMonitorLabels.FPS.Parent then return end
+	accFrameCount = accFrameCount + 1
+	accFpsElapsed = accFpsElapsed + dt
+	if accFpsElapsed >= 0.5 then
+		local fps = math.floor(accFrameCount / math.max(accFpsElapsed, 0.001) + 0.5)
+		AccountMonitorLabels.FPS.Text = "FPS: " .. tostring(fps)
+		accFrameCount = 0
+		accFpsElapsed = 0
+	end
+end)
 
 --========================================================
 -- ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК

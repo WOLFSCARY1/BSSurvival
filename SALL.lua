@@ -24,6 +24,7 @@ local TelemetryEnabled = false
 local CoordinatesEnabled = false
 local FPSBoostEnabled = false
 local FPSBoostLevel = 0
+local GraphicsSettings = {Quality=6, DrawDistance=10000, Shadows=true, Effects=true, Terrain=true, Water=true, SimpleMaterials=false}
 
 local function connect(signal, fn)
 local c = signal:Connect(fn)
@@ -107,7 +108,8 @@ local function saveSettings()
         TelemetryEnabled = TelemetryEnabled,
         CoordinatesEnabled = CoordinatesEnabled,
         FPSBoostEnabled = FPSBoostEnabled,
-        FPSBoostLevel = FPSBoostLevel
+        FPSBoostLevel = FPSBoostLevel,
+        GraphicsSettings = GraphicsSettings
     }
 
     local ok, err = pcall(function()
@@ -159,6 +161,7 @@ local function loadSettings()
     if type(data.FPSBoostLevel) == "number" then
         FPSBoostLevel = math.clamp(math.floor(data.FPSBoostLevel + 0.5), 0, 3)
     end
+    restoreTable(data.GraphicsSettings, GraphicsSettings)
     print("[WS Save] Настройки загружены для PlaceId " .. tostring(PlaceId))
 end
 
@@ -805,6 +808,7 @@ local ESPButton=button(TabBar,"◎  ESP",UDim2.new(1,0,0,36),UDim2.new(0,0,0,40)
 local PlayerButton=button(TabBar,"♟  ИГРОК",UDim2.new(1,0,0,36),UDim2.new(0,0,0,80))
 local TeleportButton=button(TabBar,"⌖  ТЕЛЕПОРТ",UDim2.new(1,0,0,36),UDim2.new(0,0,0,120))
 local TelemetryButton=button(TabBar,"◉  ТЕЛЕМЕТРИЯ",UDim2.new(1,0,0,36),UDim2.new(0,0,0,160))
+local GraphicsButton=button(TabBar,"▧  ГРАФИКА",UDim2.new(1,0,0,36),UDim2.new(0,0,0,200))
 
 local function applyTabFont(tabButton)
 tabButton.Font=Enum.Font.GothamSemibold
@@ -819,6 +823,7 @@ applyTabFont(PlayerButton)
 applyTabFont(TeleportButton)
 applyTabFont(TelemetryButton)
 applyTabFont(AccountButton)
+applyTabFont(GraphicsButton)
 
 local Content=Instance.new("ScrollingFrame")
 Content.Name="PageContent"
@@ -860,6 +865,8 @@ TelemetryButton.TextColor3=CurrentTab=="Телеметрия" and C.Black or C.W
 
 AccountButton.BackgroundColor3=CurrentTab=="Аккаунт" and C.Green or C.Panel2
 AccountButton.TextColor3=CurrentTab=="Аккаунт" and C.Black or C.White
+GraphicsButton.BackgroundColor3=CurrentTab=="Графика" and C.Green or C.Panel2
+GraphicsButton.TextColor3=CurrentTab=="Графика" and C.Black or C.White
 
 end
 
@@ -2667,6 +2674,9 @@ local function simplifyCharacters(aggressive)
     end)
 end
 
+local GraphicsOriginals = nil
+local restoreManualGraphics = nil
+
 local function setFPSBoostLevel(level)
     if FPSBoostEnabled and FPSBoostLevel == level then
         -- Повторное нажатие — выключаем
@@ -2674,11 +2684,136 @@ local function setFPSBoostLevel(level)
         FPSBoostLevel = 0
         restoreFPSBoost()
     else
+        if GraphicsOriginals then restoreManualGraphics(); GraphicsOriginals=nil end
         FPSBoostEnabled = true
         FPSBoostLevel = level
         applyFPSBoost(level)
     end
     saveSettings()
+end
+
+--========================================================
+-- РУЧНАЯ ГРАФИКА
+--========================================================
+GraphicsOriginals = nil
+local GraphicsTouched = {}
+
+local function captureGraphicsOriginals()
+    if GraphicsOriginals then return end
+    local lighting = game:GetService("Lighting")
+    local terrain = Workspace:FindFirstChildOfClass("Terrain")
+    GraphicsOriginals = {
+        Quality = nil, GlobalShadows = lighting.GlobalShadows,
+        FogStart = lighting.FogStart, FogEnd = lighting.FogEnd,
+        Effects = {}, Terrain = terrain and {
+            Decoration = terrain.Decoration, WaterWaveSize = terrain.WaterWaveSize,
+            WaterWaveSpeed = terrain.WaterWaveSpeed, WaterReflectance = terrain.WaterReflectance,
+            WaterTransparency = terrain.WaterTransparency
+        } or nil
+    }
+    pcall(function() GraphicsOriginals.Quality = settings().Rendering.QualityLevel end)
+    for _,obj in ipairs(lighting:GetChildren()) do
+        if obj:IsA("PostEffect") then GraphicsOriginals.Effects[obj] = obj.Enabled end
+    end
+end
+
+restoreManualGraphics = function()
+    if not GraphicsOriginals then return end
+    local o, lighting = GraphicsOriginals, game:GetService("Lighting")
+    pcall(function()
+        lighting.GlobalShadows=o.GlobalShadows; lighting.FogStart=o.FogStart; lighting.FogEnd=o.FogEnd
+        if o.Quality ~= nil then settings().Rendering.QualityLevel=o.Quality end
+        for effect,enabled in pairs(o.Effects) do if effect and effect.Parent then effect.Enabled=enabled end end
+        local terrain=Workspace:FindFirstChildOfClass("Terrain")
+        if terrain and o.Terrain then
+            for k,v in pairs(o.Terrain) do terrain[k]=v end
+        end
+    end)
+    for obj,old in pairs(GraphicsTouched) do
+        if obj and obj.Parent then pcall(function() obj.Material=old.Material; obj.CastShadow=old.CastShadow end) end
+    end
+    table.clear(GraphicsTouched)
+end
+
+local function stopFPSBoostForGraphics()
+    if FPSBoostEnabled then
+        FPSBoostEnabled=false
+        FPSBoostLevel=0
+        restoreFPSBoost()
+    end
+end
+
+local function applyManualGraphics()
+    stopFPSBoostForGraphics()
+    captureGraphicsOriginals()
+    local lighting=game:GetService("Lighting")
+    local terrain=Workspace:FindFirstChildOfClass("Terrain")
+    pcall(function()
+        settings().Rendering.QualityLevel=math.clamp(math.floor(GraphicsSettings.Quality+0.5),1,10)
+        lighting.GlobalShadows=GraphicsSettings.Shadows
+        lighting.FogStart=0
+        lighting.FogEnd=math.clamp(GraphicsSettings.DrawDistance,100,10000)
+        for effect, original in pairs(GraphicsOriginals.Effects) do
+            if effect and effect.Parent then effect.Enabled=GraphicsSettings.Effects and original end
+        end
+        if terrain then
+            terrain.Decoration=GraphicsSettings.Terrain
+            if GraphicsSettings.Water then
+                terrain.WaterWaveSize=GraphicsOriginals.Terrain and GraphicsOriginals.Terrain.WaterWaveSize or 0.15
+                terrain.WaterWaveSpeed=GraphicsOriginals.Terrain and GraphicsOriginals.Terrain.WaterWaveSpeed or 10
+                terrain.WaterReflectance=GraphicsOriginals.Terrain and GraphicsOriginals.Terrain.WaterReflectance or 1
+                terrain.WaterTransparency=GraphicsOriginals.Terrain and GraphicsOriginals.Terrain.WaterTransparency or 0.3
+            else
+                terrain.WaterWaveSize=0; terrain.WaterWaveSpeed=0
+                terrain.WaterReflectance=0; terrain.WaterTransparency=1
+            end
+        end
+    end)
+    if GraphicsSettings.SimpleMaterials then
+        task.spawn(function()
+            local count=0
+            for _,obj in ipairs(Workspace:GetDescendants()) do
+                if count>=2500 then break end
+                if obj:IsA("BasePart") and not GraphicsTouched[obj] then
+                    GraphicsTouched[obj]={Material=obj.Material,CastShadow=obj.CastShadow}
+                    pcall(function() obj.Material=Enum.Material.Plastic; obj.CastShadow=false end)
+                    count=count+1
+                end
+            end
+        end)
+    else
+        for obj,old in pairs(GraphicsTouched) do
+            if obj and obj.Parent then pcall(function() obj.Material=old.Material; obj.CastShadow=old.CastShadow end) end
+        end
+        table.clear(GraphicsTouched)
+    end
+    saveSettings()
+end
+
+local function buildGraphicsPage()
+    clearPage()
+    Content.CanvasPosition=Vector2.zero
+    local layout=Instance.new("UIListLayout"); layout.Padding=UDim.new(0,6); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=Content
+    local pad=Instance.new("UIPadding"); pad.PaddingTop=UDim.new(0,5); pad.PaddingLeft=UDim.new(0,5); pad.PaddingRight=UDim.new(0,5); pad.PaddingBottom=UDim.new(0,8); pad.Parent=Content
+    addSection("КАЧЕСТВО И ДАЛЬНОСТЬ",Content)
+    addSlider("Качество графики (1–10)",1,10,1,GraphicsSettings.Quality,function(v) GraphicsSettings.Quality=v; applyManualGraphics() end,Content)
+    addSlider("Дальность прорисовки",100,10000,100,GraphicsSettings.DrawDistance,function(v) GraphicsSettings.DrawDistance=v; applyManualGraphics() end,Content)
+    addSection("ЭФФЕКТЫ И ОКРУЖЕНИЕ",Content)
+    addToggle("Динамические тени",GraphicsSettings.Shadows,function(v) GraphicsSettings.Shadows=v; applyManualGraphics() end,Content)
+    addToggle("Эффекты освещения и постобработка",GraphicsSettings.Effects,function(v) GraphicsSettings.Effects=v; applyManualGraphics() end,Content)
+    addToggle("Детализация ландшафта и трава",GraphicsSettings.Terrain,function(v) GraphicsSettings.Terrain=v; applyManualGraphics() end,Content)
+    addToggle("Вода и отражения",GraphicsSettings.Water,function(v) GraphicsSettings.Water=v; applyManualGraphics() end,Content)
+    addToggle("Упрощённые материалы (максимум FPS)",GraphicsSettings.SimpleMaterials,function(v) GraphicsSettings.SimpleMaterials=v; applyManualGraphics() end,Content)
+    addSection("УПРАВЛЕНИЕ ПРОФИЛЕМ",Content)
+    addAction("ПРИМЕНИТЬ ГРАФИКУ",function() applyManualGraphics(); buildGraphicsPage() end,Content)
+    addAction("ВОССТАНОВИТЬ ИСХОДНУЮ ГРАФИКУ",function()
+        restoreManualGraphics()
+        GraphicsSettings={Quality=6,DrawDistance=10000,Shadows=true,Effects=true,Terrain=true,Water=true,SimpleMaterials=false}
+        GraphicsOriginals=nil
+        saveSettings(); buildGraphicsPage()
+    end,Content)
+    local note=label(Content,"При изменении любого параметра FPS Boost автоматически выключается. Некоторые параметры Roblox могут ограничиваться игрой, устройством или клиентом.",UDim2.new(1,-8,0,42),UDim2.fromOffset(3,0),C.Gray)
+    note.TextSize=10; note.TextWrapped=true
 end
 
 --========================================================
@@ -3155,6 +3290,8 @@ elseif tab=="Телепорт" then
     buildTeleportPage()  
 elseif tab=="Телеметрия" then  
     buildTelemetryPage()  
+elseif tab=="Графика" then
+    buildGraphicsPage()
 elseif tab=="Аккаунт" then
     buildAccountPage()
 end
@@ -3179,6 +3316,10 @@ end)
 
 connect(AccountButton.Activated,function()
 setTab("Аккаунт")
+end)
+
+connect(GraphicsButton.Activated,function()
+setTab("Графика")
 end)
 
 --========================================================

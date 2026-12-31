@@ -252,14 +252,12 @@ local ActionRecorder = {
 	Playing = false,
 	Interval = 0.04,
 	Points = {},
-	Actions = {},
 	MaxPoints = 6000,
 	PlaybackSpeed = 1,
 	Connection = nil,
 	PlayConnection = nil,
-	ActionConns = {},
 	StartTime = 0,
-	SavedList = {},
+	SavedList = {},   -- { {name=..., points=...}, ... }
 }
 
 local ActionListFile = "WS_ActionsList_" .. tostring(PlaceId) .. ".json"
@@ -275,116 +273,6 @@ local function getHumanoidSafe()
 	local ch = LocalPlayer.Character
 	return ch and ch:FindFirstChildOfClass("Humanoid")
 end
-
-local function disconnectActionConns()
-	for _, c in ipairs(ActionRecorder.ActionConns) do
-		pcall(function() c:Disconnect() end)
-	end
-	ActionRecorder.ActionConns = {}
-end
-
-local function recordActionEvent(kind, name)
-	if not ActionRecorder.Recording then return end
-	table.insert(ActionRecorder.Actions, {
-		t = tick() - (ActionRecorder.StartTime or tick()),
-		kind = kind,
-		name = tostring(name or ""),
-	})
-end
-
-local function firePromptReplay(name)
-	local ch = LocalPlayer.Character
-	local root = ch and ch:FindFirstChild("HumanoidRootPart")
-	local origin = root and root.Position or Vector3.zero
-	local best, bestDist = nil, 50
-	for _, inst in ipairs(Workspace:GetDescendants()) do
-		if inst:IsA("ProximityPrompt") then
-			local match = (inst.Name == name) or (inst.ActionText == name) or (inst.ObjectText == name)
-			local part = inst.Parent
-			local pos = (part and part:IsA("BasePart") and part.Position) or origin
-			local d = (pos - origin).Magnitude
-			if match and d < bestDist then
-				best, bestDist = inst, d
-			elseif (not match) and d < 12 and d < bestDist then
-				-- keep as weak fallback only if no name match later
-			end
-		end
-	end
-	if not best then
-		for _, inst in ipairs(Workspace:GetDescendants()) do
-			if inst:IsA("ProximityPrompt") then
-				local part = inst.Parent
-				if part and part:IsA("BasePart") then
-					local d = (part.Position - origin).Magnitude
-					if d < bestDist then best, bestDist = inst, d end
-				end
-			end
-		end
-	end
-	if not best then return end
-	if type(fireproximityprompt) == "function" then
-		pcall(fireproximityprompt, best)
-	else
-		pcall(function()
-			best:InputHoldBegin()
-			task.wait(0.05)
-			best:InputHoldEnd()
-		end)
-	end
-end
-
-local function activateToolReplay(name)
-	local ch = LocalPlayer.Character
-	if not ch then return end
-	local tool = ch:FindFirstChild(name)
-	if not (tool and tool:IsA("Tool")) then
-		local bp = LocalPlayer:FindFirstChildOfClass("Backpack")
-		tool = bp and bp:FindFirstChild(name)
-		if tool and tool:IsA("Tool") then
-			local hum = ch:FindFirstChildOfClass("Humanoid")
-			if hum then pcall(function() hum:EquipTool(tool) end) end
-			task.wait(0.05)
-		end
-	end
-	if tool and tool:IsA("Tool") then
-		pcall(function() tool:Activate() end)
-	end
-end
-
-local function setupActionConns()
-	disconnectActionConns()
-	local okPPS, PPS = pcall(function() return game:GetService("ProximityPromptService") end)
-	if okPPS and PPS then
-		local c = PPS.PromptTriggered:Connect(function(prompt, player)
-			if player ~= LocalPlayer then return end
-			if not ActionRecorder.Recording then return end
-			local n = (prompt.ActionText and prompt.ActionText ~= "" and prompt.ActionText) or prompt.Name
-			recordActionEvent("prompt", n)
-		end)
-		table.insert(ActionRecorder.ActionConns, c)
-	end
-	local function watchTool(tool)
-		if not tool or not tool:IsA("Tool") then return end
-		local c = tool.Activated:Connect(function()
-			if ActionRecorder.Recording then recordActionEvent("tool", tool.Name) end
-		end)
-		table.insert(ActionRecorder.ActionConns, c)
-	end
-	local function watchBag(container)
-		if not container then return end
-		for _, ch in ipairs(container:GetChildren()) do
-			if ch:IsA("Tool") then watchTool(ch) end
-		end
-		local c = container.ChildAdded:Connect(function(ch)
-			if ch:IsA("Tool") then watchTool(ch) end
-		end)
-		table.insert(ActionRecorder.ActionConns, c)
-	end
-	local char = LocalPlayer.Character
-	if char then watchBag(char) end
-	watchBag(LocalPlayer:FindFirstChildOfClass("Backpack"))
-end
-
 
 local function destroyFloatingButton()
 	if FloatingStopBtn then pcall(function() FloatingStopBtn:Destroy() end) FloatingStopBtn = nil end
@@ -443,9 +331,8 @@ local function saveRecording(name)
 	table.insert(ActionRecorder.SavedList, {
 		name = name,
 		points = ActionRecorder.Points,
-		actions = ActionRecorder.Actions,
 		interval = ActionRecorder.Interval,
-		time = (type(os) == "table" and os.time and os.time()) or 0
+		time = 0
 	})
 
 	saveSavedList()
@@ -462,7 +349,6 @@ local function loadSavedRecording(index)
 	local rec = ActionRecorder.SavedList[index]
 	if not rec or type(rec.points) ~= "table" then return false end
 	ActionRecorder.Points = rec.points
-	ActionRecorder.Actions = type(rec.actions) == "table" and rec.actions or {}
 	if type(rec.interval) == "number" then
 		ActionRecorder.Interval = rec.interval
 	end
@@ -608,7 +494,6 @@ local function stopRecording()
 		pcall(function() ActionRecorder.Connection:Disconnect() end)
 		ActionRecorder.Connection = nil
 	end
-	pcall(disconnectActionConns)
 	destroyFloatingButton()
 
 	-- Если есть точки — спрашиваем название
@@ -689,11 +574,9 @@ local function startRecording()
 	stopRecording()
 	stopPlaying()
 	ActionRecorder.Points = {}
-	ActionRecorder.Actions = {}
 	ActionRecorder.Recording = true
 	ActionRecorder.StartTime = tick()
 	createFloatingStopButton("record")
-	pcall(setupActionConns)
 
 	local lastTime = 0
 	ActionRecorder.Connection = RunService.Heartbeat:Connect(function()
@@ -731,57 +614,32 @@ local function playRecording()
 	end
 
 	ActionRecorder.Playing = true
-	createFloatingStopButton("play")
+	createFloatingStopButton("play")  -- маленькая кнопка СТОП
 	local index = 1
-	local actionIndex = 1
 	local startPlay = tick()
-	local totalPoints = #ActionRecorder.Points
-	local actions = ActionRecorder.Actions or {}
-
 	ActionRecorder.PlayConnection = RunService.Heartbeat:Connect(function()
 		if not ActionRecorder.Playing or shuttingDown then stopPlaying() return end
 		local root = getRootSafe()
 		local hum = getHumanoidSafe()
 		if not root then stopPlaying() return end
 		local elapsed = (tick() - startPlay) * ActionRecorder.PlaybackSpeed
-
-		while index <= totalPoints and (ActionRecorder.Points[index].t or 0) < elapsed do
+		while index < #ActionRecorder.Points and (ActionRecorder.Points[index].t or 0) < elapsed do
 			index = index + 1
 		end
-
-		if index > totalPoints then
+		if index > #ActionRecorder.Points then
+			-- зацикливание: начинаем сначала
 			index = 1
-			actionIndex = 1
 			startPlay = tick()
-			elapsed = 0
+			return
 		end
-
-		local p = ActionRecorder.Points[math.clamp(index, 1, totalPoints)]
-		if p then
-			local cf = CFrame.new(p.x, p.y, p.z, p.r00, p.r01, p.r02, p.r10, p.r11, p.r12, p.r20, p.r21, p.r22)
-			pcall(function()
-				root.CFrame = cf
-				root.AssemblyLinearVelocity = Vector3.zero
-				root.AssemblyAngularVelocity = Vector3.zero
-				if hum and p.jump then hum.Jump = true end
-			end)
-		end
-
-		while actionIndex <= #actions do
-			local a = actions[actionIndex]
-			if type(a) ~= "table" then
-				actionIndex = actionIndex + 1
-			elseif (tonumber(a.t) or 0) <= elapsed then
-				if a.kind == "prompt" then
-					pcall(firePromptReplay, a.name)
-				elseif a.kind == "tool" then
-					pcall(activateToolReplay, a.name)
-				end
-				actionIndex = actionIndex + 1
-			else
-				break
-			end
-		end
+		local p = ActionRecorder.Points[index]
+		local cf = CFrame.new(p.x, p.y, p.z, p.r00, p.r01, p.r02, p.r10, p.r11, p.r12, p.r20, p.r21, p.r22)
+		pcall(function()
+			root.CFrame = cf
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.AssemblyAngularVelocity = Vector3.zero
+			if hum and p.jump then hum.Jump = true end
+		end)
 	end)
 end
 
@@ -2663,7 +2521,6 @@ end
 --========================================================
 
 local function buildRecorderPage()
-	pcall(loadSavedList)
 	clearPage()
 	Content.CanvasPosition = Vector2.zero
 
@@ -2697,7 +2554,7 @@ local function buildRecorderPage()
 			state = "ВОСПРОИЗВОЖУ..."
 			color = C.Green
 		end
-		statusLabel.Text = string.format("Точек: %d | Действий: %d | %s", #ActionRecorder.Points, #(ActionRecorder.Actions or {}), state)
+		statusLabel.Text = string.format("Точек: %d  |  %s", #ActionRecorder.Points, state)
 		statusLabel.TextColor3 = color
 
 		if recBtn then

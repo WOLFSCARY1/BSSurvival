@@ -3,6 +3,8 @@
 -- UNIVERSAL ROBLOX HUB | MOBILE + PC
 --========================================================
 
+
+local function __WS_MAIN__()
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -3005,13 +3007,19 @@ local function playRecording()
             end
             lastState = stateName
 
-            while actionIndex <= #actions and (tonumber(actions[actionIndex].t) or math.huge) <= targetTime do
+            while actionIndex <= #actions do
                 local action = actions[actionIndex]
-                if action.kind == "tool" then
-                    local tool = findToolByName(tostring(action.name or ""))
-                    if tool then pcall(function() tool:Activate() end) end
+                if type(action) ~= "table" then
+                    actionIndex = actionIndex + 1
+                elseif (tonumber(action.t) or math.huge) <= targetTime then
+                    if action.kind == "tool" then
+                        local tool = findToolByName(tostring(action.name or ""))
+                        if tool then pcall(function() tool:Activate() end) end
+                    end
+                    actionIndex = actionIndex + 1
+                else
+                    break
                 end
-                actionIndex = actionIndex + 1
             end
         end
         if RecorderMode == "playing" and token == RecorderPlaybackToken then
@@ -3769,3 +3777,9 @@ task.spawn(function()
 end)
 
 print("[WS] SCRIPT ALL LOADED | DEVICE: "..(IsMobile and "MOBILE" or "PC"))
+end
+
+local __ws_ok, __ws_err = pcall(__WS_MAIN__)
+if not __ws_ok then
+    warn("[WS SCRIPT ERROR] " .. tostring(__ws_err))
+end

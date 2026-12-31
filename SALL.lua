@@ -250,13 +250,14 @@ end
 local ActionRecorder = {
 	Recording = false,
 	Playing = false,
-	Interval = 0.07,
+	Interval = 0.04,          -- почти без задержки
 	Points = {},
-	MaxPoints = 4000,
+	MaxPoints = 6000,
 	PlaybackSpeed = 1,
 	Connection = nil,
 	PlayConnection = nil,
 	StartTime = 0,
+	HasSaved = false,
 }
 
 local ActionFile = "WS_Actions_" .. tostring(PlaceId) .. ".json"
@@ -271,14 +272,6 @@ local function getHumanoidSafe()
 	return ch and ch:FindFirstChildOfClass("Humanoid")
 end
 
-local function stopRecording()
-	ActionRecorder.Recording = false
-	if ActionRecorder.Connection then
-		pcall(function() ActionRecorder.Connection:Disconnect() end)
-		ActionRecorder.Connection = nil
-	end
-end
-
 local function stopPlaying()
 	ActionRecorder.Playing = false
 	if ActionRecorder.PlayConnection then
@@ -287,10 +280,57 @@ local function stopPlaying()
 	end
 end
 
+local function saveRecording()
+	if #ActionRecorder.Points < 2 then
+		return false, "Слишком мало точек"
+	end
+
+	if not FileAPI then
+		-- просто оставляем в памяти
+		ActionRecorder.HasSaved = true
+		return true
+	end
+
+	local payload = {
+		placeId = PlaceId,
+		interval = ActionRecorder.Interval,
+		points = ActionRecorder.Points,
+		version = 2
+	}
+
+	local ok, err = pcall(function()
+		writefile(ActionFile, HttpService:JSONEncode(payload))
+	end)
+
+	if not ok then
+		warn("[WS Recorder] Ошибка автосохранения: " .. tostring(err))
+		return false, tostring(err)
+	end
+
+	ActionRecorder.HasSaved = true
+	return true
+end
+
+local function stopRecording()
+	if not ActionRecorder.Recording then return end
+
+	ActionRecorder.Recording = false
+	if ActionRecorder.Connection then
+		pcall(function() ActionRecorder.Connection:Disconnect() end)
+		ActionRecorder.Connection = nil
+	end
+
+	-- Автосохранение сразу после остановки
+	if #ActionRecorder.Points >= 2 then
+		saveRecording()
+	end
+end
+
 local function startRecording()
 	stopRecording()
 	stopPlaying()
 	ActionRecorder.Points = {}
+	ActionRecorder.HasSaved = false
 	ActionRecorder.Recording = true
 	ActionRecorder.StartTime = tick()
 
@@ -311,14 +351,14 @@ local function startRecording()
 
 		if #ActionRecorder.Points >= ActionRecorder.MaxPoints then
 			stopRecording()
-			warn("[WS Recorder] Достигнут лимит точек (" .. ActionRecorder.MaxPoints .. ")")
 			return
 		end
 
 		local cf = root.CFrame
 		local jump = false
 		if hum then
-			jump = hum.Jump or hum:GetState() == Enum.HumanoidStateType.Jumping or hum:GetState() == Enum.HumanoidStateType.Freefall
+			local state = hum:GetState()
+			jump = hum.Jump or state == Enum.HumanoidStateType.Jumping or state == Enum.HumanoidStateType.Freefall
 		end
 
 		table.insert(ActionRecorder.Points, {
@@ -337,7 +377,19 @@ local function playRecording(loop)
 	stopPlaying()
 
 	if #ActionRecorder.Points < 2 then
-		warn("[WS Recorder] Нет точек для воспроизведения")
+		-- Попробуем загрузить из файла
+		if FileAPI and isfile(ActionFile) then
+			local ok, data = pcall(function()
+				return HttpService:JSONDecode(readfile(ActionFile))
+			end)
+			if ok and type(data) == "table" and type(data.points) == "table" and #data.points >= 2 then
+				ActionRecorder.Points = data.points
+			end
+		end
+	end
+
+	if #ActionRecorder.Points < 2 then
+		warn("[WS Recorder] Нет записи для воспроизведения")
 		return
 	end
 
@@ -393,62 +445,25 @@ local function playRecording(loop)
 	end)
 end
 
-local function saveRecording(name)
-	name = tostring(name or "last"):match("^%s*(.-)%s*$")
-	if name == "" then name = "last" end
-
-	if not FileAPI then
-		warn("[WS Recorder] writefile недоступен — запись только в памяти сессии")
-		return false, "Нет поддержки файлов"
-	end
-
-	local payload = {
-		name = name,
-		placeId = PlaceId,
-		interval = ActionRecorder.Interval,
-		points = ActionRecorder.Points,
-		version = 2
-	}
-
-	local ok, err = pcall(function()
-		writefile(ActionFile, HttpService:JSONEncode(payload))
-	end)
-
-	if not ok then
-		warn("[WS Recorder] Ошибка сохранения: " .. tostring(err))
-		return false, tostring(err)
-	end
-	return true
-end
-
-local function loadRecording()
-	if not FileAPI or not isfile(ActionFile) then
-		return false, "Файл не найден"
-	end
-
-	local ok, data = pcall(function()
-		return HttpService:JSONDecode(readfile(ActionFile))
-	end)
-
-	if not ok or type(data) ~= "table" or type(data.points) ~= "table" then
-		return false, "Файл повреждён"
-	end
-
-	if tonumber(data.placeId) ~= PlaceId then
-		return false, "Запись от другой игры"
-	end
-
-	ActionRecorder.Points = data.points
-	if type(data.interval) == "number" then
-		ActionRecorder.Interval = data.interval
-	end
-	return true
-end
-
-local function clearRecording()
+local function deleteRecording()
 	stopRecording()
 	stopPlaying()
 	ActionRecorder.Points = {}
+	ActionRecorder.HasSaved = false
+
+	if FileAPI and isfile(ActionFile) then
+		pcall(function()
+			if delfile then
+				delfile(ActionFile)
+			else
+				writefile(ActionFile, "[]")
+			end
+		end)
+	end
+end
+
+local function clearRecording()
+	deleteRecording()
 end
 
 --========================================================
@@ -2245,139 +2260,116 @@ local function buildRecorderPage()
 	Content.CanvasPosition = Vector2.zero
 
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 6)
+	layout.Padding = UDim.new(0, 8)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = Content
 
 	local pad = Instance.new("UIPadding")
-	pad.PaddingTop = UDim.new(0, 5)
+	pad.PaddingTop = UDim.new(0, 6)
 	pad.PaddingLeft = UDim.new(0, 5)
 	pad.PaddingRight = UDim.new(0, 5)
-	pad.PaddingBottom = UDim.new(0, 8)
+	pad.PaddingBottom = UDim.new(0, 10)
 	pad.Parent = Content
 
 	addSection("ЗАПИСЬ ДЕЙСТВИЙ", Content)
 
-	local statusLabel = label(Content, "Точек: 0  |  Статус: ожидание", UDim2.new(1, -8, 0, 24), UDim2.fromOffset(3, 0), C.Gray)
-	statusLabel.TextSize = 13
+	local statusLabel = label(Content, "Точек: 0  |  Статус: ожидание", UDim2.new(1, -8, 0, 26), UDim2.fromOffset(3, 0), C.Gray)
+	statusLabel.TextSize = 14
 	statusLabel.Font = Enum.Font.Code
+
+	local mainBtn = nil
 
 	local function updateStatus()
 		local state = "ожидание"
 		local color = C.Gray
+		local btnText = "●  ЗАПИСЬ"
+
 		if ActionRecorder.Recording then
 			state = "ЗАПИСЫВАЮ..."
-			color = Color3.fromRGB(255, 80, 80)
+			color = Color3.fromRGB(255, 70, 70)
+			btnText = "■  СТОП"
 		elseif ActionRecorder.Playing then
 			state = "ВОСПРОИЗВОЖУ..."
 			color = C.Green
+			btnText = "●  ЗАПИСЬ"
 		end
-		statusLabel.Text = string.format("Точек: %d  |  Статус: %s", #ActionRecorder.Points, state)
+
+		statusLabel.Text = string.format("Точек: %d  |  %s", #ActionRecorder.Points, state)
 		statusLabel.TextColor3 = color
-	end
 
-	local btnRow = Instance.new("Frame")
-	btnRow.Size = UDim2.new(1, -5, 0, 42)
-	btnRow.BackgroundTransparency = 1
-	btnRow.ZIndex = 4
-	btnRow.Parent = Content
-
-	local function makeRecBtn(txt, xScale, widthScale, cb, color)
-		local b = button(btnRow, txt, UDim2.new(widthScale, -4, 1, 0), UDim2.new(xScale, 0, 0, 0))
-		b.TextSize = 13
-		if color then
-			b.BackgroundColor3 = color
-			b.TextColor3 = C.Black
+		if mainBtn then
+			mainBtn.Text = btnText
+			if ActionRecorder.Recording then
+				mainBtn.BackgroundColor3 = Color3.fromRGB(180, 50, 50)
+				mainBtn.TextColor3 = C.White
+			else
+				mainBtn.BackgroundColor3 = C.Green
+				mainBtn.TextColor3 = C.Black
+			end
 		end
-		connect(b.Activated, function()
-			if shuttingDown then return end
-			cb()
-			updateStatus()
-		end)
-		return b
 	end
 
-	makeRecBtn("●  ЗАПИСЬ", 0, 0.25, function()
-		if ActionRecorder.Recording then stopRecording() else startRecording() end
+	-- Одна большая кнопка Запись / Стоп
+	mainBtn = button(Content, "●  ЗАПИСЬ", UDim2.new(1, -5, 0, 48), UDim2.new())
+	mainBtn.TextSize = 16
+	mainBtn.BackgroundColor3 = C.Green
+	mainBtn.TextColor3 = C.Black
+
+	connect(mainBtn.Activated, function()
+		if shuttingDown then return end
+		if ActionRecorder.Recording then
+			stopRecording()          -- автоматически сохраняет
+		else
+			stopPlaying()
+			startRecording()
+		end
+		updateStatus()
 	end)
 
-	makeRecBtn("▶  ИГРАТЬ", 0.25, 0.25, function()
+	-- Кнопки Запуск и Удалить
+	local actionRow = Instance.new("Frame")
+	actionRow.Size = UDim2.new(1, -5, 0, 40)
+	actionRow.BackgroundTransparency = 1
+	actionRow.Parent = Content
+
+	local playBtn = button(actionRow, "▶  ЗАПУСК", UDim2.new(0.5, -4, 1, 0), UDim2.new(0, 0, 0, 0))
+	playBtn.TextSize = 14
+	connect(playBtn.Activated, function()
+		if shuttingDown then return end
 		playRecording(false)
+		updateStatus()
 	end)
 
-	makeRecBtn("↻  ЦИКЛ", 0.5, 0.25, function()
-		playRecording(true)
+	local deleteBtn = button(actionRow, "✕  УДАЛИТЬ", UDim2.new(0.5, -4, 1, 0), UDim2.new(0.5, 4, 0, 0))
+	deleteBtn.TextSize = 14
+	deleteBtn.BackgroundColor3 = Color3.fromRGB(140, 40, 40)
+	deleteBtn.TextColor3 = C.White
+	connect(deleteBtn.Activated, function()
+		if shuttingDown then return end
+		deleteRecording()
+		updateStatus()
 	end)
-
-	makeRecBtn("■  СТОП", 0.75, 0.25, function()
-		stopRecording()
-		stopPlaying()
-	end, Color3.fromRGB(180, 60, 60))
 
 	addSection("НАСТРОЙКИ", Content)
-	addSlider("Интервал записи (сек)", 0.03, 0.20, 0.01, ActionRecorder.Interval, function(v)
-		ActionRecorder.Interval = v
-	end, Content)
 
-	addSlider("Скорость воспроизведения", 0.25, 3.0, 0.05, ActionRecorder.PlaybackSpeed, function(v)
+	addSlider("Скорость воспроизведения", 0.3, 2.5, 0.1, ActionRecorder.PlaybackSpeed, function(v)
 		ActionRecorder.PlaybackSpeed = v
 	end, Content)
 
-	addSection("ФАЙЛ", Content)
-
-	local fileRow = Instance.new("Frame")
-	fileRow.Size = UDim2.new(1, -5, 0, 38)
-	fileRow.BackgroundTransparency = 1
-	fileRow.Parent = Content
-
-	local saveBtn = button(fileRow, "СОХРАНИТЬ ЗАПИСЬ", UDim2.new(0.5, -3, 1, 0), UDim2.new(0, 0, 0, 0))
-	saveBtn.TextSize = 12
-	connect(saveBtn.Activated, function()
-		if shuttingDown then return end
-		local ok, msg = saveRecording("last")
-		if ok then
-			statusLabel.Text = "Сохранено: " .. #ActionRecorder.Points .. " точек"
-			statusLabel.TextColor3 = C.Green
-		else
-			statusLabel.Text = "Ошибка: " .. tostring(msg)
-			statusLabel.TextColor3 = Color3.fromRGB(255, 120, 80)
-		end
-	end)
-
-	local loadBtn = button(fileRow, "ЗАГРУЗИТЬ ЗАПИСЬ", UDim2.new(0.5, -3, 1, 0), UDim2.new(0.5, 3, 0, 0))
-	loadBtn.TextSize = 12
-	connect(loadBtn.Activated, function()
-		if shuttingDown then return end
-		local ok, msg = loadRecording()
-		if ok then
-			updateStatus()
-			statusLabel.Text = "Загружено: " .. #ActionRecorder.Points .. " точек"
-			statusLabel.TextColor3 = C.Green
-		else
-			statusLabel.Text = "Ошибка: " .. tostring(msg)
-			statusLabel.TextColor3 = Color3.fromRGB(255, 120, 80)
-		end
-	end)
-
-	addAction("ОЧИСТИТЬ ЗАПИСЬ", function()
-		clearRecording()
-		updateStatus()
-	end, Content)
-
 	local info = label(Content,
-		"Как пользоваться:\n1. Нажми «ЗАПИСЬ» и просто ходи / прыгай / летай\n2. Нажми «СТОП» когда закончишь\n3. «ИГРАТЬ» — один раз, «ЦИКЛ» — бесконечно\n\nЗапись сохраняется в файл (если исполнитель поддерживает writefile).",
-		UDim2.new(1, -8, 0, 90),
+		"1. Нажми зелёную кнопку «ЗАПИСЬ»\n2. Ходи, прыгай, летай — всё записывается\n3. Нажми «СТОП» → запись автоматически сохраняется\n4. «ЗАПУСК» — повторить\n5. «УДАЛИТЬ» — стереть запись",
+		UDim2.new(1, -8, 0, 95),
 		UDim2.fromOffset(3, 0),
 		C.Gray
 	)
-	info.TextSize = 11
+	info.TextSize = 12
 	info.TextWrapped = true
 	info.TextYAlignment = Enum.TextYAlignment.Top
 
 	task.spawn(function()
 		while Screen.Parent and not shuttingDown and CurrentTab == "Запись" do
 			updateStatus()
-			task.wait(0.3)
+			task.wait(0.25)
 		end
 	end)
 	updateStatus()

@@ -1,3 +1,4 @@
+local function __WS_MAIN__()
 --========================================================
 -- WS | SCRIPT ALL
 -- UNIVERSAL ROBLOX HUB | MOBILE + PC
@@ -263,6 +264,7 @@ local ActionRecorder = {
 local ActionListFile = "WS_ActionsList_" .. tostring(PlaceId) .. ".json"
 local FloatingStopBtn = nil
 local FloatingGui = nil
+local buildRecorderPage
 
 local function getRootSafe()
 	local ch = LocalPlayer.Character
@@ -314,7 +316,7 @@ local function saveSavedList()
 	return ok
 end
 
-loadSavedList()
+pcall(loadSavedList)
 
 local function saveRecording(name)
 	name = tostring(name or ""):match("^%s*(.-)%s*$")
@@ -332,7 +334,7 @@ local function saveRecording(name)
 		name = name,
 		points = ActionRecorder.Points,
 		interval = ActionRecorder.Interval,
-		time = 0
+		time = (type(os) == "table" and type(os.time) == "function" and os.time()) or 0
 	})
 
 	saveSavedList()
@@ -356,6 +358,7 @@ local function loadSavedRecording(index)
 end
 
 local function showNamePopup(onSave, onCancel)
+	-- Без corner/stroke — они объявлены ниже, иначе nil и чёрный квадрат
 	local popupGui = Instance.new("ScreenGui")
 	popupGui.Name = "WS_NamePopup"
 	popupGui.ResetOnSpawn = false
@@ -499,7 +502,14 @@ local function stopRecording()
 	-- Если есть точки — спрашиваем название
 	if #ActionRecorder.Points >= 2 then
 		showNamePopup(function(name)
-			saveRecording(name)
+			local ok, result = saveRecording(name)
+			if ok then
+				task.defer(function()
+					if CurrentTab == "Запись" and type(buildRecorderPage) == "function" then
+						buildRecorderPage()
+					end
+				end)
+			end
 		end)
 	end
 end
@@ -614,25 +624,32 @@ local function playRecording()
 	end
 
 	ActionRecorder.Playing = true
-	createFloatingStopButton("play")  -- маленькая кнопка СТОП
+	createFloatingStopButton("play")
 	local index = 1
 	local startPlay = tick()
+	local totalPoints = #ActionRecorder.Points
 	ActionRecorder.PlayConnection = RunService.Heartbeat:Connect(function()
 		if not ActionRecorder.Playing or shuttingDown then stopPlaying() return end
 		local root = getRootSafe()
 		local hum = getHumanoidSafe()
 		if not root then stopPlaying() return end
+
 		local elapsed = (tick() - startPlay) * ActionRecorder.PlaybackSpeed
-		while index < #ActionRecorder.Points and (ActionRecorder.Points[index].t or 0) < elapsed do
+
+		-- двигаем индекс по времени
+		while index <= totalPoints and (ActionRecorder.Points[index].t or 0) < elapsed do
 			index = index + 1
 		end
-		if index > #ActionRecorder.Points then
-			-- зацикливание: начинаем сначала
+
+		-- конец записи → сразу сначала (бесконечный цикл)
+		if index > totalPoints then
 			index = 1
 			startPlay = tick()
-			return
+			elapsed = 0
 		end
+
 		local p = ActionRecorder.Points[index]
+		if not p then return end
 		local cf = CFrame.new(p.x, p.y, p.z, p.r00, p.r01, p.r02, p.r10, p.r11, p.r12, p.r20, p.r21, p.r22)
 		pcall(function()
 			root.CFrame = cf
@@ -1908,7 +1925,7 @@ local function restoreNoclip()
 	for part, old in pairs(noclipOriginal) do
 		if part and part.Parent then part.CanCollide = old end
 	end
-	table.clear(noclipOriginal)
+	(function() local t=noclipOriginal; for k in pairs(t) do t[k]=nil end end)()
 end
 
 local function stopNoclip()
@@ -2287,7 +2304,7 @@ local function restoreFPSBoost()
 			end)
 		end
 	end
-	table.clear(FPSBoostModified)
+	(function() local t=FPSBoostModified; for k in pairs(t) do t[k]=nil end end)()
 end
 
 local function applyFPSBoost(level)
@@ -2375,7 +2392,7 @@ local function restoreManualGraphics()
 	for obj, old in pairs(GraphicsTouched) do
 		if obj and obj.Parent then pcall(function() obj.Material = old.Material obj.CastShadow = old.CastShadow end) end
 	end
-	table.clear(GraphicsTouched)
+	(function() local t=GraphicsTouched; for k in pairs(t) do t[k]=nil end end)()
 end
 
 local function stopFPSBoostForGraphics()
@@ -2520,7 +2537,8 @@ end
 -- ЗАПИСЬ ДЕЙСТВИЙ (страница)
 --========================================================
 
-local function buildRecorderPage()
+buildRecorderPage = function()
+	pcall(loadSavedList) -- всегда подтягиваем актуальный список с диска
 	clearPage()
 	Content.CanvasPosition = Vector2.zero
 
@@ -2551,7 +2569,7 @@ local function buildRecorderPage()
 			state = "ЗАПИСЫВАЮ..."
 			color = Color3.fromRGB(255, 70, 70)
 		elseif ActionRecorder.Playing then
-			state = "ВОСПРОИЗВОЖУ..."
+			state = "ЦИКЛ ПОВТОРА..."
 			color = C.Green
 		end
 		statusLabel.Text = string.format("Точек: %d  |  %s", #ActionRecorder.Points, state)
@@ -2615,12 +2633,13 @@ local function buildRecorderPage()
 	end, Content)
 
 	-- Список сохранённых
-	addSection("СОХРАНЁННЫЕ ЗАПИСИ", Content)
+	addSection("СОХРАНЁННЫЕ ЗАПИСИ (" .. tostring(#ActionRecorder.SavedList) .. ")", Content)
 
 	if #ActionRecorder.SavedList == 0 then
-		local empty = label(Content, "Нет сохранённых записей.", UDim2.new(1, -8, 0, 28), UDim2.fromOffset(3, 0), C.Gray)
+		local empty = label(Content, "Пока пусто. Запиши → СТОП → введи название → СОХРАНИТЬ", UDim2.new(1, -8, 0, 40), UDim2.fromOffset(3, 0), C.Gray)
 		empty.TextSize = 12
-		empty.TextXAlignment = Enum.TextXAlignment.Center
+		empty.TextWrapped = true
+		empty.TextXAlignment = Enum.TextXAlignment.Left
 	else
 		for i, rec in ipairs(ActionRecorder.SavedList) do
 			local row = Instance.new("Frame")
@@ -2763,7 +2782,7 @@ local function cleanup()
 	if ESPFolder and ESPFolder.Parent then ESPFolder:Destroy() end
 	if FlightGui and FlightGui.Parent then FlightGui:Destroy() end
 	for _, c in ipairs(Connections) do pcall(function() c:Disconnect() end) end
-	table.clear(Connections)
+	(function() local t=Connections; for k in pairs(t) do t[k]=nil end end)()
 	if Screen and Screen.Parent then Screen:Destroy() end
 end
 
@@ -2853,3 +2872,10 @@ task.spawn(function()
 end)
 
 print("[WS] SCRIPT ALL LOADED | DEVICE: " .. (IsMobile and "MOBILE" or "PC") .. " | + Action Recorder")
+
+end
+
+local __ok, __err = pcall(__WS_MAIN__)
+if not __ok then
+	warn("[WS ERROR] " .. tostring(__err))
+end

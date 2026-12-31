@@ -1,6 +1,7 @@
 --========================================================
 -- WS | SCRIPT ALL
 -- UNIVERSAL ROBLOX HUB | MOBILE + PC
+-- + ЗАПИСЬ ДЕЙСТВИЙ (Action Recorder)
 --========================================================
 
 local Players = game:GetService("Players")
@@ -27,37 +28,37 @@ local FPSBoostLevel = 0
 local GraphicsSettings = {Quality=6, DrawDistance=10000, Shadows=true, Effects=true, Terrain=true, Water=true, SimpleMaterials=false}
 
 local function connect(signal, fn)
-local c = signal:Connect(fn)
-table.insert(Connections, c)
-return c
+	local c = signal:Connect(fn)
+	table.insert(Connections, c)
+	return c
 end
 
 for _, name in ipairs({"WS_Hub", "WS_FlightControls"}) do
-local old = PlayerGui:FindFirstChild(name)
-if old then old:Destroy() end
+	local old = PlayerGui:FindFirstChild(name)
+	if old then old:Destroy() end
 end
 
 local C = {
-Black = Color3.fromRGB(4,5,4),
-Panel = Color3.fromRGB(12,14,11),
-Panel2 = Color3.fromRGB(20,23,18),
-Green = Color3.fromRGB(175,245,55),
-GreenDark = Color3.fromRGB(105,165,35),
-Gray = Color3.fromRGB(65,69,62),
-White = Color3.fromRGB(235,240,230),
+	Black = Color3.fromRGB(4,5,4),
+	Panel = Color3.fromRGB(12,14,11),
+	Panel2 = Color3.fromRGB(20,23,18),
+	Green = Color3.fromRGB(175,245,55),
+	GreenDark = Color3.fromRGB(105,165,35),
+	Gray = Color3.fromRGB(65,69,62),
+	White = Color3.fromRGB(235,240,230),
 }
 
 local Settings = {
-Players=false, NPCs=false, Vehicles=false, Prompts=false,
-Interior=false, Objects=false,
-ShowBoxes=true, ShowNames=true, ShowDistance=true,
-ShowHealth=true, ShowIds=true, ShowPaths=false,
-MaxDistance=1500, ScanInterval=2,
+	Players=false, NPCs=false, Vehicles=false, Prompts=false,
+	Interior=false, Objects=false,
+	ShowBoxes=true, ShowNames=true, ShowDistance=true,
+	ShowHealth=true, ShowIds=true, ShowPaths=false,
+	MaxDistance=1500, ScanInterval=2,
 }
 
 local PlayerSettings = {
-Fly=false, FlySpeed=50, Sprint=false, SprintSpeed=32,
-Jump=false, JumpPower=75, Noclip=false,
+	Fly=false, FlySpeed=50, Sprint=false, SprintSpeed=32,
+	Jump=false, JumpPower=75, Noclip=false,
 }
 
 --========================================================
@@ -68,11 +69,11 @@ local PlaceId = game.PlaceId
 local GameName = game.Name
 
 local gameInfoOK, gameInfo = pcall(function()
-return MarketplaceService:GetProductInfo(PlaceId)
+	return MarketplaceService:GetProductInfo(PlaceId)
 end)
 
 if gameInfoOK and gameInfo and type(gameInfo.Name) == "string" then
-GameName = gameInfo.Name
+	GameName = gameInfo.Name
 end
 
 --========================================================
@@ -84,10 +85,9 @@ local TeleportFile = "WS_Teleports_" .. tostring(PlaceId) .. ".json"
 local Waypoints = {}
 
 local FileAPI =
-type(writefile) == "function"
-and type(readfile) == "function"
-and type(isfile) == "function"
-
+	type(writefile) == "function"
+	and type(readfile) == "function"
+	and type(isfile) == "function"
 
 --========================================================
 -- СОХРАНЕНИЕ ВСЕХ НАСТРОЕК ОТДЕЛЬНО ДЛЯ КАЖДОЙ ИГРЫ
@@ -95,184 +95,390 @@ and type(isfile) == "function"
 local SettingsFile = "WS_Wolf_Settings_" .. tostring(PlaceId) .. ".json"
 
 local function saveSettings()
-    if not FileAPI then
-        warn("[WS Save] Executor не поддерживает файловое сохранение.")
-        return false
-    end
+	if not FileAPI then
+		warn("[WS Save] Executor не поддерживает файловое сохранение.")
+		return false
+	end
 
-    local payload = {
-        version = 1,
-        placeId = PlaceId,
-        Settings = Settings,
-        PlayerSettings = PlayerSettings,
-        TelemetryEnabled = TelemetryEnabled,
-        CoordinatesEnabled = CoordinatesEnabled,
-        FPSBoostEnabled = FPSBoostEnabled,
-        FPSBoostLevel = FPSBoostLevel,
-        GraphicsSettings = GraphicsSettings
-    }
+	local payload = {
+		version = 1,
+		placeId = PlaceId,
+		Settings = Settings,
+		PlayerSettings = PlayerSettings,
+		TelemetryEnabled = TelemetryEnabled,
+		CoordinatesEnabled = CoordinatesEnabled,
+		FPSBoostEnabled = FPSBoostEnabled,
+		FPSBoostLevel = FPSBoostLevel,
+		GraphicsSettings = GraphicsSettings
+	}
 
-    local ok, err = pcall(function()
-        writefile(SettingsFile, HttpService:JSONEncode(payload))
-    end)
-    if not ok then
-        warn("[WS Save] Ошибка записи настроек: " .. tostring(err))
-        return false
-    end
-    return true
+	local ok, err = pcall(function()
+		writefile(SettingsFile, HttpService:JSONEncode(payload))
+	end)
+	if not ok then
+		warn("[WS Save] Ошибка записи настроек: " .. tostring(err))
+		return false
+	end
+	return true
 end
 
 local function loadSettings()
-    if not FileAPI or not isfile(SettingsFile) then return end
+	if not FileAPI or not isfile(SettingsFile) then return end
 
-    local ok, data = pcall(function()
-        return HttpService:JSONDecode(readfile(SettingsFile))
-    end)
-    if not ok or type(data) ~= "table" then
-        warn("[WS Save] Файл настроек повреждён; используются значения по умолчанию.")
-        return
-    end
-    if tonumber(data.placeId) ~= PlaceId then
-        warn("[WS Save] ID игры не совпадает; профиль не загружен.")
-        return
-    end
+	local ok, data = pcall(function()
+		return HttpService:JSONDecode(readfile(SettingsFile))
+	end)
+	if not ok or type(data) \~= "table" then
+		warn("[WS Save] Файл настроек повреждён; используются значения по умолчанию.")
+		return
+	end
+	if tonumber(data.placeId) \~= PlaceId then
+		warn("[WS Save] ID игры не совпадает; профиль не загружен.")
+		return
+	end
 
-    local function restoreTable(saved, target)
-        if type(saved) ~= "table" then return end
-        for key, defaultValue in pairs(target) do
-            local value = saved[key]
-            if type(value) == type(defaultValue) then
-                target[key] = value
-            end
-        end
-    end
+	local function restoreTable(saved, target)
+		if type(saved) \~= "table" then return end
+		for key, defaultValue in pairs(target) do
+			local value = saved[key]
+			if type(value) == type(defaultValue) then
+				target[key] = value
+			end
+		end
+	end
 
-    restoreTable(data.Settings, Settings)
-    restoreTable(data.PlayerSettings, PlayerSettings)
-    if type(data.TelemetryEnabled) == "boolean" then
-        TelemetryEnabled = data.TelemetryEnabled
-    end
-    if type(data.CoordinatesEnabled) == "boolean" then
-        CoordinatesEnabled = data.CoordinatesEnabled
-    end
-    if type(data.FPSBoostEnabled) == "boolean" then
-        FPSBoostEnabled = data.FPSBoostEnabled
-    end
-    if type(data.FPSBoostLevel) == "number" then
-        FPSBoostLevel = math.clamp(math.floor(data.FPSBoostLevel + 0.5), 0, 3)
-    end
-    restoreTable(data.GraphicsSettings, GraphicsSettings)
-    print("[WS Save] Настройки загружены для PlaceId " .. tostring(PlaceId))
+	restoreTable(data.Settings, Settings)
+	restoreTable(data.PlayerSettings, PlayerSettings)
+	if type(data.TelemetryEnabled) == "boolean" then
+		TelemetryEnabled = data.TelemetryEnabled
+	end
+	if type(data.CoordinatesEnabled) == "boolean" then
+		CoordinatesEnabled = data.CoordinatesEnabled
+	end
+	if type(data.FPSBoostEnabled) == "boolean" then
+		FPSBoostEnabled = data.FPSBoostEnabled
+	end
+	if type(data.FPSBoostLevel) == "number" then
+		FPSBoostLevel = math.clamp(math.floor(data.FPSBoostLevel + 0.5), 0, 3)
+	end
+	restoreTable(data.GraphicsSettings, GraphicsSettings)
+	print("[WS Save] Настройки загружены для PlaceId " .. tostring(PlaceId))
 end
 
 loadSettings()
 
 local function loadWaypoints()
-if not FileAPI then
-warn("[WS] Executor не поддерживает файловое сохранение.")
-return
-end
+	if not FileAPI then
+		warn("[WS] Executor не поддерживает файловое сохранение.")
+		return
+	end
 
-if not isfile(TeleportFile) then  
-    return  
-end  
+	if not isfile(TeleportFile) then  
+		return  
+	end  
 
-local ok, data = pcall(function()  
-    return HttpService:JSONDecode(readfile(TeleportFile))  
-end)  
+	local ok, data = pcall(function()  
+		return HttpService:JSONDecode(readfile(TeleportFile))  
+	end)  
 
-if ok and type(data) == "table" then  
-    Waypoints = data  
-else  
-    warn("[WS] Не удалось загрузить сохранённые точки.")  
-    Waypoints = {}  
-end
-
+	if ok and type(data) == "table" then  
+		Waypoints = data  
+	else  
+		warn("[WS] Не удалось загрузить сохранённые точки.")  
+		Waypoints = {}  
+	end
 end
 
 local function saveWaypoints()
-if not FileAPI then
-warn("[WS] Файловое сохранение недоступно. Точки останутся до выхода из игры.")
-return false
-end
+	if not FileAPI then
+		warn("[WS] Файловое сохранение недоступно. Точки останутся до выхода из игры.")
+		return false
+	end
 
-local ok, err = pcall(function()  
-    writefile(TeleportFile, HttpService:JSONEncode(Waypoints))  
-end)  
+	local ok, err = pcall(function()  
+		writefile(TeleportFile, HttpService:JSONEncode(Waypoints))  
+	end)  
 
-if not ok then  
-    warn("[WS] Ошибка сохранения точек: " .. tostring(err))  
-    return false  
-end  
+	if not ok then  
+		warn("[WS] Ошибка сохранения точек: " .. tostring(err))  
+		return false  
+	end  
 
-return true
-
+	return true
 end
 
 loadWaypoints()
 
 local function getWaypointCoordinates(cf)
-local x, y, z = cf.Position.X, cf.Position.Y, cf.Position.Z
-return string.format("X: %.1f   Y: %.1f   Z: %.1f", x, y, z)
+	local x, y, z = cf.Position.X, cf.Position.Y, cf.Position.Z
+	return string.format("X: %.1f   Y: %.1f   Z: %.1f", x, y, z)
 end
 
 local function saveCurrentWaypoint(name)
-name = tostring(name or "")
-name = name:match("^%s*(.-)%s*$")
+	name = tostring(name or "")
+	name = name:match("^%s*(.-)%s*$")
 
-if name == "" then  
-    return false, "Введи название точки."  
-end  
+	if name == "" then  
+		return false, "Введи название точки."  
+	end  
 
-local character = LocalPlayer.Character  
-local root = character and character:FindFirstChild("HumanoidRootPart")  
+	local character = LocalPlayer.Character  
+	local root = character and character:FindFirstChild("HumanoidRootPart")  
 
-if not root then  
-    return false, "Персонаж не найден."  
-end  
+	if not root then  
+		return false, "Персонаж не найден."  
+	end  
 
-local components = {root.CFrame:GetComponents()}  
+	local components = {root.CFrame:GetComponents()}  
 
-table.insert(Waypoints, {  
-    name = name,  
-    cframe = components  
-})  
+	table.insert(Waypoints, {  
+		name = name,  
+		cframe = components  
+	})  
 
-saveWaypoints()  
-return true
-
+	saveWaypoints()  
+	return true
 end
 
 local function teleportToWaypoint(index)
-local waypoint = Waypoints[index]
-if not waypoint or type(waypoint.cframe) ~= "table" then
-return
-end
+	local waypoint = Waypoints[index]
+	if not waypoint or type(waypoint.cframe) \~= "table" then
+		return
+	end
 
-local character = LocalPlayer.Character  
-local root = character and character:FindFirstChild("HumanoidRootPart")  
+	local character = LocalPlayer.Character  
+	local root = character and character:FindFirstChild("HumanoidRootPart")  
 
-if not root then  
-    warn("[WS] Персонаж не найден.")  
-    return  
-end  
+	if not root then  
+		warn("[WS] Персонаж не найден.")  
+		return  
+	end  
 
-local ok, err = pcall(function()  
-    root.CFrame = CFrame.new(table.unpack(waypoint.cframe))  
-    root.AssemblyLinearVelocity = Vector3.zero  
-    root.AssemblyAngularVelocity = Vector3.zero  
-end)  
+	local ok, err = pcall(function()  
+		root.CFrame = CFrame.new(table.unpack(waypoint.cframe))  
+		root.AssemblyLinearVelocity = Vector3.zero  
+		root.AssemblyAngularVelocity = Vector3.zero  
+	end)  
 
-if not ok then  
-    warn("[WS] Ошибка телепорта: " .. tostring(err))  
-end
-
+	if not ok then  
+		warn("[WS] Ошибка телепорта: " .. tostring(err))  
+	end
 end
 
 local function deleteWaypoint(index)
-if not Waypoints[index] then return end
-table.remove(Waypoints, index)
-saveWaypoints()
+	if not Waypoints[index] then return end
+	table.remove(Waypoints, index)
+	saveWaypoints()
+end
+
+--========================================================
+-- ЗАПИСЬ ДЕЙСТВИЙ (Action Recorder)
+--========================================================
+
+local ActionRecorder = {
+	Recording = false,
+	Playing = false,
+	Interval = 0.07,
+	Points = {},
+	MaxPoints = 4000,
+	PlaybackSpeed = 1,
+	Connection = nil,
+	PlayConnection = nil,
+	StartTime = 0,
+}
+
+local ActionFile = "WS_Actions_" .. tostring(PlaceId) .. ".json"
+
+local function getRootSafe()
+	local ch = LocalPlayer.Character
+	return ch and ch:FindFirstChild("HumanoidRootPart")
+end
+
+local function getHumanoidSafe()
+	local ch = LocalPlayer.Character
+	return ch and ch:FindFirstChildOfClass("Humanoid")
+end
+
+local function stopRecording()
+	ActionRecorder.Recording = false
+	if ActionRecorder.Connection then
+		pcall(function() ActionRecorder.Connection:Disconnect() end)
+		ActionRecorder.Connection = nil
+	end
+end
+
+local function stopPlaying()
+	ActionRecorder.Playing = false
+	if ActionRecorder.PlayConnection then
+		pcall(function() ActionRecorder.PlayConnection:Disconnect() end)
+		ActionRecorder.PlayConnection = nil
+	end
+end
+
+local function startRecording()
+	stopRecording()
+	stopPlaying()
+
+	ActionRecorder.Points = {}
+	ActionRecorder.Recording = true
+	ActionRecorder.StartTime = tick()
+
+	local lastTime = 0
+	ActionRecorder.Connection = RunService.Heartbeat:Connect(function()
+		if not ActionRecorder.Recording or shuttingDown then
+			stopRecording()
+			return
+		end
+
+		local now = tick()
+		if now - lastTime < ActionRecorder.Interval then return end
+		lastTime = now
+
+		local root = getRootSafe()
+		local hum = getHumanoidSafe()
+		if not root then return end
+
+		if #ActionRecorder.Points >= ActionRecorder.MaxPoints then
+			stopRecording()
+			warn("[WS Recorder] Достигнут лимит точек (" .. ActionRecorder.MaxPoints .. ")")
+			return
+		end
+
+		local cf = root.CFrame
+		local jump = false
+		if hum then
+			jump = hum.Jump or hum:GetState() == Enum.HumanoidStateType.Jumping or hum:GetState() == Enum.HumanoidStateType.Freefall
+		end
+
+		table.insert(ActionRecorder.Points, {
+			t = now - ActionRecorder.StartTime,
+			x = cf.X, y = cf.Y, z = cf.Z,
+			r00 = cf.XVector.X, r01 = cf.YVector.X, r02 = cf.ZVector.X,
+			r10 = cf.XVector.Y, r11 = cf.YVector.Y, r12 = cf.ZVector.Y,
+			r20 = cf.XVector.Z, r21 = cf.YVector.Z, r22 = cf.ZVector.Z,
+			jump = jump
+		})
+	end)
+end
+
+local function playRecording(loop)
+	stopRecording()
+	stopPlaying()
+
+	if #ActionRecorder.Points < 2 then
+		warn("[WS Recorder] Нет точек для воспроизведения")
+		return
+	end
+
+	ActionRecorder.Playing = true
+	local index = 1
+	local startPlay = tick()
+
+	ActionRecorder.PlayConnection = RunService.Heartbeat:Connect(function()
+		if not ActionRecorder.Playing or shuttingDown then
+			stopPlaying()
+			return
+		end
+
+		local root = getRootSafe()
+		local hum = getHumanoidSafe()
+		if not root then
+			stopPlaying()
+			return
+		end
+
+		local elapsed = (tick() - startPlay) * ActionRecorder.PlaybackSpeed
+
+		while index < #ActionRecorder.Points and (ActionRecorder.Points[index].t or 0) < elapsed do
+			index = index + 1
+		end
+
+		if index > #ActionRecorder.Points then
+			if loop then
+				index = 1
+				startPlay = tick()
+			else
+				stopPlaying()
+				return
+			end
+		end
+
+		local p = ActionRecorder.Points[index]
+		local cf = CFrame.new(
+			p.x, p.y, p.z,
+			p.r00, p.r01, p.r02,
+			p.r10, p.r11, p.r12,
+			p.r20, p.r21, p.r22
+		)
+
+		pcall(function()
+			root.CFrame = cf
+			root.AssemblyLinearVelocity = Vector3.zero
+			root.AssemblyAngularVelocity = Vector3.zero
+
+			if hum and p.jump then
+				hum.Jump = true
+			end
+		end)
+	end)
+end
+
+local function saveRecording(name)
+	name = tostring(name or "last"):match("^%s*(.-)%s*$")
+	if name == "" then name = "last" end
+
+	if not FileAPI then
+		warn("[WS Recorder] writefile недоступен — запись только в памяти сессии")
+		return false, "Нет поддержки файлов"
+	end
+
+	local payload = {
+		name = name,
+		placeId = PlaceId,
+		interval = ActionRecorder.Interval,
+		points = ActionRecorder.Points,
+		version = 2
+	}
+
+	local ok, err = pcall(function()
+		writefile(ActionFile, HttpService:JSONEncode(payload))
+	end)
+
+	if not ok then
+		warn("[WS Recorder] Ошибка сохранения: " .. tostring(err))
+		return false, tostring(err)
+	end
+	return true
+end
+
+local function loadRecording()
+	if not FileAPI or not isfile(ActionFile) then
+		return false, "Файл не найден"
+	end
+
+	local ok, data = pcall(function()
+		return HttpService:JSONDecode(readfile(ActionFile))
+	end)
+
+	if not ok or type(data) \~= "table" or type(data.points) \~= "table" then
+		return false, "Файл повреждён"
+	end
+
+	if tonumber(data.placeId) \~= PlaceId then
+		return false, "Запись от другой игры"
+	end
+
+	ActionRecorder.Points = data.points
+	if type(data.interval) == "number" then
+		ActionRecorder.Interval = data.interval
+	end
+	return true
+end
+
+local function clearRecording()
+	stopRecording()
+	stopPlaying()
+	ActionRecorder.Points = {}
 end
 
 --========================================================
@@ -305,51 +511,51 @@ Scale.Scale=.85
 Scale.Parent=Main
 
 local function corner(o,r)
-local x=Instance.new("UICorner")
-x.CornerRadius=UDim.new(0,r or 5)
-x.Parent=o
+	local x=Instance.new("UICorner")
+	x.CornerRadius=UDim.new(0,r or 5)
+	x.Parent=o
 end
 
 local function stroke(o,color,thickness)
-local x=Instance.new("UIStroke")
-x.Color=color or C.Green
-x.Thickness=thickness or 1
-x.Parent=o
+	local x=Instance.new("UIStroke")
+	x.Color=color or C.Green
+	x.Thickness=thickness or 1
+	x.Parent=o
 end
 
 local function label(parent,txt,size,pos,color)
-local x=Instance.new("TextLabel")
-x.BackgroundTransparency=1
-x.Size=size
-x.Position=pos
-x.Font=Enum.Font.GothamBold
-x.Text=txt
-x.TextColor3=color or C.White
-x.TextSize=14
-x.TextXAlignment=Enum.TextXAlignment.Left
-x.ZIndex=parent.ZIndex+1
-x.Parent=parent
-return x
+	local x=Instance.new("TextLabel")
+	x.BackgroundTransparency=1
+	x.Size=size
+	x.Position=pos
+	x.Font=Enum.Font.GothamBold
+	x.Text=txt
+	x.TextColor3=color or C.White
+	x.TextSize=14
+	x.TextXAlignment=Enum.TextXAlignment.Left
+	x.ZIndex=parent.ZIndex+1
+	x.Parent=parent
+	return x
 end
 
 local function button(parent,txt,size,pos)
-local x=Instance.new("TextButton")
-x.Size=size
-x.Position=pos
-x.BackgroundColor3=C.Panel2
-x.BorderSizePixel=0
-x.Text=txt
-x.TextColor3=C.White
-x.TextSize=14
-x.Font=Enum.Font.GothamBold
-x.AutoButtonColor=true
-x.Active=true
-x.Selectable=true
-x.ZIndex=parent.ZIndex+2
-x.Parent=parent
-corner(x,5)
-stroke(x,C.Green,1)
-return x
+	local x=Instance.new("TextButton")
+	x.Size=size
+	x.Position=pos
+	x.BackgroundColor3=C.Panel2
+	x.BorderSizePixel=0
+	x.Text=txt
+	x.TextColor3=C.White
+	x.TextSize=14
+	x.Font=Enum.Font.GothamBold
+	x.AutoButtonColor=true
+	x.Active=true
+	x.Selectable=true
+	x.ZIndex=parent.ZIndex+2
+	x.Parent=parent
+	corner(x,5)
+	stroke(x,C.Green,1)
+	return x
 end
 
 corner(Main,9)
@@ -373,11 +579,11 @@ DragArea.ZIndex=3
 DragArea.Parent=Header
 
 local Logo=label(
-Header,
-"WS",
-UDim2.new(1,0,1,0),
-UDim2.new(0,0,0,0),
-C.Green
+	Header,
+	"WS",
+	UDim2.new(1,0,1,0),
+	UDim2.new(0,0,0,0),
+	C.Green
 )
 Logo.TextSize=39
 Logo.Font=Enum.Font.GothamBlack
@@ -448,11 +654,11 @@ corner(TelemetryPanel,4)
 stroke(TelemetryPanel,C.Green,1)
 
 local FPSLabel=label(
-TelemetryPanel,
-"FPS: --",
-UDim2.new(1,-8,0,15),
-UDim2.fromOffset(4,1),
-C.Green
+	TelemetryPanel,
+	"FPS: --",
+	UDim2.new(1,-8,0,15),
+	UDim2.fromOffset(4,1),
+	C.Green
 )
 FPSLabel.Font=Enum.Font.Code
 FPSLabel.TextSize=11
@@ -460,11 +666,11 @@ FPSLabel.TextXAlignment=Enum.TextXAlignment.Center
 FPSLabel.ZIndex=103
 
 local PingLabel=label(
-TelemetryPanel,
-"PING: --",
-UDim2.new(1,-8,0,15),
-UDim2.fromOffset(4,17),
-C.Green
+	TelemetryPanel,
+	"PING: --",
+	UDim2.new(1,-8,0,15),
+	UDim2.fromOffset(4,17),
+	C.Green
 )
 PingLabel.Font=Enum.Font.Code
 PingLabel.TextSize=11
@@ -485,11 +691,11 @@ corner(CoordinatesPanel,4)
 stroke(CoordinatesPanel,C.Green,1)
 
 local CoordinatesLabel=label(
-CoordinatesPanel,
-"X: --  Y: --  Z: --",
-UDim2.new(1,-8,1,0),
-UDim2.fromOffset(4,0),
-C.Green
+	CoordinatesPanel,
+	"X: --  Y: --  Z: --",
+	UDim2.new(1,-8,1,0),
+	UDim2.fromOffset(4,0),
+	C.Green
 )
 CoordinatesLabel.Font=Enum.Font.Code
 CoordinatesLabel.TextSize=11
@@ -497,62 +703,60 @@ CoordinatesLabel.TextXAlignment=Enum.TextXAlignment.Center
 CoordinatesLabel.ZIndex=103
 
 local function updateHUDVisibility()
-TelemetryPanel.Visible=TelemetryEnabled
-CoordinatesPanel.Visible=CoordinatesEnabled
-HUD.Visible=TelemetryEnabled or CoordinatesEnabled
+	TelemetryPanel.Visible=TelemetryEnabled
+	CoordinatesPanel.Visible=CoordinatesEnabled
+	HUD.Visible=TelemetryEnabled or CoordinatesEnabled
 end
 
 local function updateHUDScale()
-local camera=Workspace.CurrentCamera
-if not camera then return end
+	local camera=Workspace.CurrentCamera
+	if not camera then return end
 
-local width=camera.ViewportSize.X  
-HUDScale.Scale=math.clamp((width-16)/300,.65,1)
-
+	local width=camera.ViewportSize.X  
+	HUDScale.Scale=math.clamp((width-16)/300,.65,1)
 end
 
 updateHUDScale()
 
 if Workspace.CurrentCamera then
-connect(Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"),updateHUDScale)
+	connect(Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"),updateHUDScale)
 end
 
 connect(Workspace:GetPropertyChangedSignal("CurrentCamera"),function()
-local camera=Workspace.CurrentCamera
-if camera then
-updateHUDScale()
-connect(camera:GetPropertyChangedSignal("ViewportSize"),updateHUDScale)
-end
+	local camera=Workspace.CurrentCamera
+	if camera then
+		updateHUDScale()
+		connect(camera:GetPropertyChangedSignal("ViewportSize"),updateHUDScale)
+	end
 end)
 
 local function getPingText()
-local ok,value=pcall(function()
-local network=Stats:FindFirstChild("Network")
-local serverStats=network and network:FindFirstChild("ServerStatsItem")
-local pingItem=serverStats and serverStats:FindFirstChild("Data Ping")
+	local ok,value=pcall(function()
+		local network=Stats:FindFirstChild("Network")
+		local serverStats=network and network:FindFirstChild("ServerStatsItem")
+		local pingItem=serverStats and serverStats:FindFirstChild("Data Ping")
 
-if pingItem then  
-        return pingItem:GetValueString()  
-    end  
+		if pingItem then  
+			return pingItem:GetValueString()  
+		end  
 
-    return nil  
-end)  
+		return nil  
+	end)  
 
-if not ok or value==nil then  
-    return "--"  
-end  
+	if not ok or value==nil then  
+		return "--"  
+	end  
 
-local number=tostring(value):match("[%d%.]+")  
+	local number=tostring(value):match("[%d%.]+")  
 
-if number then  
-    local ping=tonumber(number)  
-    if ping then  
-        return tostring(math.floor(ping+.5)).." ms"  
-    end  
-end  
+	if number then  
+		local ping=tonumber(number)  
+		if ping then  
+			return tostring(math.floor(ping+.5)).." ms"  
+		end  
+	end  
 
-return tostring(value)
-
+	return tostring(value)
 end
 
 local frameCount=0
@@ -561,51 +765,50 @@ local coordinateElapsed=0
 local pingElapsed=0
 
 connect(RunService.RenderStepped,function(dt)
-if shuttingDown or not HUD.Visible then return end
+	if shuttingDown or not HUD.Visible then return end
 
-if TelemetryEnabled then  
-    frameCount+=1  
-    fpsElapsed+=dt  
-    pingElapsed+=dt  
+	if TelemetryEnabled then  
+		frameCount+=1  
+		fpsElapsed+=dt  
+		pingElapsed+=dt  
 
-    if fpsElapsed>=.5 then  
-        local fps=math.floor(frameCount/math.max(fpsElapsed,.001)+.5)  
-        FPSLabel.Text="FPS: "..tostring(fps)  
+		if fpsElapsed>=.5 then  
+			local fps=math.floor(frameCount/math.max(fpsElapsed,.001)+.5)  
+			FPSLabel.Text="FPS: "..tostring(fps)  
 
-        frameCount=0  
-        fpsElapsed=0  
-    end  
+			frameCount=0  
+			fpsElapsed=0  
+		end  
 
-    if pingElapsed>=1 then  
-        PingLabel.Text="PING: "..getPingText()  
-        pingElapsed=0  
-    end  
-end  
+		if pingElapsed>=1 then  
+			PingLabel.Text="PING: "..getPingText()  
+			pingElapsed=0  
+		end  
+	end  
 
-if CoordinatesEnabled then  
-    coordinateElapsed+=dt  
+	if CoordinatesEnabled then  
+		coordinateElapsed+=dt  
 
-    if coordinateElapsed>=.1 then  
-        coordinateElapsed=0  
+		if coordinateElapsed>=.1 then  
+			coordinateElapsed=0  
 
-        local character=LocalPlayer.Character  
-        local root=character and character:FindFirstChild("HumanoidRootPart")  
+			local character=LocalPlayer.Character  
+			local root=character and character:FindFirstChild("HumanoidRootPart")  
 
-        if root and root:IsA("BasePart") then  
-            local position=root.Position  
+			if root and root:IsA("BasePart") then  
+				local position=root.Position  
 
-            CoordinatesLabel.Text=string.format(  
-                "X: %.1f  Y: %.1f  Z: %.1f",  
-                position.X,  
-                position.Y,  
-                position.Z  
-            )  
-        else  
-            CoordinatesLabel.Text="X: --  Y: --  Z: --"  
-        end  
-    end  
-end
-
+				CoordinatesLabel.Text=string.format(  
+					"X: %.1f  Y: %.1f  Z: %.1f",  
+					position.X,  
+					position.Y,  
+					position.Z  
+				)  
+			else  
+				CoordinatesLabel.Text="X: --  Y: --  Z: --"  
+			end  
+		end  
+	end
 end)
 
 --========================================================
@@ -621,178 +824,150 @@ local animating=false
 local miniTweenInfo=TweenInfo.new(.24,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut)
 
 local function minimize()
-if minimized or animating or shuttingDown then return end
-minimized=true
-animating=true
-windowPosition=Main.Position
-windowSize=Main.Size
-MiniButton.Visible=true
+	if minimized or animating or shuttingDown then return end
+	minimized=true
+	animating=true
+	windowPosition=Main.Position
+	windowSize=Main.Size
+	MiniButton.Visible=true
 
-if not miniPositionChosen then  
-    MiniButton.Position=UDim2.fromOffset(  
-        Main.AbsolutePosition.X+Main.AbsoluteSize.X/2,  
-        math.max(26,Main.AbsolutePosition.Y+24)  
-    )  
-    miniPosition=MiniButton.Position  
-else  
-    MiniButton.Position=miniPosition  
-end  
+	if not miniPositionChosen then  
+		MiniButton.Position=UDim2.fromOffset(  
+			Main.AbsolutePosition.X+Main.AbsoluteSize.X/2,  
+			math.max(26,Main.AbsolutePosition.Y+24)  
+		)  
+		miniPosition=MiniButton.Position  
+	else  
+		MiniButton.Position=miniPosition  
+	end  
 
-local visualMiniSize=44/math.max(Scale.Scale,.1)  
-local tween=TweenService:Create(Main,miniTweenInfo,{  
-    Size=UDim2.fromOffset(visualMiniSize,visualMiniSize),  
-    Position=MiniButton.Position,  
-    BackgroundTransparency=1  
-})  
-tween:Play()  
-tween.Completed:Wait()  
+	local visualMiniSize=44/math.max(Scale.Scale,.1)  
+	local tween=TweenService:Create(Main,miniTweenInfo,{  
+		Size=UDim2.fromOffset(visualMiniSize,visualMiniSize),  
+		Position=MiniButton.Position,  
+		BackgroundTransparency=1  
+	})  
+	tween:Play()  
+	tween.Completed:Wait()  
 
-if shuttingDown then return end  
+	if shuttingDown then return end  
 
-Main.Visible=false  
-Main.Size=windowSize  
-Main.Position=windowPosition  
-Main.BackgroundTransparency=.18  
-animating=false
-
+	Main.Visible=false  
+	Main.Size=windowSize  
+	Main.Position=windowPosition  
+	Main.BackgroundTransparency=.18  
+	animating=false
 end
 
 local function restore()
-if not minimized or animating or shuttingDown then return end
+	if not minimized or animating or shuttingDown then return end
 
-minimized=false  
-animating=true  
+	minimized=false  
+	animating=true  
 
-local visualMiniSize=44/math.max(Scale.Scale,.1)  
-Main.Size=UDim2.fromOffset(visualMiniSize,visualMiniSize)  
-Main.Position=MiniButton.Position  
-Main.BackgroundTransparency=1  
-Main.Visible=true  
+	local visualMiniSize=44/math.max(Scale.Scale,.1)  
+	Main.Size=UDim2.fromOffset(visualMiniSize,visualMiniSize)  
+	Main.Position=MiniButton.Position  
+	Main.BackgroundTransparency=1  
+	Main.Visible=true  
 
-local tween=TweenService:Create(Main,miniTweenInfo,{  
-    Size=windowSize,  
-    Position=windowPosition,  
-    BackgroundTransparency=.18  
-})  
-tween:Play()  
-tween.Completed:Wait()  
+	local tween=TweenService:Create(Main,miniTweenInfo,{  
+		Size=windowSize,  
+		Position=windowPosition,  
+		BackgroundTransparency=.18  
+	})  
+	tween:Play()  
+	tween.Completed:Wait()  
 
-if shuttingDown then return end  
+	if shuttingDown then return end  
 
-MiniButton.Visible=false  
-animating=false
-
+	MiniButton.Visible=false  
+	animating=false
 end
 
 connect(MinButton.Activated,minimize)
 
 local function makeDraggable(handle,target,onTap)
-local activeInput,startPos,startTarget,moved
-local threshold=8
+	local activeInput,startPos,startTarget,moved
+	local threshold=8
 
-connect(handle.InputBegan,function(input)  
-    if input.UserInputType==Enum.UserInputType.Touch  
-    or input.UserInputType==Enum.UserInputType.MouseButton1 then  
-        activeInput=input  
-        startPos=input.Position  
-        startTarget=target.Position  
-        moved=false  
-    end  
-end)  
+	connect(handle.InputBegan,function(input)  
+		if input.UserInputType==Enum.UserInputType.Touch  
+		or input.UserInputType==Enum.UserInputType.MouseButton1 then  
+			activeInput=input  
+			startPos=input.Position  
+			startTarget=target.Position  
+			moved=false  
+		end  
+	end)  
 
-connect(UserInputService.InputChanged,function(input)  
-    if not activeInput then return end  
+	connect(UserInputService.InputChanged,function(input)  
+		if not activeInput then return end  
 
-    local isMove=input.UserInputType==Enum.UserInputType.MouseMovement  
-    or (input.UserInputType==Enum.UserInputType.Touch and input==activeInput)  
+		local isMove=input.UserInputType==Enum.UserInputType.MouseMovement  
+		or (input.UserInputType==Enum.UserInputType.Touch and input==activeInput)  
 
-    if not isMove then return end  
+		if not isMove then return end  
 
-    local delta=input.Position-startPos  
+		local delta=input.Position-startPos  
 
-    if math.abs(delta.X)>threshold or math.abs(delta.Y)>threshold then  
-        moved=true  
-    end  
+		if math.abs(delta.X)>threshold or math.abs(delta.Y)>threshold then  
+			moved=true  
+		end  
 
-    if moved then  
-        target.Position=UDim2.new(  
-            startTarget.X.Scale,startTarget.X.Offset+delta.X,  
-            startTarget.Y.Scale,startTarget.Y.Offset+delta.Y  
-        )  
+		if moved then  
+			target.Position=UDim2.new(  
+				startTarget.X.Scale,startTarget.X.Offset+delta.X,  
+				startTarget.Y.Scale,startTarget.Y.Offset+delta.Y  
+			)  
 
-        if target==Main then  
-            windowPosition=target.Position  
-        elseif target==MiniButton then  
-            miniPosition=target.Position  
-            miniPositionChosen=true  
-        end  
-    end  
-end)  
+			if target==Main then  
+				windowPosition=target.Position  
+			elseif target==MiniButton then  
+				miniPosition=target.Position  
+				miniPositionChosen=true  
+			end  
+		end  
+	end)  
 
-connect(UserInputService.InputEnded,function(input)  
-    if input==activeInput or input.UserInputType==Enum.UserInputType.MouseButton1 then  
-        local wasMoved=moved  
-        activeInput=nil  
-        if not wasMoved and onTap then onTap() end  
-    end  
-end)
-
+	connect(UserInputService.InputEnded,function(input)  
+		if input==activeInput or input.UserInputType==Enum.UserInputType.MouseButton1 then  
+			local wasMoved=moved  
+			activeInput=nil  
+			if not wasMoved and onTap then onTap() end  
+		end  
+	end)
 end
 
 makeDraggable(MiniButton,MiniButton,restore)
 
 --========================================================
 -- ПЕРЕМЕЩЕНИЕ ОКНА ЗА ВСЕ СТЕНКИ
--- ПРАВЫЙ НИЖНИЙ УГОЛ ОСТАЁТСЯ ДЛЯ МАСШТАБИРОВАНИЯ
 --========================================================
 
 local function createDragWall(name,size,position)
-    local wall=Instance.new("TextButton")
-    wall.Name=name
-    wall.Size=size
-    wall.Position=position
-    wall.BackgroundTransparency=1
-    wall.Text=""
-    wall.AutoButtonColor=false
-    wall.Active=true
-    wall.Selectable=false
-    wall.ZIndex=19
-    wall.Parent=Main
+	local wall=Instance.new("TextButton")
+	wall.Name=name
+	wall.Size=size
+	wall.Position=position
+	wall.BackgroundTransparency=1
+	wall.Text=""
+	wall.AutoButtonColor=false
+	wall.Active=true
+	wall.Selectable=false
+	wall.ZIndex=19
+	wall.Parent=Main
 
-    makeDraggable(wall,Main,nil)
+	makeDraggable(wall,Main,nil)
 
-    return wall
+	return wall
 end
 
--- Левая стенка
-createDragWall(
-    "DragLeft",
-    UDim2.new(0,12,1,-12),
-    UDim2.new(0,0,0,0)
-)
+createDragWall("DragLeft", UDim2.new(0,12,1,-12), UDim2.new(0,0,0,0))
+createDragWall("DragRight", UDim2.new(0,12,1,-50), UDim2.new(1,-12,0,0))
+createDragWall("DragTop", UDim2.new(1,-24,0,12), UDim2.new(0,12,0,0))
+createDragWall("DragBottom", UDim2.new(1,-42,0,12), UDim2.new(0,0,1,-12))
 
--- Правая стенка, кроме нижнего правого угла
-createDragWall(
-    "DragRight",
-    UDim2.new(0,12,1,-50),
-    UDim2.new(1,-12,0,0)
-)
-
--- Верхняя стенка
-createDragWall(
-    "DragTop",
-    UDim2.new(1,-24,0,12),
-    UDim2.new(0,12,0,0)
-)
-
--- Нижняя стенка, кроме зоны масштабирования
-createDragWall(
-    "DragBottom",
-    UDim2.new(1,-42,0,12),
-    UDim2.new(0,0,1,-12)
-)
-
--- Заголовок тоже остаётся зоной перемещения
 makeDraggable(DragArea,Main,nil)
 
 local TabBar=Instance.new("Frame")
@@ -809,14 +984,14 @@ local PlayerButton=button(TabBar,"♟  ИГРОК",UDim2.new(1,0,0,36),UDim2.new
 local TeleportButton=button(TabBar,"⌖  ТЕЛЕПОРТ",UDim2.new(1,0,0,36),UDim2.new(0,0,0,120))
 local TelemetryButton=button(TabBar,"◉  ТЕЛЕМЕТРИЯ",UDim2.new(1,0,0,36),UDim2.new(0,0,0,160))
 local GraphicsButton=button(TabBar,"▧  ГРАФИКА",UDim2.new(1,0,0,36),UDim2.new(0,0,0,200))
-local RecordButton=button(TabBar,"●  ЗАПИСЬ",UDim2.new(1,0,0,36),UDim2.new(0,0,0,240))
+local RecorderButton=button(TabBar,"⏺  ЗАПИСЬ",UDim2.new(1,0,0,36),UDim2.new(0,0,0,240))
 
 local function applyTabFont(tabButton)
-tabButton.Font=Enum.Font.GothamSemibold
-tabButton.TextSize=10
-tabButton.TextScaled=false
-tabButton.TextWrapped=false
-tabButton.TextXAlignment=Enum.TextXAlignment.Center
+	tabButton.Font=Enum.Font.GothamSemibold
+	tabButton.TextSize=10
+	tabButton.TextScaled=false
+	tabButton.TextWrapped=false
+	tabButton.TextXAlignment=Enum.TextXAlignment.Center
 end
 
 applyTabFont(ESPButton)
@@ -825,7 +1000,7 @@ applyTabFont(TeleportButton)
 applyTabFont(TelemetryButton)
 applyTabFont(AccountButton)
 applyTabFont(GraphicsButton)
-applyTabFont(RecordButton)
+applyTabFont(RecorderButton)
 
 local Content=Instance.new("ScrollingFrame")
 Content.Name="PageContent"
@@ -847,71 +1022,71 @@ Content.Parent=Main
 local CurrentTab="ESP"
 
 local function clearPage()
-for _,child in ipairs(Content:GetChildren()) do
-child:Destroy()
-end
+	for _,child in ipairs(Content:GetChildren()) do
+		child:Destroy()
+	end
 end
 
 local function updateTab()
-ESPButton.BackgroundColor3=CurrentTab=="ESP" and C.Green or C.Panel2
-ESPButton.TextColor3=CurrentTab=="ESP" and C.Black or C.White
+	ESPButton.BackgroundColor3=CurrentTab=="ESP" and C.Green or C.Panel2
+	ESPButton.TextColor3=CurrentTab=="ESP" and C.Black or C.White
 
-PlayerButton.BackgroundColor3=CurrentTab=="Игрок" and C.Green or C.Panel2  
-PlayerButton.TextColor3=CurrentTab=="Игрок" and C.Black or C.White  
+	PlayerButton.BackgroundColor3=CurrentTab=="Игрок" and C.Green or C.Panel2  
+	PlayerButton.TextColor3=CurrentTab=="Игрок" and C.Black or C.White  
 
-TeleportButton.BackgroundColor3=CurrentTab=="Телепорт" and C.Green or C.Panel2  
-TeleportButton.TextColor3=CurrentTab=="Телепорт" and C.Black or C.White  
+	TeleportButton.BackgroundColor3=CurrentTab=="Телепорт" and C.Green or C.Panel2  
+	TeleportButton.TextColor3=CurrentTab=="Телепорт" and C.Black or C.White  
 
-TelemetryButton.BackgroundColor3=CurrentTab=="Телеметрия" and C.Green or C.Panel2  
-TelemetryButton.TextColor3=CurrentTab=="Телеметрия" and C.Black or C.White
+	TelemetryButton.BackgroundColor3=CurrentTab=="Телеметрия" and C.Green or C.Panel2  
+	TelemetryButton.TextColor3=CurrentTab=="Телеметрия" and C.Black or C.White
 
-AccountButton.BackgroundColor3=CurrentTab=="Аккаунт" and C.Green or C.Panel2
-AccountButton.TextColor3=CurrentTab=="Аккаунт" and C.Black or C.White
-GraphicsButton.BackgroundColor3=CurrentTab=="Графика" and C.Green or C.Panel2
-GraphicsButton.TextColor3=CurrentTab=="Графика" and C.Black or C.White
-RecordButton.BackgroundColor3=CurrentTab=="Запись" and C.Green or C.Panel2
-RecordButton.TextColor3=CurrentTab=="Запись" and C.Black or C.White
+	AccountButton.BackgroundColor3=CurrentTab=="Аккаунт" and C.Green or C.Panel2
+	AccountButton.TextColor3=CurrentTab=="Аккаунт" and C.Black or C.White
 
+	GraphicsButton.BackgroundColor3=CurrentTab=="Графика" and C.Green or C.Panel2
+	GraphicsButton.TextColor3=CurrentTab=="Графика" and C.Black or C.White
+
+	RecorderButton.BackgroundColor3=CurrentTab=="Запись" and C.Green or C.Panel2
+	RecorderButton.TextColor3=CurrentTab=="Запись" and C.Black or C.White
 end
 
 local function makeColumns(parent,leftScale)
-local left=Instance.new("Frame")
-left.Size=UDim2.new(leftScale or .5,-4,1,0)
-left.BackgroundColor3=C.Panel
-left.BackgroundTransparency=.28
-left.BorderSizePixel=0
-left.ZIndex=4
-left.Parent=parent
-corner(left,5)
-stroke(left,C.Green,1)
+	local left=Instance.new("Frame")
+	left.Size=UDim2.new(leftScale or .5,-4,1,0)
+	left.BackgroundColor3=C.Panel
+	left.BackgroundTransparency=.28
+	left.BorderSizePixel=0
+	left.ZIndex=4
+	left.Parent=parent
+	corner(left,5)
+	stroke(left,C.Green,1)
 
-local right=Instance.new("Frame")  
-right.Size=UDim2.new(1-(leftScale or .5),-4,1,0)  
-right.Position=UDim2.new(leftScale or .5,4,0,0)  
-right.BackgroundColor3=C.Panel  
-right.BackgroundTransparency=.28  
-right.BorderSizePixel=0  
-right.ZIndex=4  
-right.Parent=parent  
-corner(right,5)  
-stroke(right,C.Green,1)  
+	local right=Instance.new("Frame")  
+	right.Size=UDim2.new(1-(leftScale or .5),-4,1,0)  
+	right.Position=UDim2.new(leftScale or .5,4,0,0)  
+	right.BackgroundColor3=C.Panel  
+	right.BackgroundTransparency=.28  
+	right.BorderSizePixel=0  
+	right.ZIndex=4  
+	right.Parent=parent  
+	corner(right,5)  
+	stroke(right,C.Green,1)  
 
-for _,f in ipairs({left,right}) do  
-    local l=Instance.new("UIListLayout")  
-    l.Padding=UDim.new(0,3)  
-    l.SortOrder=Enum.SortOrder.LayoutOrder  
-    l.Parent=f  
+	for _,f in ipairs({left,right}) do  
+		local l=Instance.new("UIListLayout")  
+		l.Padding=UDim.new(0,3)  
+		l.SortOrder=Enum.SortOrder.LayoutOrder  
+		l.Parent=f  
 
-    local pad=Instance.new("UIPadding")  
-    pad.PaddingTop=UDim.new(0,4)  
-    pad.PaddingBottom=UDim.new(0,4)  
-    pad.PaddingLeft=UDim.new(0,4)  
-    pad.PaddingRight=UDim.new(0,4)  
-    pad.Parent=f  
-end  
+		local pad=Instance.new("UIPadding")  
+		pad.PaddingTop=UDim.new(0,4)  
+		pad.PaddingBottom=UDim.new(0,4)  
+		pad.PaddingLeft=UDim.new(0,4)  
+		pad.PaddingRight=UDim.new(0,4)  
+		pad.Parent=f  
+	end  
 
-return left,right
-
+	return left,right
 end
 
 local Resize=Instance.new("TextButton")
@@ -932,239 +1107,235 @@ corner(Resize,5)
 local resizing,resizeInput,resizeStart,originalSize=false,nil,nil,nil
 
 connect(Resize.InputBegan,function(input)
-if input.UserInputType==Enum.UserInputType.Touch
-or input.UserInputType==Enum.UserInputType.MouseButton1 then
-resizing=true
-resizeInput=input
-resizeStart=input.Position
-originalSize=Main.Size
-end
+	if input.UserInputType==Enum.UserInputType.Touch
+	or input.UserInputType==Enum.UserInputType.MouseButton1 then
+		resizing=true
+		resizeInput=input
+		resizeStart=input.Position
+		originalSize=Main.Size
+	end
 end)
 
 connect(UserInputService.InputChanged,function(input)
-if resizing and (input.UserInputType==Enum.UserInputType.MouseMovement
-or (input.UserInputType==Enum.UserInputType.Touch and input==resizeInput)) then
-local d=input.Position-resizeStart
-local s=math.max(Scale.Scale,.1)
-Main.Size=UDim2.fromOffset(
-math.clamp(originalSize.X.Offset+d.X/s,520,950),
-math.clamp(originalSize.Y.Offset+d.Y/s,360,700)
-)
-end
+	if resizing and (input.UserInputType==Enum.UserInputType.MouseMovement
+	or (input.UserInputType==Enum.UserInputType.Touch and input==resizeInput)) then
+		local d=input.Position-resizeStart
+		local s=math.max(Scale.Scale,.1)
+		Main.Size=UDim2.fromOffset(
+			math.clamp(originalSize.X.Offset+d.X/s,520,950),
+			math.clamp(originalSize.Y.Offset+d.Y/s,360,700)
+		)
+	end
 end)
 
 connect(UserInputService.InputEnded,function(input)
-if input==resizeInput or input.UserInputType==Enum.UserInputType.MouseButton1 then
-resizing=false
-resizeInput=nil
-end
+	if input==resizeInput or input.UserInputType==Enum.UserInputType.MouseButton1 then
+		resizing=false
+		resizeInput=nil
+	end
 end)
 
 local function updateAutoScale()
-local cam=Workspace.CurrentCamera
-if not cam then return end
+	local cam=Workspace.CurrentCamera
+	if not cam then return end
 
-local v=cam.ViewportSize  
-local fit=math.min(  
-    IsMobile and .82 or .95,  
-    (v.X-20)/Main.Size.X.Offset,  
-    (v.Y-20)/Main.Size.Y.Offset  
-)  
+	local v=cam.ViewportSize  
+	local fit=math.min(  
+		IsMobile and .82 or .95,  
+		(v.X-20)/Main.Size.X.Offset,  
+		(v.Y-20)/Main.Size.Y.Offset  
+	)  
 
-Scale.Scale=math.clamp(fit,IsMobile and .38 or .55,1.3)
-
+	Scale.Scale=math.clamp(fit,IsMobile and .38 or .55,1.3)
 end
 
 updateAutoScale()
 
 if Workspace.CurrentCamera then
-connect(Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"),updateAutoScale)
+	connect(Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"),updateAutoScale)
 end
 
 connect(Main:GetPropertyChangedSignal("AbsoluteSize"),updateAutoScale)
 
 local function addSection(txt,parent)
-parent=parent or Content
-local x=label(parent,"///  "..txt,UDim2.new(1,-6,0,19),UDim2.fromOffset(3,0),C.Green)
-x.TextSize=12
-return x
+	parent=parent or Content
+	local x=label(parent,"///  "..txt,UDim2.new(1,-6,0,19),UDim2.fromOffset(3,0),C.Green)
+	x.TextSize=12
+	return x
 end
 
 local function addToggle(txt,value,callback,parent,compact)
-parent=parent or Content
+	parent=parent or Content
 
-local row=Instance.new("Frame")  
-row.Size=compact and UDim2.new(1,0,0,29) or UDim2.new(1,-5,0,32)  
-row.BackgroundColor3=C.Panel2  
-row.BackgroundTransparency=.22  
-row.BorderSizePixel=0  
-row.ZIndex=4  
-row.Parent=parent  
-corner(row,4)  
+	local row=Instance.new("Frame")  
+	row.Size=compact and UDim2.new(1,0,0,29) or UDim2.new(1,-5,0,32)  
+	row.BackgroundColor3=C.Panel2  
+	row.BackgroundTransparency=.22  
+	row.BorderSizePixel=0  
+	row.ZIndex=4  
+	row.Parent=parent  
+	corner(row,4)  
 
-local textLabel=label(  
-    row,txt,  
-    UDim2.new(1,compact and -42 or -90,1,0),  
-    UDim2.fromOffset(compact and 5 or 10,0),  
-    C.White  
-)  
+	local textLabel=label(  
+		row,txt,  
+		UDim2.new(1,compact and -42 or -90,1,0),  
+		UDim2.fromOffset(compact and 5 or 10,0),  
+		C.White  
+	)  
 
-if compact then  
-    textLabel.TextSize=11  
-    textLabel.TextWrapped=true  
-    textLabel.TextXAlignment=Enum.TextXAlignment.Center  
-end  
+	if compact then  
+		textLabel.TextSize=11  
+		textLabel.TextWrapped=true  
+		textLabel.TextXAlignment=Enum.TextXAlignment.Center  
+	end  
 
-local switch=Instance.new("TextButton")  
-switch.Size=compact and UDim2.fromOffset(32,19) or UDim2.fromOffset(58,28)  
-switch.Position=compact and UDim2.new(1,-36,.5,-9.5) or UDim2.new(1,-68,.5,-14)  
-switch.BackgroundColor3=value and C.Green or C.Gray  
-switch.BorderSizePixel=0  
-switch.Text=""  
-switch.Active=true  
-switch.Selectable=true  
-switch.AutoButtonColor=false  
-switch.ZIndex=6  
-switch.Parent=row  
-corner(switch,20)  
+	local switch=Instance.new("TextButton")  
+	switch.Size=compact and UDim2.fromOffset(32,19) or UDim2.fromOffset(58,28)  
+	switch.Position=compact and UDim2.new(1,-36,.5,-9.5) or UDim2.new(1,-68,.5,-14)  
+	switch.BackgroundColor3=value and C.Green or C.Gray  
+	switch.BorderSizePixel=0  
+	switch.Text=""  
+	switch.Active=true  
+	switch.Selectable=true  
+	switch.AutoButtonColor=false  
+	switch.ZIndex=6  
+	switch.Parent=row  
+	corner(switch,20)  
 
-local knob=Instance.new("Frame")  
-knob.Size=compact and UDim2.fromOffset(15,15) or UDim2.fromOffset(22,22)  
-knob.Position=compact  
-    and (value and UDim2.new(1,-17,.5,-7.5) or UDim2.new(0,2,.5,-7.5))  
-    or (value and UDim2.new(1,-25,.5,-11) or UDim2.new(0,3,.5,-11))  
-knob.BackgroundColor3=C.Black  
-knob.BorderSizePixel=0  
-knob.ZIndex=7  
-knob.Parent=switch  
-corner(knob,20)  
+	local knob=Instance.new("Frame")  
+	knob.Size=compact and UDim2.fromOffset(15,15) or UDim2.fromOffset(22,22)  
+	knob.Position=compact  
+		and (value and UDim2.new(1,-17,.5,-7.5) or UDim2.new(0,2,.5,-7.5))  
+		or (value and UDim2.new(1,-25,.5,-11) or UDim2.new(0,3,.5,-11))  
+	knob.BackgroundColor3=C.Black  
+	knob.BorderSizePixel=0  
+	knob.ZIndex=7  
+	knob.Parent=switch  
+	corner(knob,20)  
 
-local enabled=value  
+	local enabled=value  
 
-local function refresh()  
-    switch.BackgroundColor3=enabled and C.Green or C.Gray  
-    knob.Position=compact  
-        and (enabled and UDim2.new(1,-17,.5,-7.5) or UDim2.new(0,2,.5,-7.5))  
-        or (enabled and UDim2.new(1,-25,.5,-11) or UDim2.new(0,3,.5,-11))  
-end  
+	local function refresh()  
+		switch.BackgroundColor3=enabled and C.Green or C.Gray  
+		knob.Position=compact  
+			and (enabled and UDim2.new(1,-17,.5,-7.5) or UDim2.new(0,2,.5,-7.5))  
+			or (enabled and UDim2.new(1,-25,.5,-11) or UDim2.new(0,3,.5,-11))  
+	end  
 
-connect(switch.Activated,function()  
-    if shuttingDown then return end  
-    enabled=not enabled  
-    refresh()  
-    callback(enabled)  
-    saveSettings()
-end)  
+	connect(switch.Activated,function()  
+		if shuttingDown then return end  
+		enabled=not enabled  
+		refresh()  
+		callback(enabled)  
+		saveSettings()
+	end)  
 
-return row
-
+	return row
 end
 
 local function addSlider(txt,min,max,step,value,callback,parent)
-parent=parent or Content
+	parent=parent or Content
 
-local row=Instance.new("Frame")  
-row.Size=UDim2.new(1,-5,0,43)  
-row.BackgroundColor3=C.Panel2  
-row.BackgroundTransparency=.22  
-row.BorderSizePixel=0  
-row.ZIndex=4  
-row.Parent=parent  
-corner(row,4)  
+	local row=Instance.new("Frame")  
+	row.Size=UDim2.new(1,-5,0,43)  
+	row.BackgroundColor3=C.Panel2  
+	row.BackgroundTransparency=.22  
+	row.BorderSizePixel=0  
+	row.ZIndex=4  
+	row.Parent=parent  
+	corner(row,4)  
 
-local title=label(row,txt..": "..tostring(value),UDim2.new(1,-15,0,20),UDim2.fromOffset(8,1),C.White)  
+	local title=label(row,txt..": "..tostring(value),UDim2.new(1,-15,0,20),UDim2.fromOffset(8,1),C.White)  
 
-local bar=Instance.new("TextButton")  
-bar.Size=UDim2.new(1,-18,0,16)  
-bar.Position=UDim2.new(0,9,0,24)  
-bar.BackgroundTransparency=1  
-bar.Text=""  
-bar.Active=true  
-bar.AutoButtonColor=false  
-bar.ZIndex=5  
-bar.Parent=row  
+	local bar=Instance.new("TextButton")  
+	bar.Size=UDim2.new(1,-18,0,16)  
+	bar.Position=UDim2.new(0,9,0,24)  
+	bar.BackgroundTransparency=1  
+	bar.Text=""  
+	bar.Active=true  
+	bar.AutoButtonColor=false  
+	bar.ZIndex=5  
+	bar.Parent=row  
 
-local track=Instance.new("Frame")  
-track.Size=UDim2.new(1,0,0,8)  
-track.Position=UDim2.new(0,0,.5,-4)  
-track.BackgroundColor3=C.Black  
-track.BorderSizePixel=0  
-track.ZIndex=5  
-track.Parent=bar  
-corner(track,5)  
+	local track=Instance.new("Frame")  
+	track.Size=UDim2.new(1,0,0,8)  
+	track.Position=UDim2.new(0,0,.5,-4)  
+	track.BackgroundColor3=C.Black  
+	track.BorderSizePixel=0  
+	track.ZIndex=5  
+	track.Parent=bar  
+	corner(track,5)  
 
-local fill=Instance.new("Frame")  
-fill.Size=UDim2.new((value-min)/(max-min),0,1,0)  
-fill.BackgroundColor3=C.Green  
-fill.BorderSizePixel=0  
-fill.ZIndex=6  
-fill.Parent=track  
-corner(fill,5)  
+	local fill=Instance.new("Frame")  
+	fill.Size=UDim2.new((value-min)/(max-min),0,1,0)  
+	fill.BackgroundColor3=C.Green  
+	fill.BorderSizePixel=0  
+	fill.ZIndex=6  
+	fill.Parent=track  
+	corner(fill,5)  
 
-local knob=Instance.new("Frame")  
-knob.Size=UDim2.fromOffset(15,15)  
-knob.AnchorPoint=Vector2.new(.5,.5)  
-knob.Position=UDim2.new((value-min)/(max-min),0,.5,0)  
-knob.BackgroundColor3=C.Black  
-knob.BorderSizePixel=0  
-knob.ZIndex=7  
-knob.Parent=track  
-corner(knob,10)  
-stroke(knob,C.Green,2)  
+	local knob=Instance.new("Frame")  
+	knob.Size=UDim2.fromOffset(15,15)  
+	knob.AnchorPoint=Vector2.new(.5,.5)  
+	knob.Position=UDim2.new((value-min)/(max-min),0,.5,0)  
+	knob.BackgroundColor3=C.Black  
+	knob.BorderSizePixel=0  
+	knob.ZIndex=7  
+	knob.Parent=track  
+	corner(knob,10)  
+	stroke(knob,C.Green,2)  
 
-local activeInput,dragging  
+	local activeInput,dragging  
 
-local function setX(x)  
-    if track.AbsoluteSize.X<=0 then return end  
+	local function setX(x)  
+		if track.AbsoluteSize.X<=0 then return end  
 
-    local pct=math.clamp((x-track.AbsolutePosition.X)/track.AbsoluteSize.X,0,1)  
-    local n=math.clamp(math.floor((min+(max-min)*pct)/step+.5)*step,min,max)  
-    local a=(n-min)/(max-min)  
+		local pct=math.clamp((x-track.AbsolutePosition.X)/track.AbsoluteSize.X,0,1)  
+		local n=math.clamp(math.floor((min+(max-min)*pct)/step+.5)*step,min,max)  
+		local a=(n-min)/(max-min)  
 
-    fill.Size=UDim2.new(a,0,1,0)  
-    knob.Position=UDim2.new(a,0,.5,0)  
-    title.Text=txt..": "..tostring(n)  
-    callback(n)  
-end  
+		fill.Size=UDim2.new(a,0,1,0)  
+		knob.Position=UDim2.new(a,0,.5,0)  
+		title.Text=txt..": "..tostring(n)  
+		callback(n)  
+	end  
 
-connect(bar.InputBegan,function(input)  
-    if input.UserInputType==Enum.UserInputType.Touch  
-    or input.UserInputType==Enum.UserInputType.MouseButton1 then  
-        dragging=true  
-        activeInput=input  
-        setX(input.Position.X)  
-    end  
-end)  
+	connect(bar.InputBegan,function(input)  
+		if input.UserInputType==Enum.UserInputType.Touch  
+		or input.UserInputType==Enum.UserInputType.MouseButton1 then  
+			dragging=true  
+			activeInput=input  
+			setX(input.Position.X)  
+		end  
+	end)  
 
-connect(UserInputService.InputChanged,function(input)  
-    if dragging and (input.UserInputType==Enum.UserInputType.MouseMovement  
-    or (input.UserInputType==Enum.UserInputType.Touch and input==activeInput)) then  
-        setX(input.Position.X)  
-    end  
-end)  
+	connect(UserInputService.InputChanged,function(input)  
+		if dragging and (input.UserInputType==Enum.UserInputType.MouseMovement  
+		or (input.UserInputType==Enum.UserInputType.Touch and input==activeInput)) then  
+			setX(input.Position.X)  
+		end  
+	end)  
 
-connect(UserInputService.InputEnded,function(input)  
-    if input==activeInput or input.UserInputType==Enum.UserInputType.MouseButton1 then  
-        dragging=false  
-        activeInput=nil  
-        saveSettings()
-    end  
-end)  
+	connect(UserInputService.InputEnded,function(input)  
+		if input==activeInput or input.UserInputType==Enum.UserInputType.MouseButton1 then  
+			dragging=false  
+			activeInput=nil  
+			saveSettings()
+		end  
+	end)  
 
-return row
-
+	return row
 end
 
 local function addAction(txt,callback,parent)
-parent=parent or Content
-local b=button(parent,txt,UDim2.new(1,-5,0,38),UDim2.new())
+	parent=parent or Content
+	local b=button(parent,txt,UDim2.new(1,-5,0,38),UDim2.new())
 
-connect(b.Activated,function()  
-    if not shuttingDown then callback() end  
-end)  
+	connect(b.Activated,function()  
+		if not shuttingDown then callback() end  
+	end)  
 
-return b
-
+	return b
 end
 
 --========================================================
@@ -1180,317 +1351,309 @@ local scanBusy=false
 local nextId=0
 
 local COLORS={
-Player=Color3.fromRGB(0,190,255),
-NPC=Color3.fromRGB(255,170,0),
-Vehicle=Color3.fromRGB(0,255,150),
-Prompt=Color3.fromRGB(255,230,0),
-Interior=Color3.fromRGB(190,120,255),
-Object=Color3.fromRGB(255,255,255),
+	Player=Color3.fromRGB(0,190,255),
+	NPC=Color3.fromRGB(255,170,0),
+	Vehicle=Color3.fromRGB(0,255,150),
+	Prompt=Color3.fromRGB(255,230,0),
+	Interior=Color3.fromRGB(190,120,255),
+	Object=Color3.fromRGB(255,255,255),
 }
 
 local function getRoot(inst)
-if not inst then return nil end
-if inst:IsA("BasePart") then return inst end
+	if not inst then return nil end
+	if inst:IsA("BasePart") then return inst end
 
-if inst:IsA("Model") then  
-    return inst:FindFirstChild("HumanoidRootPart")  
-        or inst.PrimaryPart  
-        or inst:FindFirstChildWhichIsA("BasePart",true)  
-end  
+	if inst:IsA("Model") then  
+		return inst:FindFirstChild("HumanoidRootPart")  
+			or inst.PrimaryPart  
+			or inst:FindFirstChildWhichIsA("BasePart",true)  
+	end  
 
-return inst:FindFirstAncestorWhichIsA("BasePart")
-
+	return inst:FindFirstAncestorWhichIsA("BasePart")
 end
 
 local function getModel(inst)
-if not inst then return nil end
-if inst:IsA("Model") then return inst end
-return inst:FindFirstAncestorWhichIsA("Model")
+	if not inst then return nil end
+	if inst:IsA("Model") then return inst end
+	return inst:FindFirstAncestorWhichIsA("Model")
 end
 
 local function getHumanoid(inst)
-local m=getModel(inst)
-return m and m:FindFirstChildWhichIsA("Humanoid",true)
+	local m=getModel(inst)
+	return m and m:FindFirstChildWhichIsA("Humanoid",true)
 end
 
 local function getDistance(root)
-local ch=LocalPlayer.Character
-local my=ch and ch:FindFirstChild("HumanoidRootPart")
-if not my or not root then return nil end
-return (my.Position-root.Position).Magnitude
+	local ch=LocalPlayer.Character
+	local my=ch and ch:FindFirstChild("HumanoidRootPart")
+	if not my or not root then return nil end
+	return (my.Position-root.Position).Magnitude
 end
 
 local function getHealthText(inst)
-local hum=getHumanoid(inst)
+	local hum=getHumanoid(inst)
 
-if hum then  
-    return string.format(  
-        "HP: %d/%d",  
-        math.floor(hum.Health+.5),  
-        math.floor(hum.MaxHealth+.5)  
-    )  
-end  
+	if hum then  
+		return string.format(  
+			"HP: %d/%d",  
+			math.floor(hum.Health+.5),  
+			math.floor(hum.MaxHealth+.5)  
+		)  
+	end  
 
-local target=getModel(inst) or inst  
-local found={}  
+	local target=getModel(inst) or inst  
+	local found={}  
 
-for _,key in ipairs({"Health","HP","health","hp","CurrentHealth","MaxHealth"}) do  
-    local v=target:GetAttribute(key)  
-    if typeof(v)=="number" then  
-        table.insert(found,key..": "..tostring(v))  
-    end  
-end  
+	for _,key in ipairs({"Health","HP","health","hp","CurrentHealth","MaxHealth"}) do  
+		local v=target:GetAttribute(key)  
+		if typeof(v)=="number" then  
+			table.insert(found,key..": "..tostring(v))  
+		end  
+	end  
 
-return #found>0 and table.concat(found," | ") or nil
-
+	return #found>0 and table.concat(found," | ") or nil
 end
 
 local function buildText(rec)
-local inst=rec.instance
-if not inst or not inst.Parent then return "" end
+	local inst=rec.instance
+	if not inst or not inst.Parent then return "" end
 
-local lines={rec.title}  
+	local lines={rec.title}  
 
-if Settings.ShowHealth then  
-    local hp=getHealthText(inst)  
-    if hp then table.insert(lines,hp) end  
-end  
+	if Settings.ShowHealth then  
+		local hp=getHealthText(inst)  
+		if hp then table.insert(lines,hp) end  
+	end  
 
-if Settings.ShowIds then  
-    if rec.userId then  
-        table.insert(lines,"UserId: "..tostring(rec.userId))  
-    else  
-        local id=inst:GetAttribute("Id")  
-            or inst:GetAttribute("ID")  
-            or inst:GetAttribute("ObjectId")  
+	if Settings.ShowIds then  
+		if rec.userId then  
+			table.insert(lines,"UserId: "..tostring(rec.userId))  
+		else  
+			local id=inst:GetAttribute("Id")  
+				or inst:GetAttribute("ID")  
+				or inst:GetAttribute("ObjectId")  
 
-        if id~=nil then table.insert(lines,"ID: "..tostring(id)) end  
-    end  
-end  
+			if id\~=nil then table.insert(lines,"ID: "..tostring(id)) end  
+		end  
+	end  
 
-if Settings.ShowDistance then  
-    local d=getDistance(rec.root)  
-    if d then  
-        table.insert(lines,"Дистанция: "..math.floor(d+.5).." м")  
-    end  
-end  
+	if Settings.ShowDistance then  
+		local d=getDistance(rec.root)  
+		if d then  
+			table.insert(lines,"Дистанция: "..math.floor(d+.5).." м")  
+		end  
+	end  
 
-if Settings.ShowPaths then  
-    table.insert(lines,inst:GetFullName())  
-    table.insert(lines,"Класс: "..inst.ClassName)  
+	if Settings.ShowPaths then  
+		table.insert(lines,inst:GetFullName())  
+		table.insert(lines,"Класс: "..inst.ClassName)  
 
-    local attrs={}  
-    for k,v in pairs((getModel(inst) or inst):GetAttributes()) do  
-        table.insert(attrs,tostring(k).."="..tostring(v))  
-    end  
+		local attrs={}  
+		for k,v in pairs((getModel(inst) or inst):GetAttributes()) do  
+			table.insert(attrs,tostring(k).."="..tostring(v))  
+		end  
 
-    if #attrs>0 then  
-        table.insert(lines,"Атрибуты: "..table.concat(attrs,", "))  
-    end  
-end  
+		if #attrs>0 then  
+			table.insert(lines,"Атрибуты: "..table.concat(attrs,", "))  
+		end  
+	end  
 
-return table.concat(lines,"\n")
-
+	return table.concat(lines,"\n")
 end
 
 local function removeRecord(inst)
-local rec=tracked[inst]
+	local rec=tracked[inst]
 
-if rec then  
-    if rec.container then rec.container:Destroy() end  
-    tracked[inst]=nil  
-end
-
+	if rec then  
+		if rec.container then rec.container:Destroy() end  
+		tracked[inst]=nil  
+	end
 end
 
 local function addRecord(inst,category,title,userId)
-if not inst or not inst.Parent or tracked[inst] then return end
+	if not inst or not inst.Parent or tracked[inst] then return end
 
-local root=getRoot(inst)  
-if not root then return end  
+	local root=getRoot(inst)  
+	if not root then return end  
 
-local d=getDistance(root)  
-if d and d>Settings.MaxDistance then return end  
+	local d=getDistance(root)  
+	if d and d>Settings.MaxDistance then return end  
 
-nextId+=1  
+	nextId+=1  
 
-local container=Instance.new("Folder")  
-container.Name="WS_ESP_"..nextId  
-container.Parent=ESPFolder  
+	local container=Instance.new("Folder")  
+	container.Name="WS_ESP_"..nextId  
+	container.Parent=ESPFolder  
 
-if Settings.ShowBoxes then  
-    local h=Instance.new("Highlight")  
-    h.Adornee=getModel(inst) or inst  
-    h.FillColor=COLORS[category] or COLORS.Object  
-    h.OutlineColor=COLORS[category] or COLORS.Object  
-    h.FillTransparency=.78  
-    h.OutlineTransparency=.05  
-    h.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop  
-    h.Parent=container  
-end  
+	if Settings.ShowBoxes then  
+		local h=Instance.new("Highlight")  
+		h.Adornee=getModel(inst) or inst  
+		h.FillColor=COLORS[category] or COLORS.Object  
+		h.OutlineColor=COLORS[category] or COLORS.Object  
+		h.FillTransparency=.78  
+		h.OutlineTransparency=.05  
+		h.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop  
+		h.Parent=container  
+	end  
 
-local billboard=Instance.new("BillboardGui")  
-billboard.Adornee=root  
-billboard.Size=UDim2.fromOffset(260,100)  
-billboard.StudsOffset=Vector3.new(0,3,0)  
-billboard.AlwaysOnTop=true  
-billboard.MaxDistance=Settings.MaxDistance  
-billboard.Parent=container  
+	local billboard=Instance.new("BillboardGui")  
+	billboard.Adornee=root  
+	billboard.Size=UDim2.fromOffset(260,100)  
+	billboard.StudsOffset=Vector3.new(0,3,0)  
+	billboard.AlwaysOnTop=true  
+	billboard.MaxDistance=Settings.MaxDistance  
+	billboard.Parent=container  
 
-local text=Instance.new("TextLabel")  
-text.BackgroundTransparency=1  
-text.BorderSizePixel=0  
-text.Size=UDim2.fromScale(1,1)  
-text.Font=Enum.Font.Code  
-text.TextSize=13  
-text.TextColor3=COLORS[category] or COLORS.Object  
-text.TextStrokeTransparency=0  
-text.TextStrokeColor3=Color3.new(0,0,0)  
-text.TextWrapped=true  
-text.Parent=billboard  
+	local text=Instance.new("TextLabel")  
+	text.BackgroundTransparency=1  
+	text.BorderSizePixel=0  
+	text.Size=UDim2.fromScale(1,1)  
+	text.Font=Enum.Font.Code  
+	text.TextSize=13  
+	text.TextColor3=COLORS[category] or COLORS.Object  
+	text.TextStrokeTransparency=0  
+	text.TextStrokeColor3=Color3.new(0,0,0)  
+	text.TextWrapped=true  
+	text.Parent=billboard  
 
-local rec={  
-    instance=inst,  
-    root=root,  
-    category=category,  
-    title=title or inst.Name,  
-    userId=userId,  
-    container=container,  
-    label=text  
-}  
+	local rec={  
+		instance=inst,  
+		root=root,  
+		category=category,  
+		title=title or inst.Name,  
+		userId=userId,  
+		container=container,  
+		label=text  
+	}  
 
-tracked[inst]=rec  
-text.Text=buildText(rec)
-
+	tracked[inst]=rec  
+	text.Text=buildText(rec)
 end
 
 local function clearCategory(category)
-for inst,rec in pairs(tracked) do
-if rec.category==category then
-removeRecord(inst)
-end
-end
+	for inst,rec in pairs(tracked) do
+		if rec.category==category then
+			removeRecord(inst)
+		end
+	end
 end
 
 local function playerScan()
-clearCategory("Player")
+	clearCategory("Player")
 
-if not Settings.Players or shuttingDown then return end  
+	if not Settings.Players or shuttingDown then return end  
 
-for _,plr in ipairs(Players:GetPlayers()) do  
-    if plr~=LocalPlayer and plr.Character then  
-        addRecord(  
-            plr.Character,  
-            "Player",  
-            plr.DisplayName.." ("..plr.Name..")",  
-            plr.UserId  
-        )  
-    end  
-end
-
+	for _,plr in ipairs(Players:GetPlayers()) do  
+		if plr\~=LocalPlayer and plr.Character then  
+			addRecord(  
+				plr.Character,  
+				"Player",  
+				plr.DisplayName.." ("..plr.Name..")",  
+				plr.UserId  
+			)  
+		end  
+	end
 end
 
 local function isPlayerCharacter(model)
-for _,plr in ipairs(Players:GetPlayers()) do
-if plr.Character==model then return true end
-end
-return false
+	for _,plr in ipairs(Players:GetPlayers()) do
+		if plr.Character==model then return true end
+	end
+	return false
 end
 
 local function looksLikeVehicle(model)
-local n=string.lower(model.Name)
+	local n=string.lower(model.Name)
 
-for _,word in ipairs({  
-    "car","truck","boat","ship","vehicle","plane",  
-    "helicopter","лод","маш","кораб","транспорт"  
-}) do  
-    if string.find(n,word) then return true end  
-end  
+	for _,word in ipairs({  
+		"car","truck","boat","ship","vehicle","plane",  
+		"helicopter","лод","маш","кораб","транспорт"  
+	}) do  
+		if string.find(n,word) then return true end  
+	end  
 
-return model:FindFirstChildWhichIsA("VehicleSeat",true)~=nil
-
+	return model:FindFirstChildWhichIsA("VehicleSeat",true)\~=nil
 end
 
 local function worldScan()
-if scanBusy or shuttingDown then return end
-scanBusy=true
+	if scanBusy or shuttingDown then return end
+	scanBusy=true
 
-local ok,err=pcall(function()  
-    for _,cat in ipairs({"NPC","Vehicle","Prompt","Interior","Object"}) do  
-        clearCategory(cat)  
-    end  
+	local ok,err=pcall(function()  
+		for _,cat in ipairs({"NPC","Vehicle","Prompt","Interior","Object"}) do  
+			clearCategory(cat)  
+		end  
 
-    local count=0  
+		local count=0  
 
-    for _,inst in ipairs(Workspace:GetDescendants()) do  
-        if count>=350 then break end  
+		for _,inst in ipairs(Workspace:GetDescendants()) do  
+			if count>=350 then break end  
 
-        if inst~=LocalPlayer.Character then  
-            if Settings.Prompts and inst:IsA("ProximityPrompt") then  
-                local host=inst.Parent  
+			if inst\~=LocalPlayer.Character then  
+				if Settings.Prompts and inst:IsA("ProximityPrompt") then  
+					local host=inst.Parent  
 
-                if host and (host:IsA("Attachment") or host:IsA("BasePart")) then  
-                    addRecord(  
-                        host,  
-                        "Prompt",  
-                        "ПРОМТ: "..inst.ActionText.."\nОбъект: "..inst.ObjectText  
-                    )  
-                    count+=1  
-                end  
-            end  
+					if host and (host:IsA("Attachment") or host:IsA("BasePart")) then  
+						addRecord(  
+							host,  
+							"Prompt",  
+							"ПРОМТ: "..inst.ActionText.."\nОбъект: "..inst.ObjectText  
+						)  
+						count+=1  
+					end  
+				end  
 
-            if inst:IsA("Model") then  
-                if Settings.NPCs  
-                and inst:FindFirstChildWhichIsA("Humanoid",true)  
-                and not isPlayerCharacter(inst) then  
-                    addRecord(inst,"NPC","NPC: "..inst.Name)  
-                    count+=1  
+				if inst:IsA("Model") then  
+					if Settings.NPCs  
+					and inst:FindFirstChildWhichIsA("Humanoid",true)  
+					and not isPlayerCharacter(inst) then  
+						addRecord(inst,"NPC","NPC: "..inst.Name)  
+						count+=1  
 
-                elseif Settings.Vehicles and looksLikeVehicle(inst) then  
-                    addRecord(inst,"Vehicle","ТРАНСПОРТ: "..inst.Name)  
-                    count+=1  
+					elseif Settings.Vehicles and looksLikeVehicle(inst) then  
+						addRecord(inst,"Vehicle","ТРАНСПОРТ: "..inst.Name)  
+						count+=1  
 
-                elseif Settings.Interior then  
-                    local n=string.lower(inst.Name)  
+					elseif Settings.Interior then  
+						local n=string.lower(inst.Name)  
 
-                    for _,word in ipairs({  
-                        "door","chair","table","bed","window","furn",  
-                        "двер","стол","стул","меб","окно"  
-                    }) do  
-                        if string.find(n,word) then  
-                            addRecord(inst,"Interior","ИНТЕРЬЕР: "..inst.Name)  
-                            count+=1  
-                            break  
-                        end  
-                    end  
-                end  
+						for _,word in ipairs({  
+							"door","chair","table","bed","window","furn",  
+							"двер","стол","стул","меб","окно"  
+						}) do  
+							if string.find(n,word) then  
+								addRecord(inst,"Interior","ИНТЕРЬЕР: "..inst.Name)  
+								count+=1  
+								break  
+							end  
+						end  
+					end  
 
-            elseif Settings.Objects and inst:IsA("BasePart") and inst.Parent==Workspace then  
-                addRecord(inst,"Object","ОБЪЕКТ: "..inst.Name)  
-                count+=1  
-            end  
-        end  
-    end  
-end)  
+				elseif Settings.Objects and inst:IsA("BasePart") and inst.Parent==Workspace then  
+					addRecord(inst,"Object","ОБЪЕКТ: "..inst.Name)  
+					count+=1  
+				end  
+			end  
+		end  
+	end)  
 
-scanBusy=false  
+	scanBusy=false  
 
-if not ok then  
-    warn("[WS] Scan error: "..tostring(err))  
-end
-
+	if not ok then  
+		warn("[WS] Scan error: "..tostring(err))  
+	end
 end
 
 local function refreshAll()
-if shuttingDown then return end
-playerScan()
-worldScan()
+	if shuttingDown then return end
+	playerScan()
+	worldScan()
 end
 
 local function setOption(key,value,category)
-Settings[key]=value
-if category then clearCategory(category) end
-refreshAll()
+	Settings[key]=value
+	if category then clearCategory(category) end
+	refreshAll()
 end
 
 --========================================================
@@ -1498,162 +1661,160 @@ end
 --========================================================
 
 local function makeGrid(parent,columns,cellHeight,cellGap)
-columns=columns or 3
-cellHeight=cellHeight or 34
-cellGap=cellGap or 5
+	columns=columns or 3
+	cellHeight=cellHeight or 34
+	cellGap=cellGap or 5
 
-local frame=Instance.new("Frame")  
-frame.Size=UDim2.new(1,-5,0,0)  
-frame.BackgroundTransparency=1  
-frame.ClipsDescendants=false  
-frame.Parent=parent  
+	local frame=Instance.new("Frame")  
+	frame.Size=UDim2.new(1,-5,0,0)  
+	frame.BackgroundTransparency=1  
+	frame.ClipsDescendants=false  
+	frame.Parent=parent  
 
-local items={}  
+	local items={}  
 
-local function updateGrid()  
-    local count=#items  
-    local rows=math.ceil(count/columns)  
+	local function updateGrid()  
+		local count=#items  
+		local rows=math.ceil(count/columns)  
 
-    for index,child in ipairs(items) do  
-        if child and child.Parent==frame then  
-            local zeroIndex=index-1  
-            local column=zeroIndex%columns  
-            local row=math.floor(zeroIndex/columns)  
+		for index,child in ipairs(items) do  
+			if child and child.Parent==frame then  
+				local zeroIndex=index-1  
+				local column=zeroIndex%columns  
+				local row=math.floor(zeroIndex/columns)  
 
-            child.AnchorPoint=Vector2.new(0,0)  
-            child.Size=UDim2.new(1/columns,-cellGap,0,cellHeight)  
-            child.Position=UDim2.new(  
-                column/columns,  
-                column==0 and 0 or cellGap/2,  
-                0,  
-                row*(cellHeight+cellGap)  
-            )  
-        end  
-    end  
+				child.AnchorPoint=Vector2.new(0,0)  
+				child.Size=UDim2.new(1/columns,-cellGap,0,cellHeight)  
+				child.Position=UDim2.new(  
+					column/columns,  
+					column==0 and 0 or cellGap/2,  
+					0,  
+					row*(cellHeight+cellGap)  
+				)  
+			end  
+		end  
 
-    frame.Size=UDim2.new(  
-        1,-5,0,  
-        rows>0 and (rows*cellHeight+(rows-1)*cellGap) or 0  
-    )  
-end  
+		frame.Size=UDim2.new(  
+			1,-5,0,  
+			rows>0 and (rows*cellHeight+(rows-1)*cellGap) or 0  
+		)  
+	end  
 
-frame.ChildAdded:Connect(function(child)  
-    if not child:IsA("GuiObject") then return end  
-    table.insert(items,child)  
-    updateGrid()  
-end)  
+	frame.ChildAdded:Connect(function(child)  
+		if not child:IsA("GuiObject") then return end  
+		table.insert(items,child)  
+		updateGrid()  
+	end)  
 
-frame.ChildRemoved:Connect(function(child)  
-    for i,item in ipairs(items) do  
-        if item==child then  
-            table.remove(items,i)  
-            break  
-        end  
-    end  
-    updateGrid()  
-end)  
+	frame.ChildRemoved:Connect(function(child)  
+		for i,item in ipairs(items) do  
+			if item==child then  
+				table.remove(items,i)  
+				break  
+			end  
+		end  
+		updateGrid()  
+	end)  
 
-return frame
-
+	return frame
 end
 
 local function buildESPPage()
-clearPage()
+	clearPage()
 
-local layout=Instance.new("UIListLayout")  
-layout.Padding=UDim.new(0,4)  
-layout.SortOrder=Enum.SortOrder.LayoutOrder  
-layout.Parent=Content  
+	local layout=Instance.new("UIListLayout")  
+	layout.Padding=UDim.new(0,4)  
+	layout.SortOrder=Enum.SortOrder.LayoutOrder  
+	layout.Parent=Content  
 
-local pad=Instance.new("UIPadding")  
-pad.PaddingTop=UDim.new(0,3)  
-pad.PaddingLeft=UDim.new(0,5)  
-pad.PaddingRight=UDim.new(0,5)  
-pad.Parent=Content  
+	local pad=Instance.new("UIPadding")  
+	pad.PaddingTop=UDim.new(0,3)  
+	pad.PaddingLeft=UDim.new(0,5)  
+	pad.PaddingRight=UDim.new(0,5)  
+	pad.Parent=Content  
 
-addSection("КАТЕГОРИИ ESP",Content)  
+	addSection("КАТЕГОРИИ ESP",Content)  
 
-local categories=makeGrid(Content,3,34,5)  
+	local categories=makeGrid(Content,3,34,5)  
 
-addToggle("ESP игроков",Settings.Players,function(v)  
-    setOption("Players",v,"Player")  
-end,categories,true)  
+	addToggle("ESP игроков",Settings.Players,function(v)  
+		setOption("Players",v,"Player")  
+	end,categories,true)  
 
-addToggle("ESP интерьера",Settings.Interior,function(v)  
-    setOption("Interior",v,"Interior")  
-end,categories,true)  
+	addToggle("ESP интерьера",Settings.Interior,function(v)  
+		setOption("Interior",v,"Interior")  
+	end,categories,true)  
 
-addToggle("ESP транспорта",Settings.Vehicles,function(v)  
-    setOption("Vehicles",v,"Vehicle")  
-end,categories,true)  
+	addToggle("ESP транспорта",Settings.Vehicles,function(v)  
+		setOption("Vehicles",v,"Vehicle")  
+	end,categories,true)  
 
-addToggle("ESP NPC",Settings.NPCs,function(v)  
-    setOption("NPCs",v,"NPC")  
-end,categories,true)  
+	addToggle("ESP NPC",Settings.NPCs,function(v)  
+		setOption("NPCs",v,"NPC")  
+	end,categories,true)  
 
-addToggle("ESP объектов",Settings.Objects,function(v)  
-    setOption("Objects",v,"Object")  
-end,categories,true)  
+	addToggle("ESP объектов",Settings.Objects,function(v)  
+		setOption("Objects",v,"Object")  
+	end,categories,true)  
 
-addToggle("ESP ProximityPrompt",Settings.Prompts,function(v)  
-    setOption("Prompts",v,"Prompt")  
-end,categories,true)  
+	addToggle("ESP ProximityPrompt",Settings.Prompts,function(v)  
+		setOption("Prompts",v,"Prompt")  
+	end,categories,true)  
 
-addSection("ЧТО ОТОБРАЖАТЬ",Content)  
+	addSection("ЧТО ОТОБРАЖАТЬ",Content)  
 
-local display=makeGrid(Content,3,34,4)  
+	local display=makeGrid(Content,3,34,4)  
 
-addToggle("Подсветка",Settings.ShowBoxes,function(v)  
-    Settings.ShowBoxes=v  
-    refreshAll()  
-end,display,true)  
+	addToggle("Подсветка",Settings.ShowBoxes,function(v)  
+		Settings.ShowBoxes=v  
+		refreshAll()  
+	end,display,true)  
 
-addToggle("HP",Settings.ShowHealth,function(v)  
-    Settings.ShowHealth=v  
-end,display,true)  
+	addToggle("HP",Settings.ShowHealth,function(v)  
+		Settings.ShowHealth=v  
+	end,display,true)  
 
-addToggle("ID",Settings.ShowIds,function(v)  
-    Settings.ShowIds=v  
-end,display,true)  
+	addToggle("ID",Settings.ShowIds,function(v)  
+		Settings.ShowIds=v  
+	end,display,true)  
 
-addToggle("Расстояние",Settings.ShowDistance,function(v)  
-    Settings.ShowDistance=v  
-end,display,true)  
+	addToggle("Расстояние",Settings.ShowDistance,function(v)  
+		Settings.ShowDistance=v  
+	end,display,true)  
 
-addToggle("Пути и атрибуты",Settings.ShowPaths,function(v)  
-    Settings.ShowPaths=v  
-end,display,true)  
+	addToggle("Пути и атрибуты",Settings.ShowPaths,function(v)  
+		Settings.ShowPaths=v  
+	end,display,true)  
 
-addSection("СКАНИРОВАНИЕ",Content)  
+	addSection("СКАНИРОВАНИЕ",Content)  
 
-addSlider("Максимальная дистанция (м)",100,5000,100,Settings.MaxDistance,function(v)  
-    Settings.MaxDistance=v  
-    refreshAll()  
-end,Content)  
+	addSlider("Максимальная дистанция (м)",100,5000,100,Settings.MaxDistance,function(v)  
+		Settings.MaxDistance=v  
+		refreshAll()  
+	end,Content)  
 
-addSlider("Интервал обновления (сек)",1,10,1,Settings.ScanInterval,function(v)  
-    Settings.ScanInterval=v  
-end,Content)  
+	addSlider("Интервал обновления (сек)",1,10,1,Settings.ScanInterval,function(v)  
+		Settings.ScanInterval=v  
+	end,Content)  
 
-local actions=Instance.new("Frame")  
-actions.Size=UDim2.new(1,-5,0,36)  
-actions.BackgroundTransparency=1  
-actions.Parent=Content  
+	local actions=Instance.new("Frame")  
+	actions.Size=UDim2.new(1,-5,0,36)  
+	actions.BackgroundTransparency=1  
+	actions.Parent=Content  
 
-local refreshButton=addAction("⟳  ОБНОВИТЬ ESP",refreshAll,actions)  
-refreshButton.Size=UDim2.new(.5,-3,1,0)  
-refreshButton.TextSize=12  
+	local refreshButton=addAction("⟳  ОБНОВИТЬ ESP",refreshAll,actions)  
+	refreshButton.Size=UDim2.new(.5,-3,1,0)  
+	refreshButton.TextSize=12  
 
-local clearButton=addAction("▤  ОЧИСТИТЬ ESP",function()  
-    for inst in pairs(tracked) do  
-        removeRecord(inst)  
-    end  
-end,actions)  
+	local clearButton=addAction("▤  ОЧИСТИТЬ ESP",function()  
+		for inst in pairs(tracked) do  
+			removeRecord(inst)  
+		end  
+	end,actions)  
 
-clearButton.Size=UDim2.new(.5,-3,1,0)  
-clearButton.Position=UDim2.new(.5,3,0,0)  
-clearButton.TextSize=12
-
+	clearButton.Size=UDim2.new(.5,-3,1,0)  
+	clearButton.Position=UDim2.new(.5,3,0,0)  
+	clearButton.TextSize=12
 end
 
 --========================================================
@@ -1669,17 +1830,17 @@ local noclipConnection
 local mobileUp,mobileDown=false,false
 
 local function getCharacter()
-return LocalPlayer.Character
+	return LocalPlayer.Character
 end
 
 local function getHumanoid()
-local ch=getCharacter()
-return ch and ch:FindFirstChildOfClass("Humanoid")
+	local ch=getCharacter()
+	return ch and ch:FindFirstChildOfClass("Humanoid")
 end
 
 local function getRootPart()
-local ch=getCharacter()
-return ch and ch:FindFirstChild("HumanoidRootPart")
+	local ch=getCharacter()
+	return ch and ch:FindFirstChild("HumanoidRootPart")
 end
 
 local FlightGui=Instance.new("ScreenGui")
@@ -1692,389 +1853,293 @@ FlightGui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
 FlightGui.Parent=PlayerGui
 
 local function makeFlightButton(name,txt,pos)
-local b=Instance.new("TextButton")
-b.Name=name
-b.Size=UDim2.fromOffset(62,62)
-b.Position=pos
-b.BackgroundColor3=C.Black
-b.BackgroundTransparency=.12
-b.BorderSizePixel=0
-b.Text=txt
-b.TextColor3=C.Green
-b.TextSize=27
-b.Font=Enum.Font.GothamBlack
-b.Active=true
-b.Selectable=true
-b.ZIndex=10
-b.Parent=FlightGui
-corner(b,40)
-stroke(b,C.Green,2)
-return b
+	local b=Instance.new("TextButton")
+	b.Name=name
+	b.Size=UDim2.fromOffset(62,62)
+	b.Position=pos
+	b.BackgroundColor3=C.Black
+	b.BackgroundTransparency=.12
+	b.BorderSizePixel=0
+	b.Text=txt
+	b.TextColor3=C.Green
+	b.TextSize=27
+	b.Font=Enum.Font.GothamBlack
+	b.Active=true
+	b.Selectable=true
+	b.ZIndex=10
+	b.Parent=FlightGui
+	corner(b,40)
+	stroke(b,C.Green,2)
+	return b
 end
 
 local UpButton=makeFlightButton("FlightUp","▲",UDim2.new(1,-85,.52,-70))
 local DownButton=makeFlightButton("FlightDown","▼",UDim2.new(1,-85,.52,4))
 
 local function bindHold(b,setter)
-connect(b.InputBegan,function(input)
-if input.UserInputType==Enum.UserInputType.Touch
-or input.UserInputType==Enum.UserInputType.MouseButton1 then
-setter(true)
-end
-end)
+	connect(b.InputBegan,function(input)
+		if input.UserInputType==Enum.UserInputType.Touch
+		or input.UserInputType==Enum.UserInputType.MouseButton1 then
+			setter(true)
+		end
+	end)
 
-connect(b.InputEnded,function(input)  
-    if input.UserInputType==Enum.UserInputType.Touch  
-    or input.UserInputType==Enum.UserInputType.MouseButton1 then  
-        setter(false)  
-    end  
-end)
-
+	connect(b.InputEnded,function(input)  
+		if input.UserInputType==Enum.UserInputType.Touch  
+		or input.UserInputType==Enum.UserInputType.MouseButton1 then  
+			setter(false)  
+		end  
+	end)
 end
 
 bindHold(UpButton,function(v) mobileUp=v end)
 bindHold(DownButton,function(v) mobileDown=v end)
 
 connect(UserInputService.WindowFocusReleased,function()
-mobileUp=false
-mobileDown=false
+	mobileUp=false
+	mobileDown=false
 end)
 
 local keyUp,keyDown=false,false
 
 connect(UserInputService.InputBegan,function(input,processed)
-if processed or IsMobile or shuttingDown then return end
-if input.KeyCode==Enum.KeyCode.Space then keyUp=true end
-if input.KeyCode==Enum.KeyCode.LeftControl
-or input.KeyCode==Enum.KeyCode.RightControl then keyDown=true end
+	if processed or IsMobile or shuttingDown then return end
+	if input.KeyCode==Enum.KeyCode.Space then keyUp=true end
+	if input.KeyCode==Enum.KeyCode.LeftControl
+	or input.KeyCode==Enum.KeyCode.RightControl then keyDown=true end
 end)
 
 connect(UserInputService.InputEnded,function(input)
-if IsMobile then return end
-if input.KeyCode==Enum.KeyCode.Space then keyUp=false end
-if input.KeyCode==Enum.KeyCode.LeftControl
-or input.KeyCode==Enum.KeyCode.RightControl then keyDown=false end
+	if IsMobile then return end
+	if input.KeyCode==Enum.KeyCode.Space then keyUp=false end
+	if input.KeyCode==Enum.KeyCode.LeftControl
+	or input.KeyCode==Enum.KeyCode.RightControl then keyDown=false end
 end)
 
 local function applySprint()
-local hum=getHumanoid()
-if hum then
-hum.WalkSpeed=PlayerSettings.Sprint and PlayerSettings.SprintSpeed or originalWalkSpeed
-end
+	local hum=getHumanoid()
+	if hum then
+		hum.WalkSpeed=PlayerSettings.Sprint and PlayerSettings.SprintSpeed or originalWalkSpeed
+	end
 end
 
 local function setSprint(state)
-PlayerSettings.Sprint=state
-local hum=getHumanoid()
-if not hum then return end
+	PlayerSettings.Sprint=state
+	local hum=getHumanoid()
+	if not hum then return end
 
-if state then  
-    originalWalkSpeed=hum.WalkSpeed  
-    hum.WalkSpeed=PlayerSettings.SprintSpeed  
-else  
-    hum.WalkSpeed=originalWalkSpeed  
-end
-
+	if state then  
+		originalWalkSpeed=hum.WalkSpeed  
+		hum.WalkSpeed=PlayerSettings.SprintSpeed  
+	else  
+		hum.WalkSpeed=originalWalkSpeed  
+	end
 end
 
 local function applyJump()
-local hum=getHumanoid()
-if not hum then return end
+	local hum=getHumanoid()
+	if not hum then return end
 
-if PlayerSettings.Jump then  
-    hum.UseJumpPower=true  
-    hum.JumpPower=PlayerSettings.JumpPower  
-else  
-    hum.UseJumpPower=originalUseJumpPower  
-    hum.JumpPower=originalJumpPower  
-end
-
+	if PlayerSettings.Jump then  
+		hum.UseJumpPower=true  
+		hum.JumpPower=PlayerSettings.JumpPower  
+	else  
+		hum.UseJumpPower=originalUseJumpPower  
+		hum.JumpPower=originalJumpPower  
+	end
 end
 
 local function setJump(state)
-PlayerSettings.Jump=state
-local hum=getHumanoid()
-if not hum then return end
+	PlayerSettings.Jump=state
+	local hum=getHumanoid()
+	if not hum then return end
 
-if state then  
-    originalJumpPower=hum.JumpPower  
-    originalUseJumpPower=hum.UseJumpPower  
-    hum.UseJumpPower=true  
-    hum.JumpPower=PlayerSettings.JumpPower  
-else  
-    hum.UseJumpPower=originalUseJumpPower  
-    hum.JumpPower=originalJumpPower  
-end
-
+	if state then  
+		originalJumpPower=hum.JumpPower  
+		originalUseJumpPower=hum.UseJumpPower  
+		hum.UseJumpPower=true  
+		hum.JumpPower=PlayerSettings.JumpPower  
+	else  
+		hum.UseJumpPower=originalUseJumpPower  
+		hum.JumpPower=originalJumpPower  
+	end
 end
 
 local function stopFly()
-PlayerSettings.Fly=false
-mobileUp=false
-mobileDown=false
-keyUp=false
-keyDown=false
+	PlayerSettings.Fly=false
+	mobileUp=false
+	mobileDown=false
+	keyUp=false
+	keyDown=false
 
-if FlightGui and FlightGui.Parent then  
-    FlightGui.Enabled=false  
-end  
+	if FlightGui and FlightGui.Parent then  
+		FlightGui.Enabled=false  
+	end  
 
-if flyConnection then  
-    flyConnection:Disconnect()  
-    flyConnection=nil  
-end  
+	if flyConnection then  
+		flyConnection:Disconnect()  
+		flyConnection=nil  
+	end  
 
-if flyVelocity then  
-    flyVelocity:Destroy()  
-    flyVelocity=nil  
-end  
+	if flyVelocity then  
+		flyVelocity:Destroy()  
+		flyVelocity=nil  
+	end  
 
-if flyGyro then  
-    flyGyro:Destroy()  
-    flyGyro=nil  
-end  
+	if flyGyro then  
+		flyGyro:Destroy()  
+		flyGyro=nil  
+	end  
 
-local hum=getHumanoid()  
-if hum then  
-    hum.PlatformStand=false  
-    hum:ChangeState(Enum.HumanoidStateType.GettingUp)  
-end
-
+	local hum=getHumanoid()  
+	if hum then  
+		hum.PlatformStand=false  
+		hum:ChangeState(Enum.HumanoidStateType.GettingUp)  
+	end
 end
 
 local function startFly()
-local hum,root=getHumanoid(),getRootPart()
-if not hum or not root then return end
+	local hum,root=getHumanoid(),getRootPart()
+	if not hum or not root then return end
 
-stopFly()  
-PlayerSettings.Fly=true  
-FlightGui.Enabled=IsMobile  
-hum.PlatformStand=true  
+	stopFly()  
+	PlayerSettings.Fly=true  
+	FlightGui.Enabled=IsMobile  
+	hum.PlatformStand=true  
 
-flyVelocity=Instance.new("BodyVelocity")  
-flyVelocity.Name="WS_FlyVelocity"  
-flyVelocity.MaxForce=Vector3.new(1e9,1e9,1e9)  
-flyVelocity.P=10000  
-flyVelocity.Velocity=Vector3.zero  
-flyVelocity.Parent=root  
+	flyVelocity=Instance.new("BodyVelocity")  
+	flyVelocity.Name="WS_FlyVelocity"  
+	flyVelocity.MaxForce=Vector3.new(1e9,1e9,1e9)  
+	flyVelocity.P=10000  
+	flyVelocity.Velocity=Vector3.zero  
+	flyVelocity.Parent=root  
 
-flyGyro=Instance.new("BodyGyro")  
-flyGyro.Name="WS_FlyGyro"  
-flyGyro.MaxTorque=Vector3.new(1e9,1e9,1e9)  
-flyGyro.P=10000  
-flyGyro.CFrame=Workspace.CurrentCamera.CFrame  
-flyGyro.Parent=root  
+	flyGyro=Instance.new("BodyGyro")  
+	flyGyro.Name="WS_FlyGyro"  
+	flyGyro.MaxTorque=Vector3.new(1e9,1e9,1e9)  
+	flyGyro.P=10000  
+	flyGyro.CFrame=Workspace.CurrentCamera.CFrame  
+	flyGyro.Parent=root  
 
-flyConnection=RunService.Heartbeat:Connect(function()  
-    if shuttingDown or not PlayerSettings.Fly then return end  
+	flyConnection=RunService.Heartbeat:Connect(function()  
+		if shuttingDown or not PlayerSettings.Fly then return end  
 
-    local r,h=getRootPart(),getHumanoid()  
-    if not r or not h or not flyVelocity or not flyGyro then  
-        stopFly()  
-        return  
-    end  
+		local r,h=getRootPart(),getHumanoid()  
+		if not r or not h or not flyVelocity or not flyGyro then  
+			stopFly()  
+			return  
+		end  
 
-    local cam=Workspace.CurrentCamera  
-    if not cam then return end  
+		local cam=Workspace.CurrentCamera  
+		if not cam then return end  
 
-    flyGyro.CFrame=cam.CFrame  
+		flyGyro.CFrame=cam.CFrame  
 
-    local velocity=h.MoveDirection*PlayerSettings.FlySpeed  
-    local vertical=((IsMobile and mobileUp or keyUp) and 1 or 0)  
-        -((IsMobile and mobileDown or keyDown) and 1 or 0)  
+		local velocity=h.MoveDirection*PlayerSettings.FlySpeed  
+		local vertical=((IsMobile and mobileUp or keyUp) and 1 or 0)  
+			-((IsMobile and mobileDown or keyDown) and 1 or 0)  
 
-    velocity+=Vector3.new(0,vertical*PlayerSettings.FlySpeed,0)  
-    flyVelocity.Velocity=velocity  
-end)
-
+		velocity+=Vector3.new(0,vertical*PlayerSettings.FlySpeed,0)  
+		flyVelocity.Velocity=velocity  
+	end)
 end
 
 local function setFly(state)
-if state then startFly() else stopFly() end
+	if state then startFly() else stopFly() end
 end
 
 local function restoreNoclip()
-for part,old in pairs(noclipOriginal) do
-if part and part.Parent then
-part.CanCollide=old
-end
-end
-table.clear(noclipOriginal)
+	for part,old in pairs(noclipOriginal) do
+		if part and part.Parent then
+			part.CanCollide=old
+		end
+	end
+	table.clear(noclipOriginal)
 end
 
 local function stopNoclip()
-PlayerSettings.Noclip=false
-
-if noclipConnection then  
-    noclipConnection:Disconnect()  
-    noclipConnection=nil  
-end  
-
-restoreNoclip()
-
+	PlayerSettings.Noclip=false
+	if noclipConnection then
+		noclipConnection:Disconnect()
+		noclipConnection=nil
+	end
+	restoreNoclip()
 end
 
 local function startNoclip()
-stopNoclip()
-PlayerSettings.Noclip=true
+	stopNoclip()
+	PlayerSettings.Noclip=true
 
-noclipConnection=RunService.Stepped:Connect(function()  
-    if not PlayerSettings.Noclip or shuttingDown then return end  
+	noclipConnection=RunService.Stepped:Connect(function()
+		if not PlayerSettings.Noclip or shuttingDown then
+			stopNoclip()
+			return
+		end
 
-    local ch=getCharacter()  
-    if not ch then return end  
+		local ch=getCharacter()
+		if not ch then return end
 
-    for _,part in ipairs(ch:GetDescendants()) do  
-        if part:IsA("BasePart") then  
-            if noclipOriginal[part]==nil then  
-                noclipOriginal[part]=part.CanCollide  
-            end  
-            part.CanCollide=false  
-        end  
-    end  
-end)
-
+		for _,part in ipairs(ch:GetDescendants()) do
+			if part:IsA("BasePart") then
+				if noclipOriginal[part]==nil then
+					noclipOriginal[part]=part.CanCollide
+				end
+				part.CanCollide=false
+			end
+		end
+	end)
 end
 
 local function setNoclip(state)
-if state then startNoclip() else stopNoclip() end
-end
-
-local playerGrid
-
-local function makePlayerCard(title,enabled,toggleCallback,sliderTitle,minValue,maxValue,stepValue,currentValue,sliderCallback)
-local card=Instance.new("Frame")
-card.Size=UDim2.new(1,0,0,86)
-card.BackgroundColor3=C.Panel2
-card.BorderSizePixel=0
-card.ZIndex=4
-card.Parent=playerGrid
-corner(card,5)
-stroke(card,C.Gray,1)
-
-local toggle=addToggle(title,enabled,toggleCallback,card,true)  
-toggle.Position=UDim2.new(0,3,0,3)  
-toggle.Size=UDim2.new(1,-6,0,30)  
-
-local slider  
-
-if sliderTitle then  
-    slider=addSlider(  
-        sliderTitle,minValue,maxValue,stepValue,  
-        currentValue,sliderCallback,card  
-    )  
-    slider.Position=UDim2.new(0,3,0,37)  
-    slider.Size=UDim2.new(1,-6,0,45)  
-end  
-
-return card,slider
-
+	if state then startNoclip() else stopNoclip() end
 end
 
 local function buildPlayerPage()
-clearPage()
+	clearPage()
 
-local layout=Instance.new("UIListLayout")  
-layout.Padding=UDim.new(0,4)  
-layout.SortOrder=Enum.SortOrder.LayoutOrder  
-layout.Parent=Content  
+	local layout=Instance.new("UIListLayout")
+	layout.Padding=UDim.new(0,6)
+	layout.SortOrder=Enum.SortOrder.LayoutOrder
+	layout.Parent=Content
 
-local pad=Instance.new("UIPadding")  
-pad.PaddingTop=UDim.new(0,3)  
-pad.PaddingLeft=UDim.new(0,5)  
-pad.PaddingRight=UDim.new(0,5)  
-pad.Parent=Content  
+	local pad=Instance.new("UIPadding")
+	pad.PaddingTop=UDim.new(0,5)
+	pad.PaddingLeft=UDim.new(0,5)
+	pad.PaddingRight=UDim.new(0,5)
+	pad.PaddingBottom=UDim.new(0,8)
+	pad.Parent=Content
 
-addSection("ПЕРЕДВИЖЕНИЕ",Content)  
+	addSection("ПЕРЕДВИЖЕНИЕ",Content)
 
-playerGrid=makeGrid(Content,3,86,4)  
+	addToggle("Полёт",PlayerSettings.Fly,function(v)
+		setFly(v)
+	end,Content)
 
-local flySlider  
+	addSlider("Скорость полёта",10,200,5,PlayerSettings.FlySpeed,function(v)
+		PlayerSettings.FlySpeed=v
+	end,Content)
 
-local _,fs=makePlayerCard(  
-    "ПОЛЁТ",  
-    PlayerSettings.Fly,  
-    function(v)  
-        setFly(v)  
-        if flySlider then flySlider.Visible=v end  
-    end,  
-    "СКОРОСТЬ ПОЛЁТА",10,250,5,PlayerSettings.FlySpeed,  
-    function(v)  
-        PlayerSettings.FlySpeed=v  
-    end  
-)  
+	addToggle("Спринт",PlayerSettings.Sprint,function(v)
+		setSprint(v)
+	end,Content)
 
-flySlider=fs  
-flySlider.Visible=PlayerSettings.Fly  
+	addSlider("Скорость спринта",16,100,2,PlayerSettings.SprintSpeed,function(v)
+		PlayerSettings.SprintSpeed=v
+		if PlayerSettings.Sprint then applySprint() end
+	end,Content)
 
-local sprintSlider  
+	addToggle("Усиленный прыжок",PlayerSettings.Jump,function(v)
+		setJump(v)
+	end,Content)
 
-local _,ss=makePlayerCard(  
-    "БЕГ",  
-    PlayerSettings.Sprint,  
-    function(v)  
-        setSprint(v)  
-        if sprintSlider then sprintSlider.Visible=v end  
-    end,  
-    "СКОРОСТЬ БЕГА",16,200,1,PlayerSettings.SprintSpeed,  
-    function(v)  
-        PlayerSettings.SprintSpeed=v  
-        if PlayerSettings.Sprint then applySprint() end  
-    end  
-)  
+	addSlider("Сила прыжка",50,200,5,PlayerSettings.JumpPower,function(v)
+		PlayerSettings.JumpPower=v
+		if PlayerSettings.Jump then applyJump() end
+	end,Content)
 
-sprintSlider=ss  
-sprintSlider.Visible=PlayerSettings.Sprint  
-
-local jumpSlider  
-
-local _,js=makePlayerCard(  
-    "ПРЫЖОК",  
-    PlayerSettings.Jump,  
-    function(v)  
-        setJump(v)  
-        if jumpSlider then jumpSlider.Visible=v end  
-    end,  
-    "ВЫСОТА ПРЫЖКА",25,250,5,PlayerSettings.JumpPower,  
-    function(v)  
-        PlayerSettings.JumpPower=v  
-        if PlayerSettings.Jump then applyJump() end  
-    end  
-)  
-
-jumpSlider=js  
-jumpSlider.Visible=PlayerSettings.Jump  
-
-addSection("ПРОХОЖДЕНИЕ СКВОЗЬ ОБЪЕКТЫ",Content)  
-
-local extra=makeGrid(Content,3,34,4)  
-
-addToggle("Noclip",PlayerSettings.Noclip,function(v)  
-    setNoclip(v)  
-end,extra,true)  
-
-if IsMobile then  
-    local hint=label(  
-        Content,  
-        "Удерживай ▲ / ▼ для движения вверх и вниз.",  
-        UDim2.new(1,-8,0,32),  
-        UDim2.fromOffset(4,0),  
-        C.White  
-    )  
-    hint.TextSize=11  
-    hint.TextWrapped=true  
-else  
-    local hint=label(  
-        Content,  
-        "WASD — направление   |   Space — вверх   |   Ctrl — вниз",  
-        UDim2.new(1,-8,0,28),  
-        UDim2.fromOffset(4,0),  
-        C.White  
-    )  
-    hint.TextSize=11  
-    hint.TextWrapped=true  
-end
-
+	addToggle("Noclip",PlayerSettings.Noclip,function(v)
+		setNoclip(v)
+	end,Content)
 end
 
 --========================================================
@@ -2082,963 +2147,653 @@ end
 --========================================================
 
 local function buildTeleportPage()
-clearPage()
+	clearPage()
 
-Content.CanvasPosition = Vector2.zero  
+	local layout=Instance.new("UIListLayout")
+	layout.Padding=UDim.new(0,6)
+	layout.SortOrder=Enum.SortOrder.LayoutOrder
+	layout.Parent=Content
 
-local layout=Instance.new("UIListLayout")  
-layout.Padding=UDim.new(0,6)  
-layout.SortOrder=Enum.SortOrder.LayoutOrder  
-layout.Parent=Content  
+	local pad=Instance.new("UIPadding")
+	pad.PaddingTop=UDim.new(0,5)
+	pad.PaddingLeft=UDim.new(0,5)
+	pad.PaddingRight=UDim.new(0,5)
+	pad.PaddingBottom=UDim.new(0,8)
+	pad.Parent=Content
 
-local pad=Instance.new("UIPadding")  
-pad.PaddingTop=UDim.new(0,5)  
-pad.PaddingLeft=UDim.new(0,5)  
-pad.PaddingRight=UDim.new(0,5)  
-pad.PaddingBottom=UDim.new(0,8)  
-pad.Parent=Content  
+	local gamePanel=Instance.new("Frame")
+	gamePanel.Size=UDim2.new(1,-5,0,52)
+	gamePanel.BackgroundColor3=C.Panel2
+	gamePanel.BackgroundTransparency=.12
+	gamePanel.BorderSizePixel=0
+	gamePanel.ZIndex=4
+	gamePanel.Parent=Content
+	corner(gamePanel,5)
+	stroke(gamePanel,C.Green,1)
 
-addSection("ТЕКУЩАЯ ИГРА",Content)  
+	local gameLabel=label(
+		gamePanel,
+		"ИГРА: "..GameName,
+		UDim2.new(1,-14,0,23),
+		UDim2.fromOffset(8,3),
+		C.Green
+	)
+	gameLabel.TextSize=13
+	gameLabel.TextTruncate=Enum.TextTruncate.AtEnd
 
-local gamePanel=Instance.new("Frame")  
-gamePanel.Size=UDim2.new(1,-5,0,48)  
-gamePanel.BackgroundColor3=C.Panel2  
-gamePanel.BackgroundTransparency=.15  
-gamePanel.BorderSizePixel=0  
-gamePanel.ZIndex=4  
-gamePanel.Parent=Content  
-corner(gamePanel,5)  
-stroke(gamePanel,C.Green,1)  
+	local placeLabel=label(
+		gamePanel,
+		"ID игры: "..tostring(PlaceId),
+		UDim2.new(1,-14,0,17),
+		UDim2.fromOffset(8,27),
+		C.White
+	)
+	placeLabel.TextSize=10
 
-local gameLabel=label(  
-    gamePanel,  
-    "ИГРА: "..GameName,  
-    UDim2.new(1,-14,0,23),  
-    UDim2.fromOffset(8,3),  
-    C.Green  
-)  
-gameLabel.TextSize=13  
-gameLabel.TextTruncate=Enum.TextTruncate.AtEnd  
+	addSection("ОТОБРАЖЕНИЕ",Content)
 
-local placeLabel=label(  
-    gamePanel,  
-    "ID игры: "..tostring(PlaceId),  
-    UDim2.new(1,-14,0,17),  
-    UDim2.fromOffset(8,27),  
-    C.White  
-)  
-placeLabel.TextSize=10  
+	addToggle("Координаты",CoordinatesEnabled,function(v)
+		CoordinatesEnabled=v
+		updateHUDVisibility()
+	end,Content)
 
-addSection("ОТОБРАЖЕНИЕ",Content)  
+	addSection("СОХРАНИТЬ НОВУЮ ТОЧКУ",Content)
 
-addToggle("Координаты",CoordinatesEnabled,function(v)  
-    CoordinatesEnabled=v  
-    updateHUDVisibility()  
-end,Content)  
+	local nameBox=Instance.new("TextBox")
+	nameBox.Size=UDim2.new(1,-5,0,38)
+	nameBox.BackgroundColor3=C.Panel2
+	nameBox.BorderSizePixel=0
+	nameBox.Text=""
+	nameBox.PlaceholderText="Введи название места..."
+	nameBox.PlaceholderColor3=C.Gray
+	nameBox.TextColor3=C.White
+	nameBox.TextSize=13
+	nameBox.Font=Enum.Font.Gotham
+	nameBox.ClearTextOnFocus=false
+	nameBox.ZIndex=5
+	nameBox.Parent=Content
+	corner(nameBox,5)
+	stroke(nameBox,C.Green,1)
 
-addSection("СОХРАНИТЬ НОВУЮ ТОЧКУ",Content)  
+	local saveButton=button(
+		Content,
+		"СОХРАНИТЬ ТОЧКУ",
+		UDim2.new(1,-5,0,36),
+		UDim2.new()
+	)
+	saveButton.TextSize=12
 
-local nameBox=Instance.new("TextBox")  
-nameBox.Size=UDim2.new(1,-5,0,38)  
-nameBox.BackgroundColor3=C.Panel2  
-nameBox.BorderSizePixel=0  
-nameBox.Text=""  
-nameBox.PlaceholderText="Введи название места..."  
-nameBox.PlaceholderColor3=C.Gray  
-nameBox.TextColor3=C.White  
-nameBox.TextSize=13  
-nameBox.Font=Enum.Font.Gotham  
-nameBox.ClearTextOnFocus=false  
-nameBox.ZIndex=5  
-nameBox.Parent=Content  
-corner(nameBox,5)  
-stroke(nameBox,C.Green,1)  
+	local status=label(
+		Content,
+		FileAPI and "Автосохранение включено." or "Автосохранение недоступно — точки сохраняются до выхода.",
+		UDim2.new(1,-8,0,25),
+		UDim2.fromOffset(3,0),
+		FileAPI and C.Green or Color3.fromRGB(255,190,80)
+	)
+	status.TextSize=10
+	status.TextWrapped=true
 
-local saveButton=button(  
-    Content,  
-    "СОХРАНИТЬ ТОЧКУ",  
-    UDim2.new(1,-5,0,36),  
-    UDim2.new()  
-)  
-saveButton.TextSize=12  
+	local function renderWaypointList()
+		local old=Content:FindFirstChild("WaypointList")
+		if old then old:Destroy() end
 
-local status=label(  
-    Content,  
-    FileAPI and "Автосохранение включено." or "Автосохранение недоступно — точки сохраняются до выхода.",  
-    UDim2.new(1,-8,0,25),  
-    UDim2.fromOffset(3,0),  
-    FileAPI and C.Green or Color3.fromRGB(255,190,80)  
-)  
-status.TextSize=10  
-status.TextWrapped=true  
+		local list=Instance.new("Frame")
+		list.Name="WaypointList"
+		list.Size=UDim2.new(1,-5,0,0)
+		list.BackgroundTransparency=1
+		list.AutomaticSize=Enum.AutomaticSize.Y
+		list.ZIndex=4
+		list.Parent=Content
 
-local function renderWaypointList()  
-    local old=Content:FindFirstChild("WaypointList")  
-    if old then old:Destroy() end  
+		local listLayout=Instance.new("UIListLayout")
+		listLayout.Padding=UDim.new(0,5)
+		listLayout.SortOrder=Enum.SortOrder.LayoutOrder
+		listLayout.Parent=list
 
-    local list=Instance.new("Frame")  
-    list.Name="WaypointList"  
-    list.Size=UDim2.new(1,-5,0,0)  
-    list.BackgroundTransparency=1  
-    list.AutomaticSize=Enum.AutomaticSize.Y  
-    list.ZIndex=4  
-    list.Parent=Content  
+		if #Waypoints==0 then
+			local empty=label(
+				list,
+				"Сохранённых точек пока нет.",
+				UDim2.new(1,-5,0,30),
+				UDim2.fromOffset(3,0),
+				C.Gray
+			)
+			empty.TextSize=12
+			empty.TextXAlignment=Enum.TextXAlignment.Center
+			return
+		end
 
-    local listLayout=Instance.new("UIListLayout")  
-    listLayout.Padding=UDim.new(0,5)  
-    listLayout.SortOrder=Enum.SortOrder.LayoutOrder  
-    listLayout.Parent=list  
+		for index, waypoint in ipairs(Waypoints) do
+			local row=Instance.new("Frame")
+			row.Name="Waypoint_"..index
+			row.Size=UDim2.new(1,0,0,57)
+			row.BackgroundColor3=C.Panel2
+			row.BackgroundTransparency=.12
+			row.BorderSizePixel=0
+			row.ZIndex=4
+			row.LayoutOrder=index
+			row.Parent=list
+			corner(row,5)
+			stroke(row,C.GreenDark,1)
 
-    if #Waypoints==0 then  
-        local empty=label(  
-            list,  
-            "Сохранённых точек пока нет.",  
-            UDim2.new(1,-5,0,30),  
-            UDim2.fromOffset(3,0),  
-            C.Gray  
-        )  
-        empty.TextSize=12  
-        empty.TextXAlignment=Enum.TextXAlignment.Center  
-        return  
-    end  
+			local coords="Координаты недоступны"
+			if type(waypoint.cframe)=="table" then
+				local cfOk,cf=pcall(function()
+					return CFrame.new(table.unpack(waypoint.cframe))
+				end)
+				if cfOk then
+					coords=getWaypointCoordinates(cf)
+				end
+			end
 
-    for index, waypoint in ipairs(Waypoints) do  
-        local row=Instance.new("Frame")  
-        row.Name="Waypoint_"..index  
-        row.Size=UDim2.new(1,0,0,57)  
-        row.BackgroundColor3=C.Panel2  
-        row.BackgroundTransparency=.12  
-        row.BorderSizePixel=0  
-        row.ZIndex=4  
-        row.LayoutOrder=index  
-        row.Parent=list  
-        corner(row,5)  
-        stroke(row,C.GreenDark,1)  
+			local coordinateLabel=label(
+				row,
+				coords,
+				UDim2.new(1,-52,0,17),
+				UDim2.fromOffset(8,2),
+				C.Green
+			)
+			coordinateLabel.TextSize=9
+			coordinateLabel.Font=Enum.Font.Code
+			coordinateLabel.TextTruncate=Enum.TextTruncate.AtEnd
 
-        local coords="Координаты недоступны"  
-        if type(waypoint.cframe)=="table" then  
-            local cfOk,cf=pcall(function()  
-                return CFrame.new(table.unpack(waypoint.cframe))  
-            end)  
-            if cfOk then  
-                coords=getWaypointCoordinates(cf)  
-            end  
-        end  
+			local pointButton=Instance.new("TextButton")
+			pointButton.Size=UDim2.new(1,-52,0,32)
+			pointButton.Position=UDim2.fromOffset(4,21)
+			pointButton.BackgroundColor3=C.Black
+			pointButton.BackgroundTransparency=.18
+			pointButton.BorderSizePixel=0
+			pointButton.Text=tostring(waypoint.name or ("Точка "..index))
+			pointButton.TextColor3=C.White
+			pointButton.TextSize=13
+			pointButton.Font=Enum.Font.GothamBold
+			pointButton.TextXAlignment=Enum.TextXAlignment.Left
+			pointButton.TextTruncate=Enum.TextTruncate.AtEnd
+			pointButton.AutoButtonColor=true
+			pointButton.Active=true
+			pointButton.Selectable=true
+			pointButton.ZIndex=6
+			pointButton.Parent=row
+			corner(pointButton,4)
 
-        local coordinateLabel=label(  
-            row,  
-            coords,  
-            UDim2.new(1,-52,0,17),  
-            UDim2.fromOffset(8,2),  
-            C.Green  
-        )  
-        coordinateLabel.TextSize=9  
-        coordinateLabel.Font=Enum.Font.Code  
-        coordinateLabel.TextTruncate=Enum.TextTruncate.AtEnd  
+			connect(pointButton.Activated,function()
+				if not shuttingDown then
+					teleportToWaypoint(index)
+				end
+			end)
 
-        local pointButton=Instance.new("TextButton")  
-        pointButton.Size=UDim2.new(1,-52,0,32)  
-        pointButton.Position=UDim2.fromOffset(4,21)  
-        pointButton.BackgroundColor3=C.Black  
-        pointButton.BackgroundTransparency=.18  
-        pointButton.BorderSizePixel=0  
-        pointButton.Text=tostring(waypoint.name or ("Точка "..index))  
-        pointButton.TextColor3=C.White  
-        pointButton.TextSize=13  
-        pointButton.Font=Enum.Font.GothamBold  
-        pointButton.TextXAlignment=Enum.TextXAlignment.Left  
-        pointButton.TextTruncate=Enum.TextTruncate.AtEnd  
-        pointButton.AutoButtonColor=true  
-        pointButton.Active=true  
-        pointButton.Selectable=true  
-        pointButton.ZIndex=6  
-        pointButton.Parent=row  
-        corner(pointButton,4)  
+			local deleteButton=button(
+				row,
+				"×",
+				UDim2.fromOffset(34,34),
+				UDim2.new(1,-40,0,12)
+			)
+			deleteButton.TextSize=22
+			deleteButton.TextColor3=Color3.fromRGB(255,100,100)
+			deleteButton.ZIndex=8
 
-        connect(pointButton.Activated,function()  
-            if not shuttingDown then  
-                teleportToWaypoint(index)  
-            end  
-        end)  
+			connect(deleteButton.Activated,function()
+				if shuttingDown then return end
+				deleteWaypoint(index)
+				buildTeleportPage()
+			end)
+		end
+	end
 
-        local deleteButton=button(  
-            row,  
-            "×",  
-            UDim2.fromOffset(34,34),  
-            UDim2.new(1,-40,0,12)  
-        )  
-        deleteButton.TextSize=22  
-        deleteButton.TextColor3=Color3.fromRGB(255,100,100)  
-        deleteButton.ZIndex=8  
+	connect(saveButton.Activated,function()
+		if shuttingDown then return end
 
-        connect(deleteButton.Activated,function()  
-            if shuttingDown then return end  
-            deleteWaypoint(index)  
-            buildTeleportPage()  
-        end)  
-    end  
-end  
+		local ok,message=saveCurrentWaypoint(nameBox.Text)
 
-connect(saveButton.Activated,function()  
-    if shuttingDown then return end  
+		if ok then
+			nameBox.Text=""
+			status.Text="Точка сохранена."
+			status.TextColor3=C.Green
+			buildTeleportPage()
+		else
+			status.Text=message or "Не удалось сохранить точку."
+			status.TextColor3=Color3.fromRGB(255,100,100)
+		end
+	end)
 
-    local ok,message=saveCurrentWaypoint(nameBox.Text)  
-
-    if ok then  
-        nameBox.Text=""  
-        status.Text="Точка сохранена."  
-        status.TextColor3=C.Green  
-        buildTeleportPage()  
-    else  
-        status.Text=message or "Не удалось сохранить точку."  
-        status.TextColor3=Color3.fromRGB(255,100,100)  
-    end  
-end)  
-
-addSection("СОХРАНЁННЫЕ ТОЧКИ",Content)  
-renderWaypointList()
-
+	addSection("СОХРАНЁННЫЕ ТОЧКИ",Content)
+	renderWaypointList()
 end
 
 --========================================================
--- FPS BOOST (агрессивный, для слабых телефонов)
+-- FPS BOOST
 --========================================================
 
 local FPSBoostOriginals = nil
-local FPSBoostModified = {} -- сюда сохраняем изменённые объекты, чтобы вернуть
+local FPSBoostModified = {}
 
 local function captureFPSBoostOriginals()
-    if FPSBoostOriginals then return end
-    local lighting = game:GetService("Lighting")
-    FPSBoostOriginals = {
-        GlobalShadows = lighting.GlobalShadows,
-        FogEnd = lighting.FogEnd,
-        FogStart = lighting.FogStart,
-        Brightness = lighting.Brightness,
-        Ambient = lighting.Ambient,
-        OutdoorAmbient = lighting.OutdoorAmbient,
-        Technology = lighting.Technology,
-        Effects = {},
-    }
-    for _, effect in ipairs(lighting:GetChildren()) do
-        if effect:IsA("PostEffect") then
-            FPSBoostOriginals.Effects[effect] = effect.Enabled
-        elseif effect:IsA("Atmosphere") then
-            FPSBoostOriginals.Effects[effect] = {
-                Density = effect.Density,
-                Haze = effect.Haze,
-                Glare = effect.Glare,
-                Offset = effect.Offset,
-            }
-        end
-    end
-    pcall(function()
-        FPSBoostOriginals.QualityLevel = settings().Rendering.QualityLevel
-    end)
+	if FPSBoostOriginals then return end
+	local lighting = game:GetService("Lighting")
+	FPSBoostOriginals = {
+		GlobalShadows = lighting.GlobalShadows,
+		FogEnd = lighting.FogEnd,
+		FogStart = lighting.FogStart,
+		Brightness = lighting.Brightness,
+		Ambient = lighting.Ambient,
+		OutdoorAmbient = lighting.OutdoorAmbient,
+		Technology = lighting.Technology,
+		Effects = {},
+	}
+	for _, effect in ipairs(lighting:GetChildren()) do
+		if effect:IsA("PostEffect") then
+			FPSBoostOriginals.Effects[effect] = effect.Enabled
+		elseif effect:IsA("Atmosphere") then
+			FPSBoostOriginals.Effects[effect] = {
+				Density = effect.Density,
+				Haze = effect.Haze,
+				Glare = effect.Glare,
+				Offset = effect.Offset,
+			}
+		end
+	end
+	pcall(function()
+		FPSBoostOriginals.QualityLevel = settings().Rendering.QualityLevel
+	end)
 end
 
 local function saveModified(obj, data)
-    if not FPSBoostModified[obj] then
-        FPSBoostModified[obj] = data
-    end
+	if not FPSBoostModified[obj] then
+		FPSBoostModified[obj] = data
+	end
 end
 
 local function restoreFPSBoost()
-    -- Восстанавливаем освещение
-    if FPSBoostOriginals then
-        local lighting = game:GetService("Lighting")
-        local o = FPSBoostOriginals
-        pcall(function()
-            lighting.GlobalShadows = o.GlobalShadows
-            lighting.FogEnd = o.FogEnd
-            lighting.FogStart = o.FogStart
-            lighting.Brightness = o.Brightness
-            lighting.Ambient = o.Ambient
-            lighting.OutdoorAmbient = o.OutdoorAmbient
-            if o.Technology then
-                lighting.Technology = o.Technology
-            end
-            for effect, data in pairs(o.Effects) do
-                if effect and effect.Parent then
-                    if type(data) == "table" then
-                        for k, v in pairs(data) do
-                            pcall(function() effect[k] = v end)
-                        end
-                    else
-                        pcall(function() effect.Enabled = data end)
-                    end
-                end
-            end
-            if o.QualityLevel ~= nil then
-                settings().Rendering.QualityLevel = o.QualityLevel
-            end
-        end)
-    end
+	if FPSBoostOriginals then
+		local lighting = game:GetService("Lighting")
+		local o = FPSBoostOriginals
+		pcall(function()
+			lighting.GlobalShadows = o.GlobalShadows
+			lighting.FogEnd = o.FogEnd
+			lighting.FogStart = o.FogStart
+			lighting.Brightness = o.Brightness
+			lighting.Ambient = o.Ambient
+			lighting.OutdoorAmbient = o.OutdoorAmbient
+			if o.Technology then
+				lighting.Technology = o.Technology
+			end
+			for effect, data in pairs(o.Effects) do
+				if effect and effect.Parent then
+					if type(data) == "table" then
+						for k, v in pairs(data) do
+							pcall(function() effect[k] = v end)
+						end
+					else
+						pcall(function() effect.Enabled = data end)
+					end
+				end
+			end
+			if o.QualityLevel \~= nil then
+				settings().Rendering.QualityLevel = o.QualityLevel
+			end
+		end)
+	end
 
-    -- Восстанавливаем все изменённые объекты (текстуры, частицы и т.д.)
-    for obj, data in pairs(FPSBoostModified) do
-        if obj and obj.Parent then
-            pcall(function()
-                if data.TextureID ~= nil then
-                    obj.TextureID = data.TextureID
-                end
-                if data.TextureId ~= nil then
-                    obj.TextureId = data.TextureId
-                end
-                if data.RenderFidelity ~= nil then
-                    obj.RenderFidelity = data.RenderFidelity
-                end
-                if data.Transparency ~= nil then
-                    obj.Transparency = data.Transparency
-                end
-                if data.Enabled ~= nil then
-                    obj.Enabled = data.Enabled
-                end
-                if data.ShirtTemplate ~= nil then
-                    obj.ShirtTemplate = data.ShirtTemplate
-                end
-                if data.PantsTemplate ~= nil then
-                    obj.PantsTemplate = data.PantsTemplate
-                end
-                if data.CastShadow ~= nil then
-                    obj.CastShadow = data.CastShadow
-                end
-                if data.Material ~= nil then
-                    obj.Material = data.Material
-                end
-            end)
-        end
-    end
-    table.clear(FPSBoostModified)
+	for obj, data in pairs(FPSBoostModified) do
+		if obj and obj.Parent then
+			pcall(function()
+				if data.TextureID \~= nil then
+					obj.TextureID = data.TextureID
+				end
+				if data.TextureId \~= nil then
+					obj.TextureId = data.TextureId
+				end
+				if data.RenderFidelity \~= nil then
+					obj.RenderFidelity = data.RenderFidelity
+				end
+				if data.Transparency \~= nil then
+					obj.Transparency = data.Transparency
+				end
+				if data.Enabled \~= nil then
+					obj.Enabled = data.Enabled
+				end
+				if data.ShirtTemplate \~= nil then
+					obj.ShirtTemplate = data.ShirtTemplate
+				end
+				if data.PantsTemplate \~= nil then
+					obj.PantsTemplate = data.PantsTemplate
+				end
+				if data.CastShadow \~= nil then
+					obj.CastShadow = data.CastShadow
+				end
+				if data.Material \~= nil then
+					obj.Material = data.Material
+				end
+			end)
+		end
+	end
+	table.clear(FPSBoostModified)
 end
 
 local function applyFPSBoost(level)
-    if not level or level < 1 then return end
-    captureFPSBoostOriginals()
-    local lighting = game:GetService("Lighting")
+	if not level or level < 1 then return end
+	captureFPSBoostOriginals()
+	local lighting = game:GetService("Lighting")
 
-    pcall(function()
-        -- ========== ОБЩЕЕ ДЛЯ ВСЕХ УРОВНЕЙ ==========
-        lighting.GlobalShadows = false
-        lighting.Brightness = 1
+	pcall(function()
+		lighting.GlobalShadows = false
+		lighting.Brightness = 1
 
-        for _, effect in ipairs(lighting:GetChildren()) do
-            if effect:IsA("PostEffect") then
-                effect.Enabled = false
-            elseif effect:IsA("Atmosphere") then
-                effect.Density = 0
-                effect.Haze = 0
-                effect.Glare = 0
-                effect.Offset = 0
-            end
-        end
+		for _, effect in ipairs(lighting:GetChildren()) do
+			if effect:IsA("PostEffect") then
+				effect.Enabled = false
+			elseif effect:IsA("Atmosphere") then
+				effect.Density = 0
+				effect.Haze = 0
+				effect.Glare = 0
+				effect.Offset = 0
+			end
+		end
 
-        pcall(function()
-            lighting.Technology = Enum.Technology.Compatibility
-        end)
+		pcall(function()
+			lighting.Technology = Enum.Technology.Compatibility
+		end)
 
-        pcall(function()
-            local terrain = Workspace:FindFirstChildOfClass("Terrain")
-            if terrain then
-                terrain.Decoration = false
-                terrain.WaterWaveSize = 0
-                terrain.WaterWaveSpeed = 0
-                terrain.WaterReflectance = 0
-                terrain.WaterTransparency = 1
-            end
-        end)
+		pcall(function()
+			local terrain = Workspace:FindFirstChildOfClass("Terrain")
+			if terrain then
+				terrain.Decoration = false
+				terrain.WaterWaveSize = 0
+				terrain.WaterWaveSpeed = 0
+				terrain.WaterReflectance = 0
+				terrain.WaterTransparency = 1
+			end
+		end)
 
-        -- ========== ЛЁГКИЙ ==========
-        if level == 1 then
-            settings().Rendering.QualityLevel = 2
-            lighting.FogStart = 80
-            lighting.FogEnd = 280
-            lighting.Ambient = Color3.fromRGB(110, 110, 110)
-            lighting.OutdoorAmbient = Color3.fromRGB(110, 110, 110)
+		if level == 1 then
+			settings().Rendering.QualityLevel = 2
+			lighting.FogStart = 80
+			lighting.FogEnd = 280
+			lighting.Ambient = Color3.fromRGB(110, 110, 110)
+			lighting.OutdoorAmbient = Color3.fromRGB(110, 110, 110)
 
-            task.spawn(function()
-                local count = 0
-                for _, obj in ipairs(Workspace:GetDescendants()) do
-                    if count > 800 then break end
-                    if obj:IsA("MeshPart") then
-                        pcall(function()
-                            saveModified(obj, {RenderFidelity = obj.RenderFidelity, CastShadow = obj.CastShadow})
-                            obj.RenderFidelity = Enum.RenderFidelity.Performance
-                            obj.CastShadow = false
-                        end)
-                        count = count + 1
-                    elseif obj:IsA("BasePart") and not obj:IsA("MeshPart") then
-                        pcall(function()
-                            saveModified(obj, {CastShadow = obj.CastShadow})
-                            obj.CastShadow = false
-                        end)
-                        count = count + 1
-                    elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") then
-                        pcall(function()
-                            saveModified(obj, {Enabled = obj.Enabled})
-                            obj.Enabled = false
-                        end)
-                        count = count + 1
-                    end
-                end
-            end)
+			task.spawn(function()
+				local count = 0
+				for _, obj in ipairs(Workspace:GetDescendants()) do
+					if count > 800 then break end
+					if obj:IsA("MeshPart") then
+						pcall(function()
+							saveModified(obj, {RenderFidelity = obj.RenderFidelity, CastShadow = obj.CastShadow})
+							obj.RenderFidelity = Enum.RenderFidelity.Performance
+							obj.CastShadow = false
+						end)
+						count = count + 1
+					elseif obj:IsA("BasePart") and not obj:IsA("MeshPart") then
+						pcall(function()
+							saveModified(obj, {CastShadow = obj.CastShadow})
+							obj.CastShadow = false
+						end)
+						count = count + 1
+					elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") then
+						pcall(function()
+							saveModified(obj, {Enabled = obj.Enabled})
+							obj.Enabled = false
+						end)
+						count = count + 1
+					end
+				end
+			end)
 
-        -- ========== СРЕДНИЙ ==========
-        elseif level == 2 then
-            settings().Rendering.QualityLevel = 1
-            lighting.FogStart = 40
-            lighting.FogEnd = 160
-            lighting.Ambient = Color3.fromRGB(85, 85, 85)
-            lighting.OutdoorAmbient = Color3.fromRGB(85, 85, 85)
+		elseif level == 2 then
+			settings().Rendering.QualityLevel = 1
+			lighting.FogStart = 40
+			lighting.FogEnd = 160
+			lighting.Ambient = Color3.fromRGB(85, 85, 85)
+			lighting.OutdoorAmbient = Color3.fromRGB(85, 85, 85)
 
-            simplifyCharacters(false)
+			task.spawn(function()
+				local count = 0
+				for _, obj in ipairs(Workspace:GetDescendants()) do
+					if count > 1500 then break end
+					if obj:IsA("MeshPart") then
+						pcall(function()
+							saveModified(obj, {
+								RenderFidelity = obj.RenderFidelity,
+								TextureID = obj.TextureID,
+								CastShadow = obj.CastShadow
+							})
+							obj.RenderFidelity = Enum.RenderFidelity.Performance
+							obj.CastShadow = false
+							if obj.TextureID and obj.TextureID \~= "" then
+								obj.TextureID = ""
+							end
+						end)
+						count = count + 1
+					elseif obj:IsA("SpecialMesh") then
+						pcall(function()
+							saveModified(obj, {TextureId = obj.TextureId})
+							if obj.TextureId and obj.TextureId \~= "" then
+								obj.TextureId = ""
+							end
+						end)
+						count = count + 1
+					elseif obj:IsA("BasePart") then
+						pcall(function()
+							saveModified(obj, {CastShadow = obj.CastShadow})
+							obj.CastShadow = false
+						end)
+						count = count + 1
+					elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam")
+						or obj:IsA("Smoke") or obj:IsA("Fire") then
+						pcall(function()
+							saveModified(obj, {Enabled = obj.Enabled})
+							obj.Enabled = false
+						end)
+						count = count + 1
+					end
+				end
+			end)
 
-            task.spawn(function()
-                local count = 0
-                for _, obj in ipairs(Workspace:GetDescendants()) do
-                    if count > 1500 then break end
-                    if obj:IsA("MeshPart") then
-                        pcall(function()
-                            saveModified(obj, {
-                                RenderFidelity = obj.RenderFidelity,
-                                TextureID = obj.TextureID,
-                                CastShadow = obj.CastShadow
-                            })
-                            obj.RenderFidelity = Enum.RenderFidelity.Performance
-                            obj.CastShadow = false
-                            if obj.TextureID and obj.TextureID ~= "" then
-                                obj.TextureID = ""
-                            end
-                        end)
-                        count = count + 1
-                    elseif obj:IsA("SpecialMesh") then
-                        pcall(function()
-                            saveModified(obj, {TextureId = obj.TextureId})
-                            if obj.TextureId and obj.TextureId ~= "" then
-                                obj.TextureId = ""
-                            end
-                        end)
-                        count = count + 1
-                    elseif obj:IsA("BasePart") then
-                        pcall(function()
-                            saveModified(obj, {CastShadow = obj.CastShadow})
-                            obj.CastShadow = false
-                        end)
-                        count = count + 1
-                    elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam")
-                        or obj:IsA("Smoke") or obj:IsA("Fire") then
-                        pcall(function()
-                            saveModified(obj, {Enabled = obj.Enabled})
-                            obj.Enabled = false
-                        end)
-                        count = count + 1
-                    end
-                end
-            end)
+		else
+			settings().Rendering.QualityLevel = 1
+			lighting.FogStart = 20
+			lighting.FogEnd = 90
+			lighting.Ambient = Color3.fromRGB(55, 55, 55)
+			lighting.OutdoorAmbient = Color3.fromRGB(55, 55, 55)
 
-        -- ========== МАКС ==========
-        else
-            settings().Rendering.QualityLevel = 1
-            lighting.FogStart = 20
-            lighting.FogEnd = 90
-            lighting.Ambient = Color3.fromRGB(55, 55, 55)
-            lighting.OutdoorAmbient = Color3.fromRGB(55, 55, 55)
+			task.spawn(function()
+				local count = 0
+				for _, obj in ipairs(Workspace:GetDescendants()) do
+					if count > 3000 then break end
 
-            simplifyCharacters(true)
+					if obj:IsA("MeshPart") then
+						pcall(function()
+							saveModified(obj, {
+								RenderFidelity = obj.RenderFidelity,
+								TextureID = obj.TextureID,
+								CastShadow = obj.CastShadow,
+								Material = obj.Material
+							})
+							obj.RenderFidelity = Enum.RenderFidelity.Performance
+							obj.CastShadow = false
+							obj.Material = Enum.Material.Plastic
+							if obj.TextureID and obj.TextureID \~= "" then
+								obj.TextureID = ""
+							end
+						end)
+						count = count + 1
 
-            task.spawn(function()
-                local count = 0
-                for _, obj in ipairs(Workspace:GetDescendants()) do
-                    if count > 3000 then break end
+					elseif obj:IsA("SpecialMesh") then
+						pcall(function()
+							saveModified(obj, {TextureId = obj.TextureId})
+							if obj.TextureId and obj.TextureId \~= "" then
+								obj.TextureId = ""
+							end
+						end)
+						count = count + 1
 
-                    if obj:IsA("MeshPart") then
-                        pcall(function()
-                            saveModified(obj, {
-                                RenderFidelity = obj.RenderFidelity,
-                                TextureID = obj.TextureID,
-                                CastShadow = obj.CastShadow,
-                                Material = obj.Material
-                            })
-                            obj.RenderFidelity = Enum.RenderFidelity.Performance
-                            obj.CastShadow = false
-                            obj.Material = Enum.Material.Plastic
-                            if obj.TextureID and obj.TextureID ~= "" then
-                                obj.TextureID = ""
-                            end
-                        end)
-                        count = count + 1
+					elseif obj:IsA("BasePart") then
+						pcall(function()
+							saveModified(obj, {
+								CastShadow = obj.CastShadow,
+								Material = obj.Material
+							})
+							obj.CastShadow = false
+							obj.Material = Enum.Material.Plastic
+						end)
+						count = count + 1
 
-                    elseif obj:IsA("SpecialMesh") then
-                        pcall(function()
-                            saveModified(obj, {TextureId = obj.TextureId})
-                            if obj.TextureId and obj.TextureId ~= "" then
-                                obj.TextureId = ""
-                            end
-                        end)
-                        count = count + 1
+					elseif obj:IsA("Decal") or obj:IsA("Texture") then
+						pcall(function()
+							saveModified(obj, {Transparency = obj.Transparency})
+							obj.Transparency = 1
+						end)
+						count = count + 1
 
-                    elseif obj:IsA("BasePart") then
-                        pcall(function()
-                            saveModified(obj, {
-                                CastShadow = obj.CastShadow,
-                                Material = obj.Material
-                            })
-                            obj.CastShadow = false
-                            obj.Material = Enum.Material.Plastic
-                        end)
-                        count = count + 1
-
-                    elseif obj:IsA("Decal") or obj:IsA("Texture") then
-                        pcall(function()
-                            saveModified(obj, {Transparency = obj.Transparency})
-                            obj.Transparency = 1
-                        end)
-                        count = count + 1
-
-                    elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam")
-                        or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
-                        pcall(function()
-                            saveModified(obj, {Enabled = obj.Enabled})
-                            obj.Enabled = false
-                        end)
-                        count = count + 1
-                    end
-                end
-            end)
-        end
-    end)
+					elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam")
+						or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") then
+						pcall(function()
+							saveModified(obj, {Enabled = obj.Enabled})
+							obj.Enabled = false
+						end)
+						count = count + 1
+					end
+				end
+			end)
+		end
+	end)
 end
-
-local function simplifyCharacters(aggressive)
-    -- Упрощает модели игроков и NPC
-    task.spawn(function()
-        local count = 0
-        for _, model in ipairs(Workspace:GetDescendants()) do
-            if count > 150 then break end
-            if model:IsA("Model") and model:FindFirstChildOfClass("Humanoid") then
-                -- Не трогаем своего персонажа слишком сильно на среднем уровне
-                local isLocal = (model == LocalPlayer.Character)
-
-                for _, obj in ipairs(model:GetDescendants()) do
-                    if obj:IsA("Accessory") or obj:IsA("Hat") then
-                        pcall(function()
-                            -- Прячем аксессуары
-                            for _, p in ipairs(obj:GetDescendants()) do
-                                if p:IsA("BasePart") then
-                                    saveModified(p, {Transparency = p.Transparency})
-                                    p.Transparency = 1
-                                end
-                            end
-                        end)
-                        count = count + 1
-
-                    elseif obj:IsA("MeshPart") then
-                        pcall(function()
-                            saveModified(obj, {
-                                RenderFidelity = obj.RenderFidelity,
-                                TextureID = obj.TextureID
-                            })
-                            obj.RenderFidelity = Enum.RenderFidelity.Performance
-                            if aggressive or not isLocal then
-                                if obj.TextureID and obj.TextureID ~= "" then
-                                    obj.TextureID = ""
-                                end
-                            end
-                        end)
-                        count = count + 1
-
-                    elseif obj:IsA("SpecialMesh") then
-                        pcall(function()
-                            saveModified(obj, {TextureId = obj.TextureId})
-                            if aggressive or not isLocal then
-                                if obj.TextureId and obj.TextureId ~= "" then
-                                    obj.TextureId = ""
-                                end
-                            end
-                        end)
-                        count = count + 1
-
-                    elseif aggressive and (obj:IsA("Shirt") or obj:IsA("Pants") or obj:IsA("ShirtGraphic")) then
-                        pcall(function()
-                            -- На максе прячем одежду (не удаляем)
-                            if obj:IsA("Shirt") or obj:IsA("Pants") then
-                                saveModified(obj, {
-                                    ShirtTemplate = obj:IsA("Shirt") and obj.ShirtTemplate or nil,
-                                    PantsTemplate = obj:IsA("Pants") and obj.PantsTemplate or nil
-                                })
-                                if obj:IsA("Shirt") then obj.ShirtTemplate = "" end
-                                if obj:IsA("Pants") then obj.PantsTemplate = "" end
-                            end
-                        end)
-                        count = count + 1
-                    end
-                end
-            end
-        end
-    end)
-end
-
-local GraphicsOriginals = nil
-local restoreManualGraphics = nil
 
 local function setFPSBoostLevel(level)
-    if FPSBoostEnabled and FPSBoostLevel == level then
-        -- Повторное нажатие — выключаем
-        FPSBoostEnabled = false
-        FPSBoostLevel = 0
-        restoreFPSBoost()
-    else
-        if GraphicsOriginals then restoreManualGraphics(); GraphicsOriginals=nil end
-        FPSBoostEnabled = true
-        FPSBoostLevel = level
-        applyFPSBoost(level)
-    end
-    saveSettings()
+	if FPSBoostEnabled and FPSBoostLevel == level then
+		FPSBoostEnabled = false
+		FPSBoostLevel = 0
+		restoreFPSBoost()
+	else
+		FPSBoostEnabled = true
+		FPSBoostLevel = level
+		applyFPSBoost(level)
+	end
+	saveSettings()
 end
 
 --========================================================
 -- РУЧНАЯ ГРАФИКА
 --========================================================
-GraphicsOriginals = nil
+local GraphicsOriginals = nil
 local GraphicsTouched = {}
 
 local function captureGraphicsOriginals()
-    if GraphicsOriginals then return end
-    local lighting = game:GetService("Lighting")
-    local terrain = Workspace:FindFirstChildOfClass("Terrain")
-    GraphicsOriginals = {
-        Quality = nil, GlobalShadows = lighting.GlobalShadows,
-        FogStart = lighting.FogStart, FogEnd = lighting.FogEnd,
-        Effects = {}, Terrain = terrain and {
-            Decoration = terrain.Decoration, WaterWaveSize = terrain.WaterWaveSize,
-            WaterWaveSpeed = terrain.WaterWaveSpeed, WaterReflectance = terrain.WaterReflectance,
-            WaterTransparency = terrain.WaterTransparency
-        } or nil
-    }
-    pcall(function() GraphicsOriginals.Quality = settings().Rendering.QualityLevel end)
-    for _,obj in ipairs(lighting:GetChildren()) do
-        if obj:IsA("PostEffect") then GraphicsOriginals.Effects[obj] = obj.Enabled end
-    end
+	if GraphicsOriginals then return end
+	local lighting = game:GetService("Lighting")
+	local terrain = Workspace:FindFirstChildOfClass("Terrain")
+	GraphicsOriginals = {
+		Quality = nil, GlobalShadows = lighting.GlobalShadows,
+		FogStart = lighting.FogStart, FogEnd = lighting.FogEnd,
+		Effects = {}, Terrain = terrain and {
+			Decoration = terrain.Decoration, WaterWaveSize = terrain.WaterWaveSize,
+			WaterWaveSpeed = terrain.WaterWaveSpeed, WaterReflectance = terrain.WaterReflectance,
+			WaterTransparency = terrain.WaterTransparency
+		} or nil
+	}
+	pcall(function() GraphicsOriginals.Quality = settings().Rendering.QualityLevel end)
+	for _,obj in ipairs(lighting:GetChildren()) do
+		if obj:IsA("PostEffect") then GraphicsOriginals.Effects[obj] = obj.Enabled end
+	end
 end
 
-restoreManualGraphics = function()
-    if not GraphicsOriginals then return end
-    local o, lighting = GraphicsOriginals, game:GetService("Lighting")
-    pcall(function()
-        lighting.GlobalShadows=o.GlobalShadows; lighting.FogStart=o.FogStart; lighting.FogEnd=o.FogEnd
-        if o.Quality ~= nil then settings().Rendering.QualityLevel=o.Quality end
-        for effect,enabled in pairs(o.Effects) do if effect and effect.Parent then effect.Enabled=enabled end end
-        local terrain=Workspace:FindFirstChildOfClass("Terrain")
-        if terrain and o.Terrain then
-            for k,v in pairs(o.Terrain) do terrain[k]=v end
-        end
-    end)
-    for obj,old in pairs(GraphicsTouched) do
-        if obj and obj.Parent then pcall(function() obj.Material=old.Material; obj.CastShadow=old.CastShadow end) end
-    end
-    table.clear(GraphicsTouched)
+local function restoreManualGraphics()
+	if not GraphicsOriginals then return end
+	local o, lighting = GraphicsOriginals, game:GetService("Lighting")
+	pcall(function()
+		lighting.GlobalShadows=o.GlobalShadows; lighting.FogStart=o.FogStart; lighting.FogEnd=o.FogEnd
+		if o.Quality \~= nil then settings().Rendering.QualityLevel=o.Quality end
+		for effect,enabled in pairs(o.Effects) do if effect and effect.Parent then effect.Enabled=enabled end end
+		local terrain=Workspace:FindFirstChildOfClass("Terrain")
+		if terrain and o.Terrain then
+			for k,v in pairs(o.Terrain) do terrain[k]=v end
+		end
+	end)
+	for obj,old in pairs(GraphicsTouched) do
+		if obj and obj.Parent then pcall(function() obj.Material=old.Material; obj.CastShadow=old.CastShadow end) end
+	end
+	table.clear(GraphicsTouched)
 end
 
 local function stopFPSBoostForGraphics()
-    if FPSBoostEnabled then
-        FPSBoostEnabled=false
-        FPSBoostLevel=0
-        restoreFPSBoost()
-    end
+	if FPSBoostEnabled then
+		FPSBoostEnabled=false
+		FPSBoostLevel=0
+		restoreFPSBoost()
+	end
 end
 
 local function applyManualGraphics()
-    stopFPSBoostForGraphics()
-    captureGraphicsOriginals()
-    local lighting=game:GetService("Lighting")
-    local terrain=Workspace:FindFirstChildOfClass("Terrain")
-    pcall(function()
-        settings().Rendering.QualityLevel=math.clamp(math.floor(GraphicsSettings.Quality+0.5),1,10)
-        lighting.GlobalShadows=GraphicsSettings.Shadows
-        lighting.FogStart=0
-        lighting.FogEnd=math.clamp(GraphicsSettings.DrawDistance,100,10000)
-        for effect, original in pairs(GraphicsOriginals.Effects) do
-            if effect and effect.Parent then effect.Enabled=GraphicsSettings.Effects and original end
-        end
-        if terrain then
-            terrain.Decoration=GraphicsSettings.Terrain
-            if GraphicsSettings.Water then
-                terrain.WaterWaveSize=GraphicsOriginals.Terrain and GraphicsOriginals.Terrain.WaterWaveSize or 0.15
-                terrain.WaterWaveSpeed=GraphicsOriginals.Terrain and GraphicsOriginals.Terrain.WaterWaveSpeed or 10
-                terrain.WaterReflectance=GraphicsOriginals.Terrain and GraphicsOriginals.Terrain.WaterReflectance or 1
-                terrain.WaterTransparency=GraphicsOriginals.Terrain and GraphicsOriginals.Terrain.WaterTransparency or 0.3
-            else
-                terrain.WaterWaveSize=0; terrain.WaterWaveSpeed=0
-                terrain.WaterReflectance=0; terrain.WaterTransparency=1
-            end
-        end
-    end)
-    if GraphicsSettings.SimpleMaterials then
-        task.spawn(function()
-            local count=0
-            for _,obj in ipairs(Workspace:GetDescendants()) do
-                if count>=2500 then break end
-                if obj:IsA("BasePart") and not GraphicsTouched[obj] then
-                    GraphicsTouched[obj]={Material=obj.Material,CastShadow=obj.CastShadow}
-                    pcall(function() obj.Material=Enum.Material.Plastic; obj.CastShadow=false end)
-                    count=count+1
-                end
-            end
-        end)
-    else
-        for obj,old in pairs(GraphicsTouched) do
-            if obj and obj.Parent then pcall(function() obj.Material=old.Material; obj.CastShadow=old.CastShadow end) end
-        end
-        table.clear(GraphicsTouched)
-    end
-    saveSettings()
+	stopFPSBoostForGraphics()
+	captureGraphicsOriginals()
+	local lighting=game:GetService("Lighting")
+	local terrain=Workspace:FindFirstChildOfClass("Terrain")
+	pcall(function()
+		settings().Rendering.QualityLevel=math.clamp(math.floor(GraphicsSettings.Quality+0.5),1,10)
+		lighting.GlobalShadows=GraphicsSettings.Shadows
+		lighting.FogStart=0
+		lighting.FogEnd=math.clamp(GraphicsSettings.DrawDistance,100,10000)
+		for effect, original in pairs(GraphicsOriginals.Effects) do
+			if effect and effect.Parent then effect.Enabled=GraphicsSettings.Effects and original end
+		end
+		if terrain then
+			terrain.Decoration=GraphicsSettings.Terrain
+			if GraphicsSettings.Water then
+				terrain.WaterWaveSize=GraphicsOriginals.Terrain and GraphicsOriginals.Terrain.WaterWaveSize or 0.15
+				terrain.WaterWaveSpeed=GraphicsOriginals.Terrain and GraphicsOriginals.Terrain.WaterWaveSpeed or 10
+				terrain.WaterReflectance=GraphicsOriginals.Terrain and GraphicsOriginals.Terrain.WaterReflectance or 1
+				terrain.WaterTransparency=GraphicsOriginals.Terrain and GraphicsOriginals.Terrain.WaterTransparency or 0.3
+			else
+				terrain.WaterWaveSize=0; terrain.WaterWaveSpeed=0
+				terrain.WaterReflectance=0; terrain.WaterTransparency=1
+			end
+		end
+	end)
+	if GraphicsSettings.SimpleMaterials then
+		task.spawn(function()
+			local count=0
+			for _,obj in ipairs(Workspace:GetDescendants()) do
+				if count>=2500 then break end
+				if obj:IsA("BasePart") and not GraphicsTouched[obj] then
+					GraphicsTouched[obj]={Material=obj.Material,CastShadow=obj.CastShadow}
+					pcall(function() obj.Material=Enum.Material.Plastic; obj.CastShadow=false end)
+					count=count+1
+				end
+			end
+		end)
+	else
+		for obj,old in pairs(GraphicsTouched) do
+			if obj and obj.Parent then pcall(function() obj.Material=old.Material; obj.CastShadow=old.CastShadow end) end
+		end
+		table.clear(GraphicsTouched)
+	end
+	saveSettings()
 end
 
 local function buildGraphicsPage()
-    clearPage()
-    Content.CanvasPosition=Vector2.zero
-    local layout=Instance.new("UIListLayout"); layout.Padding=UDim.new(0,6); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=Content
-    local pad=Instance.new("UIPadding"); pad.PaddingTop=UDim.new(0,5); pad.PaddingLeft=UDim.new(0,5); pad.PaddingRight=UDim.new(0,5); pad.PaddingBottom=UDim.new(0,8); pad.Parent=Content
-    addSection("КАЧЕСТВО И ДАЛЬНОСТЬ",Content)
-    addSlider("Качество графики (1–10)",1,10,1,GraphicsSettings.Quality,function(v) GraphicsSettings.Quality=v; applyManualGraphics() end,Content)
-    addSlider("Дальность прорисовки",100,10000,100,GraphicsSettings.DrawDistance,function(v) GraphicsSettings.DrawDistance=v; applyManualGraphics() end,Content)
-    addSection("ЭФФЕКТЫ И ОКРУЖЕНИЕ",Content)
-    addToggle("Динамические тени",GraphicsSettings.Shadows,function(v) GraphicsSettings.Shadows=v; applyManualGraphics() end,Content)
-    addToggle("Эффекты освещения и постобработка",GraphicsSettings.Effects,function(v) GraphicsSettings.Effects=v; applyManualGraphics() end,Content)
-    addToggle("Детализация ландшафта и трава",GraphicsSettings.Terrain,function(v) GraphicsSettings.Terrain=v; applyManualGraphics() end,Content)
-    addToggle("Вода и отражения",GraphicsSettings.Water,function(v) GraphicsSettings.Water=v; applyManualGraphics() end,Content)
-    addToggle("Упрощённые материалы (максимум FPS)",GraphicsSettings.SimpleMaterials,function(v) GraphicsSettings.SimpleMaterials=v; applyManualGraphics() end,Content)
-    addSection("УПРАВЛЕНИЕ ПРОФИЛЕМ",Content)
-    addAction("ПРИМЕНИТЬ ГРАФИКУ",function() applyManualGraphics(); buildGraphicsPage() end,Content)
-    addAction("ВОССТАНОВИТЬ ИСХОДНУЮ ГРАФИКУ",function()
-        restoreManualGraphics()
-        GraphicsSettings={Quality=6,DrawDistance=10000,Shadows=true,Effects=true,Terrain=true,Water=true,SimpleMaterials=false}
-        GraphicsOriginals=nil
-        saveSettings(); buildGraphicsPage()
-    end,Content)
-    local note=label(Content,"При изменении любого параметра FPS Boost автоматически выключается. Некоторые параметры Roblox могут ограничиваться игрой, устройством или клиентом.",UDim2.new(1,-8,0,42),UDim2.fromOffset(3,0),C.Gray)
-    note.TextSize=10; note.TextWrapped=true
-end
-
---========================================================
--- ЗАПИСЬ И ПОВТОР ДЕЙСТВИЙ
---========================================================
-local Recorder = {
-    Recording = false,
-    Playing = false,
-    StartedAt = 0,
-    LastSample = 0,
-    Events = {},
-    Connections = {},
-    Name = "WS_Recording_" .. tostring(PlaceId) .. ".json",
-    Status = "Ожидание",
-}
-local RECORD_INTERVAL = 0.20
-
-local function recorderCharacter()
-    local character = LocalPlayer.Character
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    local root = character and character:FindFirstChild("HumanoidRootPart")
-    return character, humanoid, root
-end
-
-local function recordEvent(kind, data)
-    if not Recorder.Recording then return end
-    table.insert(Recorder.Events, {
-        t = math.max(0, os.clock() - Recorder.StartedAt),
-        kind = kind,
-        data = data or {}
-    })
-end
-
-local function stopRecording()
-    if not Recorder.Recording then return end
-    Recorder.Recording = false
-    Recorder.Status = "Запись остановлена"
-    for _, c in ipairs(Recorder.Connections) do
-        pcall(function() c:Disconnect() end)
-    end
-    table.clear(Recorder.Connections)
-end
-
-local function startRecording()
-    if Recorder.Playing then return end
-    stopRecording()
-    table.clear(Recorder.Events)
-    Recorder.Recording = true
-    Recorder.StartedAt = os.clock()
-    Recorder.LastSample = 0
-    Recorder.Status = "Идёт запись"
-    local _, humanoid = recorderCharacter()
-    if humanoid then
-        table.insert(Recorder.Connections, humanoid.StateChanged:Connect(function(_, newState)
-            if newState == Enum.HumanoidStateType.Jumping then
-                recordEvent("jump")
-            elseif newState == Enum.HumanoidStateType.Freefall then
-                recordEvent("fall")
-            end
-        end))
-    end
-    local function hookTool(tool)
-        if not tool:IsA("Tool") then return end
-        table.insert(Recorder.Connections, tool.Activated:Connect(function()
-            recordEvent("tool", {name = tool.Name})
-        end))
-    end
-    local character = LocalPlayer.Character
-    local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
-    if character then
-        for _, obj in ipairs(character:GetChildren()) do hookTool(obj) end
-        table.insert(Recorder.Connections, character.ChildAdded:Connect(hookTool))
-    end
-    if backpack then
-        for _, obj in ipairs(backpack:GetChildren()) do hookTool(obj) end
-        table.insert(Recorder.Connections, backpack.ChildAdded:Connect(hookTool))
-    end
-end
-
-local function saveRecording()
-    if not FileAPI then
-        Recorder.Status = "Сохранение файлов не поддерживается executor"
-        return false
-    end
-    local payload = {version=1, placeId=PlaceId, events=Recorder.Events}
-    local ok, err = pcall(function()
-        writefile(Recorder.Name, HttpService:JSONEncode(payload))
-    end)
-    if not ok then
-        Recorder.Status = "Ошибка сохранения: " .. tostring(err)
-        return false
-    end
-    Recorder.Status = "Запись сохранена"
-    return true
-end
-
-local function loadRecording()
-    if not FileAPI then
-        Recorder.Status = "Загрузка файлов не поддерживается executor"
-        return false
-    end
-    if not isfile(Recorder.Name) then
-        Recorder.Status = "Файл записи не найден"
-        return false
-    end
-    local ok, payload = pcall(function()
-        return HttpService:JSONDecode(readfile(Recorder.Name))
-    end)
-    if not ok or type(payload) ~= "table" or tonumber(payload.placeId) ~= PlaceId
-        or type(payload.events) ~= "table" then
-        Recorder.Status = "Файл записи повреждён или от другой игры"
-        return false
-    end
-    Recorder.Events = payload.events
-    Recorder.Status = "Запись загружена"
-    return true
-end
-
-local function playRecording()
-    if Recorder.Recording or Recorder.Playing or #Recorder.Events == 0 then return end
-    Recorder.Playing = true
-    Recorder.Status = "Воспроизведение..."
-    task.spawn(function()
-        local _, humanoid, root = recorderCharacter()
-        if not humanoid or not root then
-            Recorder.Status = "Персонаж не найден"
-            Recorder.Playing = false
-            return
-        end
-        local previousTime = 0
-        for _, event in ipairs(Recorder.Events) do
-            if not Recorder.Playing or shuttingDown then break end
-            local waitTime = math.max(0, (tonumber(event.t) or previousTime) - previousTime)
-            if waitTime > 0 then task.wait(math.min(waitTime, 2)) end
-            previousTime = tonumber(event.t) or previousTime
-            if not humanoid.Parent or not root.Parent then break end
-
-            if event.kind == "move" and event.data and type(event.data.position) == "table" then
-                local p = event.data.position
-                if #p >= 3 then
-                    humanoid:MoveTo(Vector3.new(tonumber(p[1]) or 0, tonumber(p[2]) or 0, tonumber(p[3]) or 0))
-                end
-            elseif event.kind == "jump" then
-                humanoid.Jump = true
-            elseif event.kind == "tool" and event.data and type(event.data.name) == "string" then
-                local character = LocalPlayer.Character
-                local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
-                local tool = (character and character:FindFirstChild(event.data.name))
-                    or (backpack and backpack:FindFirstChild(event.data.name))
-                if tool and tool:IsA("Tool") then
-                    pcall(function()
-                        if tool.Parent == backpack then humanoid:EquipTool(tool) end
-                        tool:Activate()
-                    end)
-                end
-            end
-        end
-        if humanoid and humanoid.Parent then humanoid:Move(Vector3.zero, false) end
-        Recorder.Playing = false
-        if not shuttingDown then Recorder.Status = "Воспроизведение завершено" end
-    end)
-end
-
-local function buildRecordingPage()
-    clearPage()
-    Content.CanvasPosition = Vector2.zero
-    local layout = Instance.new("UIListLayout")
-    layout.Padding = UDim.new(0,6)
-    layout.SortOrder = Enum.SortOrder.LayoutOrder
-    layout.Parent = Content
-    local pad = Instance.new("UIPadding")
-    pad.PaddingTop=UDim.new(0,5); pad.PaddingLeft=UDim.new(0,5)
-    pad.PaddingRight=UDim.new(0,5); pad.PaddingBottom=UDim.new(0,8)
-    pad.Parent=Content
-
-    addSection("ЗАПИСЬ ДЕЙСТВИЙ", Content)
-    addAction("●  НАЧАТЬ ЗАПИСЬ", function()
-        startRecording()
-        buildRecordingPage()
-    end, Content)
-    addAction("■  ОСТАНОВИТЬ ЗАПИСЬ", function()
-        stopRecording()
-        buildRecordingPage()
-    end, Content)
-    addAction("▶  ПОВТОРИТЬ ЗАПИСЬ", function()
-        playRecording()
-        buildRecordingPage()
-    end, Content)
-    addSection("ФАЙЛ ЗАПИСИ", Content)
-    addAction("СОХРАНИТЬ ЗАПИСЬ", function()
-        saveRecording()
-        buildRecordingPage()
-    end, Content)
-    addAction("ЗАГРУЗИТЬ ЗАПИСЬ", function()
-        loadRecording()
-        buildRecordingPage()
-    end, Content)
-    addAction("ОЧИСТИТЬ ЗАПИСЬ", function()
-        stopRecording()
-        Recorder.Playing = false
-        table.clear(Recorder.Events)
-        Recorder.Status = "Запись очищена"
-        buildRecordingPage()
-    end, Content)
-
-    local duration = 0
-    if #Recorder.Events > 0 then
-        duration = tonumber(Recorder.Events[#Recorder.Events].t) or 0
-    end
-    local info = label(Content,
-        "Статус: "..Recorder.Status..
-        "\nСобытий: "..tostring(#Recorder.Events)..
-        "\nДлительность: "..string.format("%.1f сек.", duration),
-        UDim2.new(1,-8,0,58), UDim2.fromOffset(3,0), C.White)
-    info.TextSize=11
-    info.TextWrapped=true
-    local note = label(Content,
-        "Записываются маршрут, прыжки и активация Tool. Произвольные нажатия интерфейса, действия серверной логики и движения других игроков Roblox не предоставляет надёжно записывать/повторять локальным скриптом.",
-        UDim2.new(1,-8,0,54), UDim2.fromOffset(3,0), C.Gray)
-    note.TextSize=10
-    note.TextWrapped=true
+	clearPage()
+	Content.CanvasPosition=Vector2.zero
+	local layout=Instance.new("UIListLayout"); layout.Padding=UDim.new(0,6); layout.SortOrder=Enum.SortOrder.LayoutOrder; layout.Parent=Content
+	local pad=Instance.new("UIPadding"); pad.PaddingTop=UDim.new(0,5); pad.PaddingLeft=UDim.new(0,5); pad.PaddingRight=UDim.new(0,5); pad.PaddingBottom=UDim.new(0,8); pad.Parent=Content
+	addSection("КАЧЕСТВО И ДАЛЬНОСТЬ",Content)
+	addSlider("Качество графики (1–10)",1,10,1,GraphicsSettings.Quality,function(v) GraphicsSettings.Quality=v; applyManualGraphics() end,Content)
+	addSlider("Дальность прорисовки",100,10000,100,GraphicsSettings.DrawDistance,function(v) GraphicsSettings.DrawDistance=v; applyManualGraphics() end,Content)
+	addSection("ЭФФЕКТЫ И ОКРУЖЕНИЕ",Content)
+	addToggle("Динамические тени",GraphicsSettings.Shadows,function(v) GraphicsSettings.Shadows=v; applyManualGraphics() end,Content)
+	addToggle("Эффекты освещения и постобработка",GraphicsSettings.Effects,function(v) GraphicsSettings.Effects=v; applyManualGraphics() end,Content)
+	addToggle("Детализация ландшафта и трава",GraphicsSettings.Terrain,function(v) GraphicsSettings.Terrain=v; applyManualGraphics() end,Content)
+	addToggle("Вода и отражения",GraphicsSettings.Water,function(v) GraphicsSettings.Water=v; applyManualGraphics() end,Content)
+	addToggle("Упрощённые материалы (максимум FPS)",GraphicsSettings.SimpleMaterials,function(v) GraphicsSettings.SimpleMaterials=v; applyManualGraphics() end,Content)
+	addSection("УПРАВЛЕНИЕ ПРОФИЛЕМ",Content)
+	addAction("ПРИМЕНИТЬ ГРАФИКУ",function() applyManualGraphics(); buildGraphicsPage() end,Content)
+	addAction("ВОССТАНОВИТЬ ИСХОДНУЮ ГРАФИКУ",function()
+		restoreManualGraphics()
+		GraphicsSettings={Quality=6,DrawDistance=10000,Shadows=true,Effects=true,Terrain=true,Water=true,SimpleMaterials=false}
+		GraphicsOriginals=nil
+		saveSettings(); buildGraphicsPage()
+	end,Content)
+	local note=label(Content,"При изменении любого параметра FPS Boost автоматически выключается. Некоторые параметры Roblox могут ограничиваться игрой, устройством или клиентом.",UDim2.new(1,-8,0,42),UDim2.fromOffset(3,0),C.Gray)
+	note.TextSize=10; note.TextWrapped=true
 end
 
 --========================================================
@@ -3046,71 +2801,225 @@ end
 --========================================================
 
 local function buildTelemetryPage()
-clearPage()
+	clearPage()
 
-Content.CanvasPosition=Vector2.zero  
+	Content.CanvasPosition=Vector2.zero  
 
-local layout=Instance.new("UIListLayout")  
-layout.Padding=UDim.new(0,6)  
-layout.SortOrder=Enum.SortOrder.LayoutOrder  
-layout.Parent=Content  
+	local layout=Instance.new("UIListLayout")  
+	layout.Padding=UDim.new(0,6)  
+	layout.SortOrder=Enum.SortOrder.LayoutOrder  
+	layout.Parent=Content  
 
-local pad=Instance.new("UIPadding")  
-pad.PaddingTop=UDim.new(0,5)  
-pad.PaddingLeft=UDim.new(0,5)  
-pad.PaddingRight=UDim.new(0,5)  
-pad.PaddingBottom=UDim.new(0,8)  
-pad.Parent=Content  
+	local pad=Instance.new("UIPadding")  
+	pad.PaddingTop=UDim.new(0,5)  
+	pad.PaddingLeft=UDim.new(0,5)  
+	pad.PaddingRight=UDim.new(0,5)  
+	pad.PaddingBottom=UDim.new(0,8)  
+	pad.Parent=Content  
 
-addSection("ТЕЛЕМЕТРИЯ",Content)  
+	addSection("ТЕЛЕМЕТРИЯ",Content)  
 
-addToggle("FPS и PING",TelemetryEnabled,function(v)  
-    TelemetryEnabled=v  
-    updateHUDVisibility()  
+	addToggle("FPS и PING",TelemetryEnabled,function(v)  
+		TelemetryEnabled=v  
+		updateHUDVisibility()  
 
-    if v then  
-        FPSLabel.Text="FPS: --"  
-        PingLabel.Text="PING: --"  
-        frameCount=0  
-        fpsElapsed=0  
-        pingElapsed=0  
-    end  
-end,Content)
+		if v then  
+			FPSLabel.Text="FPS: --"  
+			PingLabel.Text="PING: --"  
+			frameCount=0  
+			fpsElapsed=0  
+			pingElapsed=0  
+		end  
+	end,Content)
 
-addSection("FPS BOOST",Content)
+	addSection("FPS BOOST",Content)
 
-local levelRow = Instance.new("Frame")
-levelRow.Size = UDim2.new(1, -5, 0, 38)
-levelRow.BackgroundTransparency = 1
-levelRow.ZIndex = 4
-levelRow.Parent = Content
+	local levelRow = Instance.new("Frame")
+	levelRow.Size = UDim2.new(1, -5, 0, 38)
+	levelRow.BackgroundTransparency = 1
+	levelRow.ZIndex = 4
+	levelRow.Parent = Content
 
-local function makeLevelButton(text, level, xScale)
-    local b = button(levelRow, text, UDim2.new(0.32, -4, 1, 0), UDim2.new(xScale, 0, 0, 0))
-    b.TextSize = 13
-    if FPSBoostEnabled and FPSBoostLevel == level then
-        b.BackgroundColor3 = C.Green
-        b.TextColor3 = C.Black
-    else
-        b.BackgroundColor3 = C.Gray
-        b.TextColor3 = C.White
-    end
-    connect(b.Activated, function()
-        if shuttingDown then return end
-        setFPSBoostLevel(level)
-        buildTelemetryPage()
-    end)
-    return b
+	local function makeLevelButton(text, level, xScale)
+		local b = button(levelRow, text, UDim2.new(0.32, -4, 1, 0), UDim2.new(xScale, 0, 0, 0))
+		b.TextSize = 13
+		if FPSBoostEnabled and FPSBoostLevel == level then
+			b.BackgroundColor3 = C.Green
+			b.TextColor3 = C.Black
+		else
+			b.BackgroundColor3 = C.Gray
+			b.TextColor3 = C.White
+		end
+		connect(b.Activated, function()
+			if shuttingDown then return end
+			setFPSBoostLevel(level)
+			buildTelemetryPage()
+		end)
+		return b
+	end
+
+	makeLevelButton("ЛЕГКИЙ", 1, 0)
+	makeLevelButton("СРЕДНИЙ", 2, 0.34)
+	makeLevelButton("МАКС", 3, 0.68)
+
+	local desc = label(Content, "Нажми = включить (зелёный)\nЕщё раз = выключить (серый)\nМакс: короткая дальность (Fog 90), без текстур, теней и частиц", UDim2.new(1,-8,0,48), UDim2.fromOffset(3,0), C.Gray)
+	desc.TextSize = 10
+	desc.TextWrapped = true
 end
 
-makeLevelButton("ЛЕГКИЙ", 1, 0)
-makeLevelButton("СРЕДНИЙ", 2, 0.34)
-makeLevelButton("МАКС", 3, 0.68)
+--========================================================
+-- ЗАПИСЬ ДЕЙСТВИЙ (страница)
+--========================================================
 
-local desc = label(Content, "Нажми = включить (зелёный)\nЕщё раз = выключить (серый)\nМакс: короткая дальность (Fog 90), без текстур, теней и частиц", UDim2.new(1,-8,0,48), UDim2.fromOffset(3,0), C.Gray)
-desc.TextSize = 10
-desc.TextWrapped = true
+local function buildRecorderPage()
+	clearPage()
+	Content.CanvasPosition = Vector2.zero
 
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 6)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = Content
+
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0, 5)
+	pad.PaddingLeft = UDim.new(0, 5)
+	pad.PaddingRight = UDim.new(0, 5)
+	pad.PaddingBottom = UDim.new(0, 8)
+	pad.Parent = Content
+
+	addSection("ЗАПИСЬ ДЕЙСТВИЙ", Content)
+
+	local statusLabel = label(Content, "Точек: 0  |  Статус: ожидание", UDim2.new(1, -8, 0, 24), UDim2.fromOffset(3, 0), C.Gray)
+	statusLabel.TextSize = 13
+	statusLabel.Font = Enum.Font.Code
+
+	local function updateStatus()
+		local state = "ожидание"
+		local color = C.Gray
+		if ActionRecorder.Recording then
+			state = "ЗАПИСЫВАЮ..."
+			color = Color3.fromRGB(255, 80, 80)
+		elseif ActionRecorder.Playing then
+			state = "ВОСПРОИЗВОЖУ..."
+			color = C.Green
+		end
+		statusLabel.Text = string.format("Точек: %d  |  Статус: %s", #ActionRecorder.Points, state)
+		statusLabel.TextColor3 = color
+	end
+
+	-- Кнопки управления
+	local btnRow = Instance.new("Frame")
+	btnRow.Size = UDim2.new(1, -5, 0, 42)
+	btnRow.BackgroundTransparency = 1
+	btnRow.ZIndex = 4
+	btnRow.Parent = Content
+
+	local function makeRecBtn(txt, xScale, widthScale, cb, color)
+		local b = button(btnRow, txt, UDim2.new(widthScale, -4, 1, 0), UDim2.new(xScale, 0, 0, 0))
+		b.TextSize = 13
+		if color then
+			b.BackgroundColor3 = color
+			b.TextColor3 = C.Black
+		end
+		connect(b.Activated, function()
+			if shuttingDown then return end
+			cb()
+			updateStatus()
+		end)
+		return b
+	end
+
+	makeRecBtn("●  ЗАПИСЬ", 0, 0.25, function()
+		if ActionRecorder.Recording then
+			stopRecording()
+		else
+			startRecording()
+		end
+	end)
+
+	makeRecBtn("▶  ИГРАТЬ", 0.25, 0.25, function()
+		playRecording(false)
+	end)
+
+	makeRecBtn("↻  ЦИКЛ", 0.5, 0.25, function()
+		playRecording(true)
+	end)
+
+	makeRecBtn("■  СТОП", 0.75, 0.25, function()
+		stopRecording()
+		stopPlaying()
+	end, Color3.fromRGB(180, 60, 60))
+
+	addSection("НАСТРОЙКИ", Content)
+
+	addSlider("Интервал записи (сек)", 0.03, 0.20, 0.01, ActionRecorder.Interval, function(v)
+		ActionRecorder.Interval = v
+	end, Content)
+
+	addSlider("Скорость воспроизведения", 0.25, 3.0, 0.05, ActionRecorder.PlaybackSpeed, function(v)
+		ActionRecorder.PlaybackSpeed = v
+	end, Content)
+
+	addSection("ФАЙЛ", Content)
+
+	local fileRow = Instance.new("Frame")
+	fileRow.Size = UDim2.new(1, -5, 0, 38)
+	fileRow.BackgroundTransparency = 1
+	fileRow.Parent = Content
+
+	local saveBtn = button(fileRow, "СОХРАНИТЬ ЗАПИСЬ", UDim2.new(0.5, -3, 1, 0), UDim2.new(0, 0, 0, 0))
+	saveBtn.TextSize = 12
+	connect(saveBtn.Activated, function()
+		if shuttingDown then return end
+		local ok, msg = saveRecording("last")
+		if ok then
+			statusLabel.Text = "Сохранено: " .. #ActionRecorder.Points .. " точек"
+			statusLabel.TextColor3 = C.Green
+		else
+			statusLabel.Text = "Ошибка: " .. tostring(msg)
+			statusLabel.TextColor3 = Color3.fromRGB(255, 120, 80)
+		end
+	end)
+
+	local loadBtn = button(fileRow, "ЗАГРУЗИТЬ ЗАПИСЬ", UDim2.new(0.5, -3, 1, 0), UDim2.new(0.5, 3, 0, 0))
+	loadBtn.TextSize = 12
+	connect(loadBtn.Activated, function()
+		if shuttingDown then return end
+		local ok, msg = loadRecording()
+		if ok then
+			updateStatus()
+			statusLabel.Text = "Загружено: " .. #ActionRecorder.Points .. " точек"
+			statusLabel.TextColor3 = C.Green
+		else
+			statusLabel.Text = "Ошибка: " .. tostring(msg)
+			statusLabel.TextColor3 = Color3.fromRGB(255, 120, 80)
+		end
+	end)
+
+	addAction("ОЧИСТИТЬ ЗАПИСЬ", function()
+		clearRecording()
+		updateStatus()
+	end, Content)
+
+	local info = label(Content,
+		"Как пользоваться:\n1. Нажми «ЗАПИСЬ» и просто ходи / прыгай / летай\n2. Нажми «СТОП» когда закончишь\n3. «ИГРАТЬ» — один раз, «ЦИКЛ» — бесконечно\n\nЗапись сохраняется в файл (если исполнитель поддерживает writefile).",
+		UDim2.new(1, -8, 0, 90),
+		UDim2.fromOffset(3, 0),
+		C.Gray
+	)
+	info.TextSize = 11
+	info.TextWrapped = true
+	info.TextYAlignment = Enum.TextYAlignment.Top
+
+	-- Автообновление статуса
+	task.spawn(function()
+		while Screen.Parent and not shuttingDown and CurrentTab == "Запись" do
+			updateStatus()
+			task.wait(0.3)
+		end
+	end)
+
+	updateStatus()
 end
 
 --========================================================
@@ -3127,376 +3036,365 @@ local ServerArrowButton = nil
 local ServerDropdownFrame = nil
 
 local function fetchServers(sortOrder)
-    -- sortOrder: "Asc" = меньше игроков, "Desc" = больше игроков
-    local url = "https://games.roblox.com/v1/games/" .. tostring(PlaceId) .. "/servers/Public?sortOrder=" .. (sortOrder or "Desc") .. "&limit=25"
-    local ok, result = pcall(function()
-        return HttpService:JSONDecode(game:HttpGet(url))
-    end)
-    if ok and type(result) == "table" and type(result.data) == "table" then
-        return result.data
-    end
-    return {}
+	local url = "https://games.roblox.com/v1/games/" .. tostring(PlaceId) .. "/servers/Public?sortOrder=" .. (sortOrder or "Desc") .. "&limit=25"
+	local ok, result = pcall(function()
+		return HttpService:JSONDecode(game:HttpGet(url))
+	end)
+	if ok and type(result) == "table" and type(result.data) == "table" then
+		return result.data
+	end
+	return {}
 end
 
 local function renderServerList(list, statusLabel)
-    if not ServerScrollFrame or not ServerScrollFrame.Parent then return end
+	if not ServerScrollFrame or not ServerScrollFrame.Parent then return end
 
-    for _, child in ipairs(ServerScrollFrame:GetChildren()) do
-        if not child:IsA("UIListLayout") and not child:IsA("UIPadding") then
-            child:Destroy()
-        end
-    end
+	for _, child in ipairs(ServerScrollFrame:GetChildren()) do
+		if not child:IsA("UIListLayout") and not child:IsA("UIPadding") then
+			child:Destroy()
+		end
+	end
 
-    if not list or #list == 0 then
-        if statusLabel then
-            statusLabel.Text = "Серверы не найдены / API недоступен"
-            statusLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
-        end
-        return
-    end
+	if not list or #list == 0 then
+		if statusLabel then
+			statusLabel.Text = "Серверы не найдены / API недоступен"
+			statusLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
+		end
+		return
+	end
 
-    if statusLabel then
-        statusLabel.Text = "Серверов: " .. #list .. "  |  автообновление 15 сек"
-        statusLabel.TextColor3 = C.Green
-    end
+	if statusLabel then
+		statusLabel.Text = "Серверов: " .. #list .. "  |  автообновление 15 сек"
+		statusLabel.TextColor3 = C.Green
+	end
 
-    for i, s in ipairs(list) do
-        if i > 20 then break end
-        local row = Instance.new("Frame")
-        row.Size = UDim2.new(1, -4, 0, 34)
-        row.BackgroundColor3 = C.Panel2
-        row.BackgroundTransparency = 0.12
-        row.BorderSizePixel = 0
-        row.ZIndex = 6
-        row.Parent = ServerScrollFrame
-        corner(row, 4)
+	for i, s in ipairs(list) do
+		if i > 20 then break end
+		local row = Instance.new("Frame")
+		row.Size = UDim2.new(1, -4, 0, 34)
+		row.BackgroundColor3 = C.Panel2
+		row.BackgroundTransparency = 0.12
+		row.BorderSizePixel = 0
+		row.ZIndex = 6
+		row.Parent = ServerScrollFrame
+		corner(row, 4)
 
-        local playing = s.playing or 0
-        local maxp = s.maxPlayers or "?"
-        local isCurrent = (s.id == game.JobId)
+		local playing = s.playing or 0
+		local maxp = s.maxPlayers or "?"
+		local isCurrent = (s.id == game.JobId)
 
-        local info = label(row, (isCurrent and "[ВЫ ЗДЕСЬ] " or "") .. playing .. " / " .. maxp .. " игроков", UDim2.new(1, -90, 1, 0), UDim2.fromOffset(8, 0), isCurrent and C.Green or C.White)
-        info.TextSize = 12
-        info.ZIndex = 7
+		local info = label(row, (isCurrent and "[ВЫ ЗДЕСЬ] " or "") .. playing .. " / " .. maxp .. " игроков", UDim2.new(1, -90, 1, 0), UDim2.fromOffset(8, 0), isCurrent and C.Green or C.White)
+		info.TextSize = 12
+		info.ZIndex = 7
 
-        if not isCurrent and s.id then
-            local joinBtn = button(row, "ВОЙТИ", UDim2.fromOffset(68, 26), UDim2.new(1, -74, 0.5, -13))
-            joinBtn.TextSize = 11
-            joinBtn.ZIndex = 8
-            connect(joinBtn.Activated, function()
-                if not shuttingDown then
-                    teleportToServer(s.id)
-                end
-            end)
-        end
-    end
+		if not isCurrent and s.id then
+			local joinBtn = button(row, "ВОЙТИ", UDim2.fromOffset(68, 26), UDim2.new(1, -74, 0.5, -13))
+			joinBtn.TextSize = 11
+			joinBtn.ZIndex = 8
+			connect(joinBtn.Activated, function()
+				if not shuttingDown then
+					teleportToServer(s.id)
+				end
+			end)
+		end
+	end
 end
 
 local function teleportToServer(jobId)
-    if not jobId then return end
-    pcall(function()
-        TeleportService:TeleportToPlaceInstance(PlaceId, jobId, LocalPlayer)
-    end)
+	if not jobId then return end
+	pcall(function()
+		TeleportService:TeleportToPlaceInstance(PlaceId, jobId, LocalPlayer)
+	end)
 end
 
 local function rejoinServer()
-    pcall(function()
-        TeleportService:Teleport(PlaceId, LocalPlayer)
-    end)
+	pcall(function()
+		TeleportService:Teleport(PlaceId, LocalPlayer)
+	end)
 end
 
 local function buildAccountPage()
-    clearPage()
-    Content.CanvasPosition = Vector2.zero
+	clearPage()
+	Content.CanvasPosition = Vector2.zero
 
-    local layout = Instance.new("UIListLayout")
-    layout.Padding = UDim.new(0, 6)
-    layout.SortOrder = Enum.SortOrder.LayoutOrder
-    layout.Parent = Content
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 6)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = Content
 
-    local pad = Instance.new("UIPadding")
-    pad.PaddingTop = UDim.new(0, 5)
-    pad.PaddingLeft = UDim.new(0, 5)
-    pad.PaddingRight = UDim.new(0, 5)
-    pad.PaddingBottom = UDim.new(0, 8)
-    pad.Parent = Content
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0, 5)
+	pad.PaddingLeft = UDim.new(0, 5)
+	pad.PaddingRight = UDim.new(0, 5)
+	pad.PaddingBottom = UDim.new(0, 8)
+	pad.Parent = Content
 
-    -- ===== ПРОФИЛЬ =====
-    addSection("ПРОФИЛЬ", Content)
+	addSection("ПРОФИЛЬ", Content)
 
-    local profileFrame = Instance.new("Frame")
-    profileFrame.Size = UDim2.new(1, -5, 0, 90)
-    profileFrame.BackgroundColor3 = C.Panel2
-    profileFrame.BackgroundTransparency = 0.12
-    profileFrame.BorderSizePixel = 0
-    profileFrame.ZIndex = 4
-    profileFrame.Parent = Content
-    corner(profileFrame, 5)
-    stroke(profileFrame, C.Green, 1)
+	local profileFrame = Instance.new("Frame")
+	profileFrame.Size = UDim2.new(1, -5, 0, 90)
+	profileFrame.BackgroundColor3 = C.Panel2
+	profileFrame.BackgroundTransparency = 0.12
+	profileFrame.BorderSizePixel = 0
+	profileFrame.ZIndex = 4
+	profileFrame.Parent = Content
+	corner(profileFrame, 5)
+	stroke(profileFrame, C.Green, 1)
 
-    -- Аватар в кружке
-    local avatar = Instance.new("ImageLabel")
-    avatar.Size = UDim2.fromOffset(70, 70)
-    avatar.Position = UDim2.fromOffset(10, 10)
-    avatar.BackgroundColor3 = C.Black
-    avatar.BorderSizePixel = 0
-    avatar.ZIndex = 5
-    avatar.Parent = profileFrame
-    corner(avatar, 35)
-    stroke(avatar, C.Green, 2)
+	local avatar = Instance.new("ImageLabel")
+	avatar.Size = UDim2.fromOffset(70, 70)
+	avatar.Position = UDim2.fromOffset(10, 10)
+	avatar.BackgroundColor3 = C.Black
+	avatar.BorderSizePixel = 0
+	avatar.ZIndex = 5
+	avatar.Parent = profileFrame
+	corner(avatar, 35)
+	stroke(avatar, C.Green, 2)
 
-    pcall(function()
-        avatar.Image = "https://www.roblox.com/headshot-thumbnail/image?userId=" .. LocalPlayer.UserId .. "&width=150&height=150&format=png"
-    end)
+	pcall(function()
+		avatar.Image = "https://www.roblox.com/headshot-thumbnail/image?userId=" .. LocalPlayer.UserId .. "&width=150&height=150&format=png"
+	end)
 
-    local nameLabel = label(profileFrame, LocalPlayer.DisplayName, UDim2.new(1, -95, 0, 22), UDim2.fromOffset(90, 12), C.Green)
-    nameLabel.TextSize = 15
-    nameLabel.Font = Enum.Font.GothamBold
-    nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
+	local nameLabel = label(profileFrame, LocalPlayer.DisplayName, UDim2.new(1, -95, 0, 22), UDim2.fromOffset(90, 12), C.Green)
+	nameLabel.TextSize = 15
+	nameLabel.Font = Enum.Font.GothamBold
+	nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
 
-    local userLabel = label(profileFrame, "@" .. LocalPlayer.Name, UDim2.new(1, -95, 0, 18), UDim2.fromOffset(90, 34), C.White)
-    userLabel.TextSize = 12
-    userLabel.TextTruncate = Enum.TextTruncate.AtEnd
+	local userLabel = label(profileFrame, "@" .. LocalPlayer.Name, UDim2.new(1, -95, 0, 18), UDim2.fromOffset(90, 34), C.White)
+	userLabel.TextSize = 12
+	userLabel.TextTruncate = Enum.TextTruncate.AtEnd
 
-    local idLabel = label(profileFrame, "ID: " .. LocalPlayer.UserId .. "  |  Аккаунт: " .. LocalPlayer.AccountAge .. " дн.", UDim2.new(1, -95, 0, 18), UDim2.fromOffset(90, 56), C.Gray)
-    idLabel.TextSize = 11
-    idLabel.TextTruncate = Enum.TextTruncate.AtEnd
+	local idLabel = label(profileFrame, "ID: " .. LocalPlayer.UserId .. "  |  Аккаунт: " .. LocalPlayer.AccountAge .. " дн.", UDim2.new(1, -95, 0, 18), UDim2.fromOffset(90, 56), C.Gray)
+	idLabel.TextSize = 11
+	idLabel.TextTruncate = Enum.TextTruncate.AtEnd
 
-    -- ===== МОНИТОРИНГ =====
-    addSection("МОНИТОРИНГ", Content)
+	addSection("МОНИТОРИНГ", Content)
 
-    local monFrame = Instance.new("Frame")
-    monFrame.Size = UDim2.new(1, -5, 0, 70)
-    monFrame.BackgroundColor3 = C.Panel2
-    monFrame.BackgroundTransparency = 0.12
-    monFrame.BorderSizePixel = 0
-    monFrame.ZIndex = 4
-    monFrame.Parent = Content
-    corner(monFrame, 5)
-    stroke(monFrame, C.Green, 1)
+	local monFrame = Instance.new("Frame")
+	monFrame.Size = UDim2.new(1, -5, 0, 70)
+	monFrame.BackgroundColor3 = C.Panel2
+	monFrame.BackgroundTransparency = 0.12
+	monFrame.BorderSizePixel = 0
+	monFrame.ZIndex = 4
+	monFrame.Parent = Content
+	corner(monFrame, 5)
+	stroke(monFrame, C.Green, 1)
 
-    AccountMonitorLabels.FPS = label(monFrame, "FPS: --", UDim2.new(0.5, -8, 0, 20), UDim2.fromOffset(8, 6), C.Green)
-    AccountMonitorLabels.FPS.TextSize = 12
-    AccountMonitorLabels.FPS.Font = Enum.Font.Code
+	AccountMonitorLabels.FPS = label(monFrame, "FPS: --", UDim2.new(0.5, -8, 0, 20), UDim2.fromOffset(8, 6), C.Green)
+	AccountMonitorLabels.FPS.TextSize = 12
+	AccountMonitorLabels.FPS.Font = Enum.Font.Code
 
-    AccountMonitorLabels.Ping = label(monFrame, "PING: --", UDim2.new(0.5, -8, 0, 20), UDim2.fromOffset(8, 28), C.Green)
-    AccountMonitorLabels.Ping.TextSize = 12
-    AccountMonitorLabels.Ping.Font = Enum.Font.Code
+	AccountMonitorLabels.Ping = label(monFrame, "PING: --", UDim2.new(0.5, -8, 0, 20), UDim2.fromOffset(8, 28), C.Green)
+	AccountMonitorLabels.Ping.TextSize = 12
+	AccountMonitorLabels.Ping.Font = Enum.Font.Code
 
-    AccountMonitorLabels.Coords = label(monFrame, "XYZ: --", UDim2.new(1, -16, 0, 20), UDim2.fromOffset(8, 48), C.Green)
-    AccountMonitorLabels.Coords.TextSize = 11
-    AccountMonitorLabels.Coords.Font = Enum.Font.Code
+	AccountMonitorLabels.Coords = label(monFrame, "XYZ: --", UDim2.new(1, -16, 0, 20), UDim2.fromOffset(8, 48), C.Green)
+	AccountMonitorLabels.Coords.TextSize = 11
+	AccountMonitorLabels.Coords.Font = Enum.Font.Code
 
-    AccountMonitorLabels.Players = label(monFrame, "Игроков: " .. #Players:GetPlayers(), UDim2.new(0.5, -8, 0, 20), UDim2.new(0.5, 0, 0, 6), C.White)
-    AccountMonitorLabels.Players.TextSize = 12
+	AccountMonitorLabels.Players = label(monFrame, "Игроков: " .. #Players:GetPlayers(), UDim2.new(0.5, -8, 0, 20), UDim2.new(0.5, 0, 0, 6), C.White)
+	AccountMonitorLabels.Players.TextSize = 12
 
-    AccountMonitorLabels.Server = label(monFrame, "Сервер: " .. string.sub(tostring(game.JobId), 1, 12) .. "...", UDim2.new(0.5, -8, 0, 20), UDim2.new(0.5, 0, 0, 28), C.Gray)
-    AccountMonitorLabels.Server.TextSize = 10
-    AccountMonitorLabels.Server.TextTruncate = Enum.TextTruncate.AtEnd
+	AccountMonitorLabels.Server = label(monFrame, "Сервер: " .. string.sub(tostring(game.JobId), 1, 12) .. "...", UDim2.new(0.5, -8, 0, 20), UDim2.new(0.5, 0, 0, 28), C.Gray)
+	AccountMonitorLabels.Server.TextSize = 10
+	AccountMonitorLabels.Server.TextTruncate = Enum.TextTruncate.AtEnd
 
-    -- ===== СЕРВЕРЫ =====
-    addSection("СЕРВЕРЫ", Content)
+	addSection("СЕРВЕРЫ", Content)
 
-    local btnRow = Instance.new("Frame")
-    btnRow.Size = UDim2.new(1, -5, 0, 36)
-    btnRow.BackgroundTransparency = 1
-    btnRow.ZIndex = 4
-    btnRow.Parent = Content
+	local btnRow = Instance.new("Frame")
+	btnRow.Size = UDim2.new(1, -5, 0, 36)
+	btnRow.BackgroundTransparency = 1
+	btnRow.ZIndex = 4
+	btnRow.Parent = Content
 
-    local function makeSrvBtn(text, xScale, callback)
-        local b = button(btnRow, text, UDim2.new(0.32, -4, 1, 0), UDim2.new(xScale, 0, 0, 0))
-        b.TextSize = 11
-        connect(b.Activated, function()
-            if not shuttingDown then callback() end
-        end)
-        return b
-    end
+	local function makeSrvBtn(text, xScale, callback)
+		local b = button(btnRow, text, UDim2.new(0.32, -4, 1, 0), UDim2.new(xScale, 0, 0, 0))
+		b.TextSize = 11
+		connect(b.Activated, function()
+			if not shuttingDown then callback() end
+		end)
+		return b
+	end
 
-    local serverStatus = label(Content, "Автозагрузка серверов...", UDim2.new(1, -8, 0, 18), UDim2.fromOffset(3, 0), C.Gray)
-    serverStatus.TextSize = 11
-    AccountServerStatusLabel = serverStatus
+	local serverStatus = label(Content, "Автозагрузка серверов...", UDim2.new(1, -8, 0, 18), UDim2.fromOffset(3, 0), C.Gray)
+	serverStatus.TextSize = 11
+	AccountServerStatusLabel = serverStatus
 
-    -- Шапка с стрелкой
-    local dropHeader = Instance.new("TextButton")
-    dropHeader.Size = UDim2.new(1, -5, 0, 36)
-    dropHeader.BackgroundColor3 = C.Panel2
-    dropHeader.BorderSizePixel = 0
-    dropHeader.Text = ""
-    dropHeader.AutoButtonColor = true
-    dropHeader.Active = true
-    dropHeader.Selectable = true
-    dropHeader.ZIndex = 5
-    dropHeader.Parent = Content
-    corner(dropHeader, 5)
-    stroke(dropHeader, C.Green, 1)
+	local dropHeader = Instance.new("TextButton")
+	dropHeader.Size = UDim2.new(1, -5, 0, 36)
+	dropHeader.BackgroundColor3 = C.Panel2
+	dropHeader.BorderSizePixel = 0
+	dropHeader.Text = ""
+	dropHeader.AutoButtonColor = true
+	dropHeader.Active = true
+	dropHeader.Selectable = true
+	dropHeader.ZIndex = 5
+	dropHeader.Parent = Content
+	corner(dropHeader, 5)
+	stroke(dropHeader, C.Green, 1)
 
-    local dropTitle = label(dropHeader, "Список серверов", UDim2.new(1, -50, 1, 0), UDim2.fromOffset(12, 0), C.White)
-    dropTitle.TextSize = 13
-    dropTitle.Font = Enum.Font.GothamBold
-    dropTitle.ZIndex = 6
-    dropTitle.Active = false
-    dropTitle.Selectable = false
+	local dropTitle = label(dropHeader, "Список серверов", UDim2.new(1, -50, 1, 0), UDim2.fromOffset(12, 0), C.White)
+	dropTitle.TextSize = 13
+	dropTitle.Font = Enum.Font.GothamBold
+	dropTitle.ZIndex = 6
+	dropTitle.Active = false
+	dropTitle.Selectable = false
 
-    local arrowLbl = label(dropHeader, "▼", UDim2.fromOffset(30, 36), UDim2.new(1, -36, 0, 0), C.Green)
-    arrowLbl.TextSize = 16
-    arrowLbl.TextXAlignment = Enum.TextXAlignment.Center
-    arrowLbl.ZIndex = 6
-    arrowLbl.Active = false
-    arrowLbl.Selectable = false
-    ServerArrowButton = arrowLbl
+	local arrowLbl = label(dropHeader, "▼", UDim2.fromOffset(30, 36), UDim2.new(1, -36, 0, 0), C.Green)
+	arrowLbl.TextSize = 16
+	arrowLbl.TextXAlignment = Enum.TextXAlignment.Center
+	arrowLbl.ZIndex = 6
+	arrowLbl.Active = false
+	arrowLbl.Selectable = false
+	ServerArrowButton = arrowLbl
 
-    -- Выезжающая область со скроллом
-    local dropBody = Instance.new("Frame")
-    dropBody.Name = "ServerDropdownBody"
-    dropBody.Size = UDim2.new(1, -5, 0, 180)
-    dropBody.BackgroundColor3 = C.Panel
-    dropBody.BackgroundTransparency = 0.2
-    dropBody.BorderSizePixel = 0
-    dropBody.ClipsDescendants = true
-    dropBody.Visible = ServerDropdownOpen
-    dropBody.ZIndex = 5
-    dropBody.Parent = Content
-    corner(dropBody, 5)
-    stroke(dropBody, C.GreenDark, 1)
-    ServerDropdownFrame = dropBody
+	local dropBody = Instance.new("Frame")
+	dropBody.Name = "ServerDropdownBody"
+	dropBody.Size = UDim2.new(1, -5, 0, 180)
+	dropBody.BackgroundColor3 = C.Panel
+	dropBody.BackgroundTransparency = 0.2
+	dropBody.BorderSizePixel = 0
+	dropBody.ClipsDescendants = true
+	dropBody.Visible = ServerDropdownOpen
+	dropBody.ZIndex = 5
+	dropBody.Parent = Content
+	corner(dropBody, 5)
+	stroke(dropBody, C.GreenDark, 1)
+	ServerDropdownFrame = dropBody
 
-    local scroll = Instance.new("ScrollingFrame")
-    scroll.Size = UDim2.new(1, -8, 1, -8)
-    scroll.Position = UDim2.fromOffset(4, 4)
-    scroll.BackgroundTransparency = 1
-    scroll.BorderSizePixel = 0
-    scroll.ScrollBarThickness = 4
-    scroll.ScrollBarImageColor3 = C.Green
-    scroll.ScrollingDirection = Enum.ScrollingDirection.Y
-    scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-    scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-    scroll.ZIndex = 6
-    scroll.Parent = dropBody
-    ServerScrollFrame = scroll
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Size = UDim2.new(1, -8, 1, -8)
+	scroll.Position = UDim2.fromOffset(4, 4)
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.ScrollBarThickness = 4
+	scroll.ScrollBarImageColor3 = C.Green
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.ZIndex = 6
+	scroll.Parent = dropBody
+	ServerScrollFrame = scroll
 
-    local scrollLayout = Instance.new("UIListLayout")
-    scrollLayout.Padding = UDim.new(0, 4)
-    scrollLayout.SortOrder = Enum.SortOrder.LayoutOrder
-    scrollLayout.Parent = scroll
+	local scrollLayout = Instance.new("UIListLayout")
+	scrollLayout.Padding = UDim.new(0, 4)
+	scrollLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	scrollLayout.Parent = scroll
 
-    local scrollPad = Instance.new("UIPadding")
-    scrollPad.PaddingTop = UDim.new(0, 2)
-    scrollPad.PaddingBottom = UDim.new(0, 2)
-    scrollPad.PaddingLeft = UDim.new(0, 2)
-    scrollPad.PaddingRight = UDim.new(0, 2)
-    scrollPad.Parent = scroll
+	local scrollPad = Instance.new("UIPadding")
+	scrollPad.PaddingTop = UDim.new(0, 2)
+	scrollPad.PaddingBottom = UDim.new(0, 2)
+	scrollPad.PaddingLeft = UDim.new(0, 2)
+	scrollPad.PaddingRight = UDim.new(0, 2)
+	scrollPad.Parent = scroll
 
-    local function setDropdownOpen(open)
-        ServerDropdownOpen = open
-        dropBody.Visible = open
-        dropBody.Size = open and UDim2.new(1, -5, 0, 180) or UDim2.new(1, -5, 0, 0)
-        arrowLbl.Text = open and "▼" or "▶"
-    end
+	local function setDropdownOpen(open)
+		ServerDropdownOpen = open
+		dropBody.Visible = open
+		dropBody.Size = open and UDim2.new(1, -5, 0, 180) or UDim2.new(1, -5, 0, 0)
+		arrowLbl.Text = open and "▼" or "▶"
+	end
 
-    setDropdownOpen(ServerDropdownOpen)
+	setDropdownOpen(ServerDropdownOpen)
 
-    connect(dropHeader.Activated, function()
-        if shuttingDown then return end
-        setDropdownOpen(not ServerDropdownOpen)
-    end)
+	connect(dropHeader.Activated, function()
+		if shuttingDown then return end
+		setDropdownOpen(not ServerDropdownOpen)
+	end)
 
-    makeSrvBtn("БОЛЬШЕ ИГРОКОВ", 0, function()
-        serverStatus.Text = "Поиск сервера..."
-        serverStatus.TextColor3 = C.Green
-        task.spawn(function()
-            local list = fetchServers("Desc")
-            ServerListData = list
-            renderServerList(list, serverStatus)
-            for _, s in ipairs(list) do
-                if s.id and s.id ~= game.JobId and (s.playing or 0) < (s.maxPlayers or 100) then
-                    serverStatus.Text = "Переход: " .. (s.playing or "?") .. "/" .. (s.maxPlayers or "?")
-                    teleportToServer(s.id)
-                    return
-                end
-            end
-            serverStatus.Text = "Подходящий сервер не найден"
-            serverStatus.TextColor3 = Color3.fromRGB(255, 190, 80)
-        end)
-    end)
+	makeSrvBtn("БОЛЬШЕ ИГРОКОВ", 0, function()
+		serverStatus.Text = "Поиск сервера..."
+		serverStatus.TextColor3 = C.Green
+		task.spawn(function()
+			local list = fetchServers("Desc")
+			ServerListData = list
+			renderServerList(list, serverStatus)
+			for _, s in ipairs(list) do
+				if s.id and s.id \~= game.JobId and (s.playing or 0) < (s.maxPlayers or 100) then
+					serverStatus.Text = "Переход: " .. (s.playing or "?") .. "/" .. (s.maxPlayers or "?")
+					teleportToServer(s.id)
+					return
+				end
+			end
+			serverStatus.Text = "Подходящий сервер не найден"
+			serverStatus.TextColor3 = Color3.fromRGB(255, 190, 80)
+		end)
+	end)
 
-    makeSrvBtn("МЕНЬШЕ ИГРОКОВ", 0.34, function()
-        serverStatus.Text = "Поиск сервера..."
-        serverStatus.TextColor3 = C.Green
-        task.spawn(function()
-            local list = fetchServers("Asc")
-            ServerListData = list
-            renderServerList(list, serverStatus)
-            for _, s in ipairs(list) do
-                if s.id and s.id ~= game.JobId and (s.playing or 0) > 0 then
-                    serverStatus.Text = "Переход: " .. (s.playing or "?") .. "/" .. (s.maxPlayers or "?")
-                    teleportToServer(s.id)
-                    return
-                end
-            end
-            serverStatus.Text = "Подходящий сервер не найден"
-            serverStatus.TextColor3 = Color3.fromRGB(255, 190, 80)
-        end)
-    end)
+	makeSrvBtn("МЕНЬШЕ ИГРОКОВ", 0.34, function()
+		serverStatus.Text = "Поиск сервера..."
+		serverStatus.TextColor3 = C.Green
+		task.spawn(function()
+			local list = fetchServers("Asc")
+			ServerListData = list
+			renderServerList(list, serverStatus)
+			for _, s in ipairs(list) do
+				if s.id and s.id \~= game.JobId and (s.playing or 0) > 0 then
+					serverStatus.Text = "Переход: " .. (s.playing or "?") .. "/" .. (s.maxPlayers or "?")
+					teleportToServer(s.id)
+					return
+				end
+			end
+			serverStatus.Text = "Подходящий сервер не найден"
+			serverStatus.TextColor3 = Color3.fromRGB(255, 190, 80)
+		end)
+	end)
 
-    makeSrvBtn("ПЕРЕЗАХОД", 0.68, function()
-        serverStatus.Text = "Перезаход..."
-        serverStatus.TextColor3 = C.Green
-        rejoinServer()
-    end)
+	makeSrvBtn("ПЕРЕЗАХОД", 0.68, function()
+		serverStatus.Text = "Перезаход..."
+		serverStatus.TextColor3 = C.Green
+		rejoinServer()
+	end)
 
-    -- Первая загрузка + автообновление
-    AccountAutoRefreshToken = AccountAutoRefreshToken + 1
-    local myToken = AccountAutoRefreshToken
-    task.spawn(function()
-        while not shuttingDown and CurrentTab == "Аккаунт" and myToken == AccountAutoRefreshToken do
-            local list = fetchServers("Desc")
-            ServerListData = list
-            if CurrentTab == "Аккаунт" and myToken == AccountAutoRefreshToken then
-                renderServerList(list, serverStatus)
-            end
-            task.wait(15)
-        end
-    end)
+	AccountAutoRefreshToken = AccountAutoRefreshToken + 1
+	local myToken = AccountAutoRefreshToken
+	task.spawn(function()
+		while not shuttingDown and CurrentTab == "Аккаунт" and myToken == AccountAutoRefreshToken do
+			local list = fetchServers("Desc")
+			ServerListData = list
+			if CurrentTab == "Аккаунт" and myToken == AccountAutoRefreshToken then
+				renderServerList(list, serverStatus)
+			end
+			task.wait(15)
+		end
+	end)
 end
 
--- Обновление мониторинга на вкладке Аккаунт
 connect(RunService.RenderStepped, function()
-    if shuttingDown or CurrentTab ~= "Аккаунт" then return end
-    if not AccountMonitorLabels.FPS or not AccountMonitorLabels.FPS.Parent then return end
+	if shuttingDown or CurrentTab \~= "Аккаунт" then return end
+	if not AccountMonitorLabels.FPS or not AccountMonitorLabels.FPS.Parent then return end
 
-    -- FPS берём из того же счётчика что и HUD если возможно
-    local character = LocalPlayer.Character
-    local root = character and character:FindFirstChild("HumanoidRootPart")
+	local character = LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
 
-    if AccountMonitorLabels.Ping then
-        AccountMonitorLabels.Ping.Text = "PING: " .. getPingText()
-    end
-    if AccountMonitorLabels.Players then
-        AccountMonitorLabels.Players.Text = "Игроков: " .. #Players:GetPlayers()
-    end
-    if AccountMonitorLabels.Server then
-        local jid = tostring(game.JobId)
-        AccountMonitorLabels.Server.Text = "Сервер: " .. (string.len(jid) > 12 and (string.sub(jid, 1, 12) .. "...") or jid)
-    end
-    if AccountMonitorLabels.Coords and root then
-        local p = root.Position
-        AccountMonitorLabels.Coords.Text = string.format("XYZ: %.0f  %.0f  %.0f", p.X, p.Y, p.Z)
-    end
+	if AccountMonitorLabels.Ping then
+		AccountMonitorLabels.Ping.Text = "PING: " .. getPingText()
+	end
+	if AccountMonitorLabels.Players then
+		AccountMonitorLabels.Players.Text = "Игроков: " .. #Players:GetPlayers()
+	end
+	if AccountMonitorLabels.Server then
+		local jid = tostring(game.JobId)
+		AccountMonitorLabels.Server.Text = "Сервер: " .. (string.len(jid) > 12 and (string.sub(jid, 1, 12) .. "...") or jid)
+	end
+	if AccountMonitorLabels.Coords and root then
+		local p = root.Position
+		AccountMonitorLabels.Coords.Text = string.format("XYZ: %.0f  %.0f  %.0f", p.X, p.Y, p.Z)
+	end
 end)
 
--- Небольшой отдельный счётчик FPS для вкладки
 local accFrameCount, accFpsElapsed = 0, 0
 connect(RunService.RenderStepped, function(dt)
-    if shuttingDown or CurrentTab ~= "Аккаунт" then return end
-    if not AccountMonitorLabels.FPS or not AccountMonitorLabels.FPS.Parent then return end
-    accFrameCount = accFrameCount + 1
-    accFpsElapsed = accFpsElapsed + dt
-    if accFpsElapsed >= 0.5 then
-        local fps = math.floor(accFrameCount / math.max(accFpsElapsed, 0.001) + 0.5)
-        AccountMonitorLabels.FPS.Text = "FPS: " .. tostring(fps)
-        accFrameCount = 0
-        accFpsElapsed = 0
-    end
+	if shuttingDown or CurrentTab \~= "Аккаунт" then return end
+	if not AccountMonitorLabels.FPS or not AccountMonitorLabels.FPS.Parent then return end
+	accFrameCount = accFrameCount + 1
+	accFpsElapsed = accFpsElapsed + dt
+	if accFpsElapsed >= 0.5 then
+		local fps = math.floor(accFrameCount / math.max(accFpsElapsed, 0.001) + 0.5)
+		AccountMonitorLabels.FPS.Text = "FPS: " .. tostring(fps)
+		accFrameCount = 0
+		accFpsElapsed = 0
+	end
 end)
 
 --========================================================
@@ -3504,53 +3402,52 @@ end)
 --========================================================
 
 local function setTab(tab)
-CurrentTab=tab
-updateTab()
+	CurrentTab=tab
+	updateTab()
 
-if tab=="ESP" then  
-    buildESPPage()  
-elseif tab=="Игрок" then  
-    buildPlayerPage()  
-elseif tab=="Телепорт" then  
-    buildTeleportPage()  
-elseif tab=="Телеметрия" then  
-    buildTelemetryPage()  
-elseif tab=="Графика" then
-    buildGraphicsPage()
-elseif tab=="Запись" then
-    buildRecordingPage()
-elseif tab=="Аккаунт" then
-    buildAccountPage()
-end
-
+	if tab=="ESP" then  
+		buildESPPage()  
+	elseif tab=="Игрок" then  
+		buildPlayerPage()  
+	elseif tab=="Телепорт" then  
+		buildTeleportPage()  
+	elseif tab=="Телеметрия" then  
+		buildTelemetryPage()  
+	elseif tab=="Графика" then
+		buildGraphicsPage()
+	elseif tab=="Аккаунт" then
+		buildAccountPage()
+	elseif tab=="Запись" then
+		buildRecorderPage()
+	end
 end
 
 connect(ESPButton.Activated,function()
-setTab("ESP")
+	setTab("ESP")
 end)
 
 connect(PlayerButton.Activated,function()
-setTab("Игрок")
+	setTab("Игрок")
 end)
 
 connect(TeleportButton.Activated,function()
-setTab("Телепорт")
+	setTab("Телепорт")
 end)
 
 connect(TelemetryButton.Activated,function()
-setTab("Телеметрия")
+	setTab("Телеметрия")
 end)
 
 connect(AccountButton.Activated,function()
-setTab("Аккаунт")
+	setTab("Аккаунт")
 end)
 
 connect(GraphicsButton.Activated,function()
-setTab("Графика")
+	setTab("Графика")
 end)
 
-connect(RecordButton.Activated,function()
-setTab("Запись")
+connect(RecorderButton.Activated,function()
+	setTab("Запись")
 end)
 
 --========================================================
@@ -3558,52 +3455,51 @@ end)
 --========================================================
 
 local function cleanup()
-if shuttingDown then return end
-saveSettings()
-stopRecording()
-Recorder.Playing=false
-shuttingDown=true
+	if shuttingDown then return end
+	saveSettings()
+	shuttingDown=true
 
-stopFly()  
-stopNoclip()  
-restoreFPSBoost()
+	stopFly()  
+	stopNoclip()  
+	restoreFPSBoost()
+	stopRecording()
+	stopPlaying()
 
-PlayerSettings.Sprint=false  
-PlayerSettings.Jump=false  
+	PlayerSettings.Sprint=false  
+	PlayerSettings.Jump=false  
 
-local hum=getHumanoid()  
+	local hum=getHumanoid()  
 
-if hum then  
-    hum.WalkSpeed=originalWalkSpeed  
-    hum.UseJumpPower=originalUseJumpPower  
-    hum.JumpPower=originalJumpPower  
-    hum.PlatformStand=false  
-end  
+	if hum then  
+		hum.WalkSpeed=originalWalkSpeed  
+		hum.UseJumpPower=originalUseJumpPower  
+		hum.JumpPower=originalJumpPower  
+		hum.PlatformStand=false  
+	end  
 
-for inst in pairs(tracked) do  
-    removeRecord(inst)  
-end  
+	for inst in pairs(tracked) do  
+		removeRecord(inst)  
+	end  
 
-if ESPFolder and ESPFolder.Parent then  
-    ESPFolder:Destroy()  
-end  
+	if ESPFolder and ESPFolder.Parent then  
+		ESPFolder:Destroy()  
+	end  
 
-if FlightGui and FlightGui.Parent then  
-    FlightGui:Destroy()  
-end  
+	if FlightGui and FlightGui.Parent then  
+		FlightGui:Destroy()  
+	end  
 
-for _,c in ipairs(Connections) do  
-    pcall(function()  
-        c:Disconnect()  
-    end)  
-end  
+	for _,c in ipairs(Connections) do  
+		pcall(function()  
+			c:Disconnect()  
+		end)  
+	end  
 
-table.clear(Connections)  
+	table.clear(Connections)  
 
-if Screen and Screen.Parent then  
-    Screen:Destroy()  
-end
-
+	if Screen and Screen.Parent then  
+		Screen:Destroy()  
+	end
 end
 
 connect(CloseButton.Activated,cleanup)
@@ -3613,131 +3509,114 @@ connect(CloseButton.Activated,cleanup)
 --========================================================
 
 connect(LocalPlayer.CharacterAdded,function(character)
-task.wait(.7)
+	task.wait(.7)
 
-if shuttingDown or not Screen.Parent then return end  
+	if shuttingDown or not Screen.Parent then return end  
 
-local hum=character:WaitForChild("Humanoid",5)  
-if not hum or shuttingDown then return end  
+	local hum=character:WaitForChild("Humanoid",5)  
+	if not hum or shuttingDown then return end  
 
-originalWalkSpeed=hum.WalkSpeed  
-originalJumpPower=hum.JumpPower  
-originalUseJumpPower=hum.UseJumpPower  
+	originalWalkSpeed=hum.WalkSpeed  
+	originalJumpPower=hum.JumpPower  
+	originalUseJumpPower=hum.UseJumpPower  
 
-if PlayerSettings.Sprint then  
-    hum.WalkSpeed=PlayerSettings.SprintSpeed  
-end  
+	if PlayerSettings.Sprint then  
+		hum.WalkSpeed=PlayerSettings.SprintSpeed  
+	end  
 
-if PlayerSettings.Jump then  
-    hum.UseJumpPower=true  
-    hum.JumpPower=PlayerSettings.JumpPower  
-end  
+	if PlayerSettings.Jump then  
+		hum.UseJumpPower=true  
+		hum.JumpPower=PlayerSettings.JumpPower  
+	end  
 
-if PlayerSettings.Noclip then  
-    startNoclip()  
-end  
+	if PlayerSettings.Noclip then  
+		startNoclip()  
+	end  
 
-if PlayerSettings.Fly then  
-    startFly()  
-end
-
+	if PlayerSettings.Fly then  
+		startFly()  
+	end
 end)
 
 connect(Workspace:GetPropertyChangedSignal("CurrentCamera"),function()
-if not shuttingDown and Workspace.CurrentCamera and ESPFolder and ESPFolder.Parent then
-ESPFolder.Parent=Workspace.CurrentCamera
-end
+	if not shuttingDown and Workspace.CurrentCamera and ESPFolder.Parent then
+		ESPFolder.Parent=Workspace.CurrentCamera
+	end
 end)
 
-connect(RunService.Heartbeat,function(dt)
-if shuttingDown then return end
+connect(RunService.Heartbeat,function()
+	if shuttingDown then return end
 
-if Recorder.Recording then
-    Recorder.LastSample = Recorder.LastSample + dt
-    if Recorder.LastSample >= RECORD_INTERVAL then
-        Recorder.LastSample = Recorder.LastSample % RECORD_INTERVAL
-        local _, hum, root = recorderCharacter()
-        if hum and root then
-            local p = root.Position
-            recordEvent("move", {position={p.X,p.Y,p.Z}})
-        end
-    end
-end
-
-for inst,rec in pairs(tracked) do  
-    if not inst.Parent or not rec.root or not rec.root.Parent then  
-        removeRecord(inst)  
-    elseif rec.label then  
-        rec.label.Text=buildText(rec)  
-    end  
-end
-
+	for inst,rec in pairs(tracked) do  
+		if not inst.Parent or not rec.root or not rec.root.Parent then  
+			removeRecord(inst)  
+		elseif rec.label then  
+			rec.label.Text=buildText(rec)  
+		end  
+	end
 end)
 
 connect(Players.PlayerAdded,function(plr)
-connect(plr.CharacterAdded,function()
-task.wait(.8)
+	connect(plr.CharacterAdded,function()
+		task.wait(.8)
 
-if not shuttingDown and Settings.Players then  
-        playerScan()  
-    end  
-end)
-
+		if not shuttingDown and Settings.Players then  
+			playerScan()  
+		end  
+	end)
 end)
 
 connect(Players.PlayerRemoving,function()
-if Settings.Players then
-playerScan()
-end
+	if Settings.Players then
+		playerScan()
+	end
 end)
 
 task.spawn(function()
-while Screen.Parent and not shuttingDown do
-task.wait(Settings.ScanInterval)
+	while Screen.Parent and not shuttingDown do
+		task.wait(Settings.ScanInterval)
 
-if shuttingDown or not Screen.Parent then break end  
+		if shuttingDown or not Screen.Parent then break end  
 
-    if Settings.NPCs or Settings.Vehicles or Settings.Prompts  
-    or Settings.Interior or Settings.Objects then  
-        worldScan()  
-    end  
+		if Settings.NPCs or Settings.Vehicles or Settings.Prompts  
+		or Settings.Interior or Settings.Objects then  
+			worldScan()  
+		end  
 
-    if Settings.Players then  
-        playerScan()  
-    end  
-end
-
+		if Settings.Players then  
+			playerScan()  
+		end  
+	end
 end)
 
 setTab("ESP")
 updateHUDVisibility()
 
--- Восстанавливаем активные функции после создания интерфейса.
 task.spawn(function()
-    task.wait(0.6)
-    if shuttingDown or not Screen.Parent then return end
+	task.wait(0.6)
+	if shuttingDown or not Screen.Parent then return end
 
-    local hum = getHumanoid()
-    if hum then
-        originalWalkSpeed = hum.WalkSpeed
-        originalJumpPower = hum.JumpPower
-        originalUseJumpPower = hum.UseJumpPower
-    end
+	local hum = getHumanoid()
+	if hum then
+		originalWalkSpeed = hum.WalkSpeed
+		originalJumpPower = hum.JumpPower
+		originalUseJumpPower = hum.UseJumpPower
+	end
 
-    if PlayerSettings.Sprint then setSprint(true) end
-    if PlayerSettings.Jump then setJump(true) end
-    if PlayerSettings.Noclip then setNoclip(true) end
-    if PlayerSettings.Fly then setFly(true) end
+	if PlayerSettings.Sprint then setSprint(true) end
+	if PlayerSettings.Jump then setJump(true) end
+	if PlayerSettings.Noclip then setNoclip(true) end
+	if PlayerSettings.Fly then setFly(true) end
 
-    if FPSBoostEnabled and FPSBoostLevel > 0 then
-        applyFPSBoost(FPSBoostLevel)
-    end
+	if FPSBoostEnabled and FPSBoostLevel > 0 then
+		applyFPSBoost(FPSBoostLevel)
+	end
 
-    if Settings.Players or Settings.NPCs or Settings.Vehicles
-        or Settings.Prompts or Settings.Interior or Settings.Objects then
-        refreshAll()
-    end
-    saveSettings()
+	if Settings.Players or Settings.NPCs or Settings.Vehicles
+		or Settings.Prompts or Settings.Interior or Settings.Objects then
+		refreshAll()
+	end
+	saveSettings()
 end)
 
-print("[WS] SCRIPT ALL LOADED | DEVICE: "..(IsMobile and "MOBILE" or "PC"))
+print("[WS] SCRIPT ALL LOADED | DEVICE: "..(IsMobile and "MOBILE" or "PC").." | + Action Recorder")
